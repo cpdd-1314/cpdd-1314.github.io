@@ -1926,24 +1926,18 @@ window.__glassBootDone = function () {
         <button class="btn btn-outline" onclick="switchTab('home')">返回首页</button>
       </div>
     </div>
-    <div id="guestLockedBannerA" style="display:none; background:#fef2f2; border:1px solid #fecaca; border-radius:12px; padding:14px 16px; color:#b91c1c; font-size:13px; line-height:1.8; text-align:center;">
-      🔒 <b>游客投稿入口已锁定</b><br>请通过管理员分享的投稿链接（含 <code>?k=</code> 参数）打开本站，才能提交资料。
-    </div>
     <h3 style="font-size:14px; margin: 20px 0 10px; color:var(--text-muted); text-align:center;">—— 不想注册？也可以这样提交 ——</h3>
     <div id="guestOptA" class="publish-option" onclick="publishAsGuest()">
       <div style="font-size:24px;">👋</div>
       <div style="flex:1;">
         <b>游客提交</b>
-        <div style="font-size:12px; color:var(--text-muted); line-height:1.5;">无需注册，直接填写资料提交；提交后需添加管理员微信完成审核</div>
+        <div style="font-size:12px; color:var(--text-muted); line-height:1.5;">无需注册，填完直接发布</div>
       </div>
       <span style="color:var(--primary); font-size:18px;">›</span>
     </div>
   </div>
   <div id="publishLoggedIn">
-    <div class="notice">发布后经管理员审核通过即展示给所有人。两种方式任选：</div>
-    <div id="guestLockedBannerB" style="display:none; background:#fef2f2; border:1px solid #fecaca; border-radius:12px; padding:14px 16px; color:#b91c1c; font-size:13px; line-height:1.8; text-align:center; margin-top:14px;">
-      🔒 <b>游客投稿入口已锁定</b><br>请通过管理员分享的投稿链接（含 <code>?k=</code> 参数）打开本站，才能提交资料。
-    </div>
+    <div class="notice">填完提交，立即展示给所有人。两种方式任选：</div>
     <div style="display:flex; flex-direction:column; gap:12px; margin-top:14px;">
       <div class="publish-option" onclick="publishAsUser()">
         <div style="font-size:24px;">👤</div>
@@ -1957,7 +1951,7 @@ window.__glassBootDone = function () {
         <div style="font-size:24px;">👋</div>
         <div style="flex:1;">
           <b>访客提交</b>
-          <div style="font-size:12px; color:var(--text-muted); line-height:1.5;">无需注册直接提交，提交后需添加管理员微信完成审核</div>
+          <div style="font-size:12px; color:var(--text-muted); line-height:1.5;">无需注册，填完直接发布</div>
         </div>
         <span style="color:var(--primary); font-size:18px;">›</span>
       </div>
@@ -2029,37 +2023,7 @@ window.__glassBootDone = function () {
         <span style="color:var(--text-muted); font-size:16px;">›</span>
       </div>
     </div>
-    <div class="profile-section" id="coinSection" style="display:flex; align-items:center; justify-content:space-between; gap:10px; background:linear-gradient(135deg, rgba(245,158,11,.12), rgba(236,72,153,.10)); border-color:rgba(245,158,11,.35);">
-      <div>
-        <div style="font-size:12px; color:var(--text-muted);">我的金币</div>
-        <div style="font-size:26px; font-weight:800; color:var(--text);"><span id="coinBalance">0</span></div>
-      </div>
-      <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;">
-        <button class="btn btn-primary" style="font-size:12px; padding:7px 12px;" onclick="openRedeemModal()">兑换</button>
-        <button class="btn btn-outline" style="font-size:12px; padding:7px 12px;" onclick="openRedpacketModal()">红包</button>
-        <button class="btn btn-outline" style="font-size:12px; padding:7px 12px;" onclick="openGiftModal()">赠送</button>
-      </div>
-    </div>
-    <div class="profile-section" id="checkinSection">
-      <h3>每日签到</h3>
-      <div style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
-        <div>
-          <div style="font-size:12px; color:var(--text-muted);">连续签到</div>
-          <div style="font-size:22px; font-weight:800;"><span id="checkinStreak">0</span> 天</div>
-        </div>
-        <button class="btn btn-primary" id="checkinBtn" style="font-size:13px; padding:9px 16px;" onclick="doCheckin()">签到领金币</button>
-      </div>
-      <div id="checkinHint" style="font-size:12px; color:var(--text-muted); margin-top:8px; line-height:1.6;"></div>
-    </div>
-    <!-- ⚡ 性能设置（v6.9.54）：帧率上限 + 性能自检。默认收起，避免「我的」页太长。
-         注意：点击事件只绑在这个 span 上，不要绑到整个 h3 ——
-         因为自检结果与档位按钮都在面板内部，若标题整体可点，
-         面板内的点击会冒泡上来把面板收起（结果就渲染进了一个 display:none 的容器）。 -->
-    <div class="profile-section" id="redpacketSection">
-      <h3>金币红包</h3>
-      <div style="font-size:12px; color:var(--text-muted); margin-bottom:10px; line-height:1.6;">攒够 1000 金币即可兑换 ¥0.01 红包，多攒多兑、随时提现到微信。兑换后还能分享给好友一起玩。</div>
-      <button class="btn btn-outline" style="font-size:13px; padding:9px 14px;" onclick="openMyRecordsModal()">我的兑换记录</button>
-    </div>
+    <!-- v6.9.62：金币、签到、红包整块移除 -->
     <div class="profile-section">
       <h3>我发布的资料</h3>
       <div id="myPublishedSection"></div>
@@ -2161,58 +2125,19 @@ window.__glassBootDone = function () {
     </div>
   </div>
 
-  <!-- 管理员管理面板（按钮全部集中在这里） -->
+  <!-- 管理员入口。
+       v6.9.62：所有管理功能已迁到独立后台 admin.html，站内只保留入口与退出，
+       避免两处功能不一致、改了这边忘了那边。 -->
   <div id="adminPanel" style="display:none; margin-top:16px;">
     <div class="profile-section">
-      <h3>管理面板</h3>
+      <h3>管理员</h3>
       <span class="staff-badge" id="staffBadge" style="margin-bottom:10px;">内部管理员 <span style="cursor:pointer; text-decoration:underline;" onclick="logoutStaff()">退出</span></span>
       <div style="display:flex; flex-direction:column; gap:8px;">
-        <button class="btn btn-primary admin-only" onclick="window.open('./admin.html', '_blank')" style="justify-content:center;">打开管理后台</button>
-        <div style="font-size:11px; color:var(--text-muted); line-height:1.6; margin:-2px 0 6px;">
-          数据统计、访问记录、用户与兑换码管理都在独立后台里。下面的按钮是在站内顺手用的快捷入口。
+        <button class="btn btn-primary admin-only" onclick="location.href='./admin.html'" style="justify-content:center;">进入管理后台</button>
+        <div style="font-size:11.5px; color:var(--text-muted); line-height:1.7;">
+          资料与举报处理、用户管理、公告、照片库、访问统计、版本与外观设置都在后台里。
         </div>
-        <button class="btn btn-outline admin-only" id="pendingReviewBtn" style="color:var(--pin-gold); border-color:var(--pin-gold);" onclick="togglePendingReview()">待审核 (0)</button>
-        <button class="btn btn-outline admin-only" id="reportManageBtn" style="color:#dc2626; border-color:#fca5a5;" onclick="openReportAdminModal()">举报管理 (0)</button>
-        <button class="btn btn-outline admin-only" id="showHiddenBtn" onclick="toggleShowHidden()">显示已隐藏</button>
-        <button class="btn btn-primary admin-only" onclick="openAddForm('admin')">添加新嘉宾</button>
-        <button class="btn btn-outline super-only" onclick="toggleModal('staffAdminModal', true)">内部管理员</button>
-        <button class="btn btn-outline super-only" onclick="openAdminLogs()">操作记录</button>
-        <button class="btn btn-outline super-only" onclick="openNoticeSettings()">通知设置</button>
-        <button class="btn btn-outline admin-only" onclick="openAnnounceAdmin()" style="color:#dc2626; border-color:#fca5a5;">发公告</button>
-        <button class="btn btn-outline admin-only" onclick="openVisitAdmin()">浏览记录</button>
-        <button class="btn btn-outline admin-only" onclick="openSiteStats()">访客行为</button>
-        <button class="btn btn-outline admin-only" onclick="toggleModal('wechatConfigModal', true)">修改微信名片</button>
-        <button class="btn btn-outline admin-only" onclick="openSubmitLinkModal()">投稿链接</button>
-        <button class="btn btn-outline admin-only" onclick="openRedeemAdminModal()">兑换码管理</button>
-        <button class="btn btn-outline admin-only" onclick="openRedemptionsAdminModal()">兑换记录</button>
-        <button class="btn btn-outline admin-only" onclick="openPhotoLibrary()">照片库</button>
-        <button class="btn btn-outline admin-only" id="glassModeBtn" onclick="toggleGlassMode()">玻璃拟态：关</button>
-        <button class="btn btn-outline admin-only" id="updateModeBtn" onclick="toggleUpdateMode()">更新模式：关</button>
-        <div class="admin-only" style="margin-top:2px;">
-          <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:4px;">玻璃风格（仅管理员）</label>
-          <select id="glassThemeSelect" class="glass-theme-select" onchange="setGlassTheme(this.value)">
-            <option value="default">流光幻彩</option>
-            <option value="aurora">冰川极光</option>
-            <option value="sunset">落日霓虹</option>
-            <option value="forest">森系薄荷</option>
-            <option value="cyber">赛博霓虹</option>
-            <option value="invincible">无敌优化</option>
-          </select>
-        </div>
-        <button class="btn btn-outline super-only" onclick="openVersionAdmin()">版本管理</button>
         <button class="btn btn-outline admin-only" onclick="logoutAdmin()">退出管理</button>
-        <div id="adminStreakBox" class="admin-only" style="margin-top:12px; padding-top:12px; border-top:1px dashed var(--border);">
-          <div style="font-size:12px; color:var(--text-muted); margin-bottom:6px;">设置我的火花天数（连续签到，上限 99999 天；天数越高，下次签到金币越多，封顶 10000）</div>
-          <div style="display:flex; gap:8px;">
-            <input type="number" id="adminStreakInput" min="0" max="99999" placeholder="火花天数" style="flex:1; min-width:0; padding:8px 10px; border:1px solid var(--border); border-radius:10px; font-size:13px; background:var(--bg); color:var(--text);">
-            <button class="btn btn-outline" style="font-size:12px; padding:8px 12px; white-space:nowrap;" onclick="adminSetStreak()">设置天数</button>
-          </div>
-        </div>
-      </div>
-      <div class="profile-section" style="border-color:#fca5a5;">
-        <h3>管理员回收站 <span id="adminTrashCount" style="font-size:13px; color:var(--text-muted); font-weight:400;"></span></h3>
-        <div id="adminTrashSection"></div>
-        <div style="font-size:11px; color:var(--text-muted); margin-top:6px; line-height:1.5;">被删除的嘉宾档案会整份留在这里，仅管理员可见；30 天内可「↩️ 恢复」放回原处，或「🗑 彻底删除」，到期自动消失、不可恢复。</div>
       </div>
     </div>
   </div>
@@ -2644,45 +2569,10 @@ window.__glassBootDone = function () {
 </div>
 
 <!-- 游客点兑换链接进来：先注册再领取（好看引导） -->
-<div class="modal-overlay" id="redeemGateModal" onclick="handleOverlayClick(event, 'redeemGateModal')">
-  <div class="modal" style="max-width:400px; text-align:center; padding:26px 22px;">
-    <button class="close-btn" onclick="toggleModal('redeemGateModal', false)">×</button>
-    <div style="font-size:56px; line-height:1; margin-bottom:6px;">🎁</div>
-    <h2 style="font-size:20px; margin-bottom:6px;">你有一份金币待领取</h2>
-    <p style="font-size:13px; color:var(--text-muted); margin-bottom:14px;">好友分享了兑换链接给你～<b style="color:var(--text);">注册账号</b>就能直接把金币收进口袋，不用手输兑换码。</p>
-    <div id="redeemGateCoinBox" style="display:none; margin:0 auto 16px; padding:14px 18px; border-radius:14px; max-width:260px; background:linear-gradient(135deg, rgba(245,158,11,.16), rgba(16,185,129,.16)); border:1px solid rgba(245,158,11,.42);">
-      <div style="font-size:12px; color:var(--text-muted);">这份礼包价值</div>
-      <div style="font-size:26px; font-weight:800; color:#16a34a;">+<span id="redeemGateCoinNum"></span> 🪙 金币</div>
-    </div>
-    <button class="btn btn-primary" style="width:100%; font-size:15px; padding:12px; background:linear-gradient(135deg,#f59e0b,#16a34a); border:none;" onclick="gotoRegisterFromGate()">立即注册领取</button>
-    <button class="btn btn-outline" style="width:100%; margin-top:10px; font-size:13px; padding:9px; color:var(--text-muted); border-color:var(--border);" onclick="toggleModal('redeemGateModal', false)">稍后再说</button>
-  </div>
-</div>
+<!-- v6.9.62：redeemGateModal 已随金币体系移除 -->
 
 <!-- 赠送金币弹窗：登录用户把自己的金币送给其他用户，弹窗内显示全部用户供选择 -->
-<div class="modal-overlay" id="giftModal" onclick="handleOverlayClick(event, 'giftModal')">
-  <div class="modal" style="max-width:420px;">
-    <button class="close-btn" onclick="toggleModal('giftModal', false)">×</button>
-    <h2 style="font-size:18px; margin-bottom:4px;">赠送金币</h2>
-    <div style="font-size:12px; color:var(--text-muted); margin-bottom:12px;">把你的金币送给其他群友，留下一份心意～</div>
-
-    <div style="display:flex; align-items:center; justify-content:space-between; background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:10px 14px; margin-bottom:12px;">
-      <span style="font-size:13px; color:var(--text-muted);">你的余额</span>
-      <span style="font-size:16px; font-weight:700; color:#16a34a;"><b id="giftMyCoins">0</b></span>
-    </div>
-
-    <label style="font-size:13px; font-weight:600; display:block; margin-bottom:6px;">赠送金额</label>
-    <input type="number" id="giftAmountInput" min="1" placeholder="输入要赠送的金币数量" style="width:100%; padding:10px 12px; font-size:14px; border:1px solid var(--border); border-radius:10px; outline:none; box-sizing:border-box; background:var(--bg); color:var(--text); margin-bottom:12px;" oninput="giftValidate()">
-
-    <label style="font-size:13px; font-weight:600; display:block; margin-bottom:6px;">选择好友（点一下选中）</label>
-    <input type="text" id="giftSearchInput" placeholder="🔍 搜索昵称 / 群名" style="width:100%; padding:9px 12px; font-size:13px; border:1px solid var(--border); border-radius:10px; outline:none; box-sizing:border-box; background:var(--bg); color:var(--text); margin-bottom:8px;" oninput="renderGiftUserList(this.value)">
-    <div id="giftUserList" style="max-height:230px; overflow-y:auto; display:flex; flex-direction:column; gap:6px; border:1px solid var(--border); border-radius:12px; padding:6px;"></div>
-
-    <div id="giftError" style="color:var(--danger); font-size:12px; margin:8px 0; min-height:14px;"></div>
-
-    <button class="btn btn-primary" id="giftSubmitBtn" style="width:100%; font-size:15px; padding:12px; background:linear-gradient(135deg,#f59e0b,#16a34a); border:none;" onclick="doGiftCoins()" disabled>赠送金币</button>
-  </div>
-</div>
+<!-- v6.9.62：giftModal 已随金币体系移除 -->
 
 <!-- 编辑我的资料弹窗（修改昵称、群名、头像） -->
 <div class="modal-overlay" id="profileEditModal" onclick="handleOverlayClick(event, 'profileEditModal')">
@@ -2775,7 +2665,7 @@ window.__glassBootDone = function () {
     <button class="close-btn" onclick="toggleModal('formModal', false)">×</button>
     <h2 style="font-size:18px; margin-bottom:14px;" id="formModalTitle">添加新嘉宾档案</h2>
     <div class="notice" id="formPublicNotice" style="display:none;">
-      📮 资料提交后进入<b>待审核</b>状态，管理员审核通过后才会展示在网站上。请如实填写信息。
+      📮 填完提交后立即展示在网站上，之后可随时修改。请如实填写信息。
     </div>
     <form id="addProfileForm" onsubmit="handleFormSubmit(event)">
       <input type="hidden" id="editingProfileId" value="">
@@ -3006,44 +2896,10 @@ window.__glassBootDone = function () {
 </div>
 
 <!-- 兑换码管理（管理员）：生成自定义金币数量的兑换码，并查看已生成码状态 -->
-<div class="modal-overlay" id="redeemAdminModal" onclick="handleOverlayClick(event, 'redeemAdminModal')">
-  <div class="modal" style="max-width:560px;">
-    <button class="close-btn" onclick="toggleModal('redeemAdminModal', false)">×</button>
-    <h2 style="font-size:18px; margin-bottom:6px;">兑换码管理</h2>
-    <p style="font-size:12px; color:var(--text-muted); margin-bottom:2px;">生成专属兑换码并发给注册用户，自定义金币数量与使用次数，仅注册用户可兑换。<b style="color:#b45309;">兑换码自生成起 7 天内有效</b>，过期自动失效并从列表消失。</p>
-    <div style="display:flex; gap:8px; margin:12px 0 8px;">
-      <input type="number" id="redeemCoinsInput" min="1" max="999999999999999999999" placeholder="金币数量" style="flex:1; min-width:0; padding:9px 12px; border:1px solid var(--border); border-radius:10px; font-size:14px; background:var(--bg); color:var(--text);" oninput="previewCoinInput()">
-      <input type="number" id="redeemCountInput" min="1" value="1" placeholder="生成数量" style="width:80px; padding:9px 12px; border:1px solid var(--border); border-radius:10px; font-size:14px; background:var(--bg); color:var(--text);">
-      <input type="number" id="redeemMaxUsesInput" min="1" max="9999" value="1" placeholder="使用次数" title="每个兑换码可被兑换的次数（默认 1 次，留空或 1 表示一次性）" style="width:80px; padding:9px 12px; border:1px solid var(--border); border-radius:10px; font-size:14px; background:var(--bg); color:var(--text);">
-    </div>
-    <div style="display:flex; gap:8px; margin-bottom:10px;">
-      <button class="btn btn-primary" style="flex:1; white-space:nowrap;" onclick="genRedeemCode()">生成兑换码</button>
-      <button class="btn btn-primary" style="flex:1; white-space:nowrap; background:#0891b2; border-color:#0891b2;" onclick="genRedeemLink()" title="生成一条链接，用户点开即自动兑换金币（需先登录）">生成兑换链接</button>
-    </div>
-    <div id="redeemCoinsHint" style="font-size:12px; color:var(--accent, #6366f1); min-height:16px; margin:-6px 0 10px; font-weight:600;"></div>
-    <div id="redeemGenResult" style="display:none; margin-bottom:10px; padding:10px 12px; border-radius:10px; background:rgba(16,185,129,.12); border:1px solid rgba(16,185,129,.4);">
-      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-        <div style="font-size:12px; color:var(--text-muted);">已生成 <b id="redeemGenCount">0</b> 个<b id="redeemGenTypeLabel">兑换码</b>，每个 <b style="color:#16a34a;">+'<span id="redeemGenCoinsLabel"></span>'</b> 金币<span id="redeemGenTip"></span></div>
-        <button class="btn btn-outline" style="font-size:11px; padding:4px 10px; white-space:nowrap;" onclick="copyAllRedeemCodes()">复制全部</button>
-      </div>
-      <div id="redeemGenCodes" style="margin-top:6px; display:flex; flex-direction:column; gap:4px;"></div>
-    </div>
-    <h3 style="font-size:14px; margin:6px 0;">已生成的兑换码（<span id="redeemCodeTotal">0</span>）</h3>
-    <div id="redeemCodeList" style="max-height:38vh; overflow:auto;"></div>
-  </div>
-</div>
+<!-- v6.9.62：redeemAdminModal 已随金币体系移除 -->
 
 <!-- 兑换金币（注册用户）：输入管理员发的兑换码领取金币 -->
-<div class="modal-overlay" id="redeemModal" onclick="handleOverlayClick(event, 'redeemModal')">
-  <div class="modal" style="max-width:420px;">
-    <button class="close-btn" onclick="toggleModal('redeemModal', false)">×</button>
-    <h2 style="font-size:18px; margin-bottom:6px;">兑换金币</h2>
-    <p style="font-size:12px; color:var(--text-muted); margin-bottom:2px;">输入兑换码即可领取金币（仅注册用户可兑换）。点开好友或管理员发的<b>兑换链接</b>，登录后自动到账、不用输码；兑换码 7 天内有效。</p>
-    <input type="text" id="redeemInput" placeholder="例如：AB12-CD34-EF56" style="width:100%; padding:10px 12px; border:1px solid var(--border); border-radius:10px; font-size:14px; margin:12px 0; background:var(--bg); color:var(--text); text-transform:uppercase; letter-spacing:1px;">
-    <button class="btn btn-primary" style="width:100%;" onclick="redeemCode()">确认兑换</button>
-    <div id="redeemResult" style="display:none; margin-top:12px; padding:12px; border-radius:10px; background:rgba(16,185,129,.12); border:1px solid rgba(16,185,129,.4);"></div>
-  </div>
-</div>
+<!-- v6.9.62：redeemModal 已随金币体系移除 -->
 
 <!-- 修改密码（用户主动 / 临时密码登录后强制改密）：force 模式不可关闭 -->
 <div class="modal-overlay" id="changePwdModal" onclick="if(!window.__forceChangePwd) handleOverlayClick(event, 'changePwdModal')">
@@ -3059,66 +2915,19 @@ window.__glassBootDone = function () {
 </div>
 
 <!-- 兑换红包（注册用户）：1000 金币 = ¥0.01 -->
-<div class="modal-overlay" id="redpacketModal" onclick="handleOverlayClick(event, 'redpacketModal')">
-  <div class="modal" style="max-width:420px;">
-    <button class="close-btn" onclick="toggleModal('redpacketModal', false)">×</button>
-    <h2 style="font-size:18px; margin-bottom:6px;">兑换红包</h2>
-    <p id="rpCoinsInfo" style="font-size:12px; color:var(--text-muted); margin-bottom:2px;"></p>
-    <div id="rpAmountRow" style="margin:12px 0;">
-      <div style="display:flex; gap:8px;">
-        <span style="align-self:center; font-size:18px; font-weight:700; color:var(--text);">¥</span>
-        <input type="number" id="rpAmountInput" min="0.01" step="0.01" placeholder="输入金额，如 0.01" style="flex:1; padding:9px 12px; border:1px solid var(--border); border-radius:10px; font-size:14px; background:var(--bg); color:var(--text);" oninput="previewRedpacket()">
-      </div>
-      <div id="rpAmountHint" style="font-size:12px; color:var(--accent, #6366f1); font-weight:600; margin-top:8px; min-height:16px;"></div>
-    </div>
-    <div id="rpPreview" style="font-size:12px; color:var(--text-muted); min-height:18px; margin-bottom:10px;"></div>
-    <button class="btn btn-primary" style="width:100%;" onclick="exchangeRedpacket()">确认兑换</button>
-  </div>
-</div>
+<!-- v6.9.62：redpacketModal 已随金币体系移除 -->
 
 <!-- 红包兑换成功：生成领取凭证链接，发到微信群让管理员核对发放 -->
-<div class="modal-overlay" id="redpacketShareModal" onclick="handleOverlayClick(event, 'redpacketShareModal')">
-  <div class="modal" style="max-width:440px;">
-    <button class="close-btn" onclick="toggleModal('redpacketShareModal', false)">×</button>
-    <h2 style="font-size:18px; margin-bottom:6px;">红包兑换成功</h2>
-    <div id="rpShareInfo" style="font-size:14px; font-weight:700; color:var(--text);"></div>
-    <p style="font-size:12px; color:var(--text-muted); margin:8px 0 4px;">把下面这个「领取凭证」链接发到微信群，管理员点开即可核对并发放红包 💰</p>
-    <div style="display:flex; gap:8px; margin:6px 0;">
-      <input type="text" id="rpShareLink" readonly style="flex:1; min-width:0; padding:9px 12px; border:1px solid var(--border); border-radius:10px; font-size:12px; background:var(--bg); color:var(--text);">
-      <button class="btn btn-outline" style="font-size:12px; padding:9px 12px; white-space:nowrap;" onclick="copyTextById('rpShareLink')">复制</button>
-    </div>
-    <button class="btn btn-primary" style="width:100%; margin-top:6px; font-size:14px; padding:11px 14px;" onclick="shareRedpacket()">发到微信群</button>
-  </div>
-</div>
+<!-- v6.9.62：redpacketShareModal 已随金币体系移除 -->
 
 <!-- 红包领取凭证（管理员打开 ?rp= 链接）：核对发放，只有管理员能标记已兑换 -->
-<div class="modal-overlay" id="redpacketPayoutModal" onclick="handleOverlayClick(event, 'redpacketPayoutModal')">
-  <div class="modal" style="max-width:440px;">
-    <button class="close-btn" onclick="toggleModal('redpacketPayoutModal', false)">×</button>
-    <h2 style="font-size:18px; margin-bottom:6px;">红包领取凭证</h2>
-    <div id="rpPayoutInfo"></div>
-    <div id="rpPayoutAction"></div>
-  </div>
-</div>
+<!-- v6.9.62：redpacketPayoutModal 已随金币体系移除 -->
 
 <!-- 我的兑换记录（注册用户）：红包兑换 + 兑换码领取 -->
-<div class="modal-overlay" id="myRecordsModal" onclick="handleOverlayClick(event, 'myRecordsModal')">
-  <div class="modal" style="max-width:480px;">
-    <button class="close-btn" onclick="toggleModal('myRecordsModal', false)">×</button>
-    <h2 style="font-size:18px; margin-bottom:6px;">我的兑换记录</h2>
-    <div id="myRecordsList" style="max-height:52vh; overflow:auto;"></div>
-  </div>
-</div>
+<!-- v6.9.62：myRecordsModal 已随金币体系移除 -->
 
 <!-- 兑换记录（管理员）：全站红包兑换汇总 -->
-<div class="modal-overlay" id="redemptionsAdminModal" onclick="handleOverlayClick(event, 'redemptionsAdminModal')">
-  <div class="modal" style="max-width:560px;">
-    <button class="close-btn" onclick="toggleModal('redemptionsAdminModal', false)">×</button>
-    <h2 style="font-size:18px; margin-bottom:4px;">红包兑换记录</h2>
-    <div style="font-size:12px; color:var(--text-muted); margin-bottom:6px;">共 <b id="redemptionsAdminTotal">0</b> 笔</div>
-    <div id="redemptionsAdminList" style="max-height:54vh; overflow:auto;"></div>
-  </div>
-</div>
+<!-- v6.9.62：redemptionsAdminModal 已随金币体系移除 -->
 
 <!-- 左下角动态浮动入口（可收起为小圆球，点击重新弹出） -->
 <div id="floatBall" onclick="expandFloats()" title="展开入口">
@@ -3458,8 +3267,9 @@ window.__glassBootDone = function () {
   //   ✨ 一般新功能       → +0.1.0
   //   🔥 超大改动         → +1.0.0
   //   🔥🔥 超级大改动     → +1.0.0.0（四位版本号，整站级重构）
-  const APP_VERSION = '6.9.61';
+  const APP_VERSION = '6.9.62';
   const CHANGELOG = [
+    { v: '6.9.62', d: '2026-11-30', note: '上传流程简化与后台整合。<br>提交资料不再需要邀请链接、也不再进待审核队列，填完直接出现在首页；想改随时改，改完即时生效。<br>「金币、每日签到、红包、兑换码」整套功能下线。<br>站内管理面板只保留「进入管理后台」，资料编辑、隐藏置顶、回收站、内部管理员、照片库、公告、版本与外观设置，全部搬到独立后台，一处改完处处生效。', type: 'feat' },
     { v: '6.9.61', d: '2026-11-30', note: '数据库正式接入。修改资料、审核、上下架之后，别的设备上正开着的页面会在一两秒内自己变，不用刷新。<br>访客记录和页面统计改为写进数据库的独立表，不再每次访问都往仓库推一次提交，仓库体积不再随访问量增长。', type: 'feat' },
     { v: '6.9.60', d: '2026-10-01', note: '同步架构重构：改为 Supabase 实时 + GitHub 存文件。<br>数据不再靠每 15 秒轮询静态文件，改成数据库变更实时推送，别人的改动一两秒内就能看到。结构化数据放 Supabase，图片视频仍存 GitHub，两者各管一段。<br>管理功能拆成独立的 admin.html，主站不再包含后台入口。<br>界面图标由 emoji 换成线性 SVG，配色与排版同步收敛。', type: 'feat' },
     { v: '6.9.59', d: '2026-09-30', note: '匿名访客行为统计。<br>管理面板新增「访客行为」：每页的访问次数、平均停留时长、平均滚动深度，屏幕九宫格点击热区，被点击最多的元素，以及最近 7 天趋势。<br><br>不记录键盘输入，不含 IP 与设备信息，不保存鼠标坐标，全部为聚合数字。停留时长只统计 1 秒到 30 分钟之间的样本，过短视为误触，过长视为挂机。', type: 'feat' },
@@ -3971,53 +3781,25 @@ window.__glassBootDone = function () {
   })();
 
   // ===== 基础配置 =====
-  const ADMIN_PASSWORD = "admin123";
+  // v6.9.62：主站不再本地校验管理员口令。
+  // 这里原本是一个写死的明文口令，源码公开可下载，等于谁都能把自己变成管理员。
+  // 现在管理员统一在独立后台用账号密码登录，主站只负责跳转。
+  const ADMIN_PASSWORD = "";
 
   // GitHub 仓库识别：默认从 *.github.io 子域与路径自动推断。
   // 若你用的是 <用户名>.github.io 这种“用户/组织页”，把 GITHUB_REPO 设为仓库名（即你的用户名.github.io）。
   const GITHUB_OWNER = "cpdd-1314";
   const GITHUB_REPO = "cpdd-1314.github.io";
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // 写入令牌（v6.9.57）
-  //
-  // ⚠️ 关于「加密」的实话，先说在前面，免得你以为这样就安全了：
-  //   浏览器必须能解密才能用这个令牌，所以解密逻辑和密钥必然也在本文件里。
-  //   懂技术的人顺着代码跑一遍就能还原出原文。下面这层混淆**挡不住有心人**。
-  //
-  //   它真正挡的是两件事：
-  //     ① 路过的人：右键「查看源代码」一眼看到 ghp_xxx 直接复制 —— 现在看不到了
-  //     ② 自动扫描器：GitHub 会扫描公开仓库里的明文令牌并**自动吊销**，
-  //        这是最现实的威胁。混淆后不会被自动吊销。
-  //
-  //   如果你要的是「真的安全」，唯一办法是把令牌放到服务端（见仓库 visit-relay 目录），
-  //   前端不带令牌。当前这版是「能用 + 不被一眼看穿」，不是「不可破解」。
-  //
-  // 还原流程：hex 解码 → 异或 → UTF-8 字符 → 得到令牌
-  // ─────────────────────────────────────────────────────────────────────────
+  // 写入令牌：v6.9.62 起页面内不再内置，只从 config.js 注入。
+  // v6.9.62：页面里不再内置任何仓库令牌。
+  // 之前那份虽然做了混淆，但浏览器必须能还原它才能用，等于谁都能在控制台拿到，
+  // 拿到就能改你整个仓库。现在只从外部配置读，没有就是没有。
+  // 访客的资料提交与图片上传都改走 Supabase，不需要仓库写权限。
   const GUEST_TOKEN = (function () {
     try {
-      // 注入优先：如果外部提供了配置（config.js），以它为准
       const c = window.__SITE_CONFIG__;
-      if (c && typeof c.guestToken === 'string' && c.guestToken) return c.guestToken;
-
-      // 内置令牌：四段分开存放，并且**存放顺序和真实顺序不一致**
-      const _p = [
-        'da25da05aab2c355eff6',   // 实际是第 3 段
-        '8fd1dde40d75a6b754ef',   // 实际是第 1 段
-        '7d4d84e7b2d72ac6e69f',   // 实际是第 4 段
-        '5ee7e4f3f5535ea9ff87',   // 实际是第 2 段
-      ];
-      const _k = 'e8b9adbb5d1beb820283148ea6bb850a11f1bcb09b76ac6bdbe4b110849a3827dd8986e51c8bacda';
-      // 按原始顺序拼回：槽位 1 → 槽位 3 → 槽位 0 → 槽位 2
-      const _h = _p[1] + _p[3] + _p[0] + _p[2];
-      let _out = '';
-      for (let i = 0; i < _h.length; i += 2) {
-        const _b = parseInt(_h.substr(i, 2), 16) ^ parseInt(_k.substr(i, 2), 16);
-        _out += String.fromCharCode(_b);
-      }
-      // 还原结果应当是 ghp_ 开头的纯 ASCII，否则说明数据被改动过，宁可不返回
-      return /^ghp_[A-Za-z0-9]{36}$/.test(_out) ? _out : '';
+      return (c && typeof c.guestToken === 'string') ? c.guestToken : '';
     } catch (e) { return ''; }
   })();
   function getRepo() {
@@ -4420,11 +4202,9 @@ window.__glassBootDone = function () {
 
   // 写入用令牌：超级管理员用个人令牌，内部管理员/公开上传访客用外部注入的令牌。
   // 返回空串表示「写入通道未配置」—— 调用方必须自己判断，不要假设一定有值。
+  // 只认本机注入的令牌（管理员登录后写入），不再把仓库令牌发给访客。
+  // 访客的上传与提交都走 Supabase，不需要仓库写权限。
   function getWriteToken() {
-    const ident = getCurrentIdentity();
-    if (isStaff()) return GUEST_TOKEN;
-    // 访客公开上传（未登录）也使用外部注入的令牌
-    if (!getToken()) return GUEST_TOKEN;
     return getToken();
   }
 
@@ -4442,8 +4222,13 @@ window.__glassBootDone = function () {
   }
 
   async function uploadToRepo(file) {
+    // 优先 Supabase Storage：访客只有公开密钥，本来就不该持有仓库写权限。
+    // 只有在 Storage 不可用（没配 Supabase）时，才退回原来的 GitHub 直传。
+    if (window.SyncLayer && SyncLayer.enabled && typeof SyncLayer.uploadFile === 'function') {
+      return await SyncLayer.uploadFile(file);
+    }
     const token = getWriteToken();
-    if (!token) throw new Error('写入通道未配置（本站未注入写入令牌）。请用管理员账号登录，或联系站长配置。');
+    if (!token) throw new Error('图片上传通道未就绪：Supabase 未配置，本机也没有可用令牌。');
     const safeName = Date.now() + '_' + file.name.replace(/[^\w.\-]/g, '_');
     const path = 'media/' + safeName;
     const buf = await file.arrayBuffer();
@@ -5325,19 +5110,13 @@ window.__glassBootDone = function () {
       } catch (e) {}
     } catch (e) {}
   }
-  // 解析分享链接里的 ?redeem= 兑换码 / ?rp= 红包领取凭证：记下并清掉 URL 参数
+  // v6.9.62：金币与红包体系已移除，旧的 ?redeem= / ?rp= 分享链接不再解析。
+  // 保留空实现，避免旧链接打开时报错；历史金币余额与兑换码数据仍在库里，只是不再展示。
   function applyRedeemKeyFromUrl() {
     try {
       const params = new URLSearchParams(location.search);
-      const code = params.get('redeem');
-      if (code) {
-        window.__pendingRedeem = code.toUpperCase().replace(/\s/g, '');
-        try { history.replaceState({}, '', location.pathname); } catch (e) {}
-      }
-      const rp = params.get('rp');
-      if (rp) {
-        window.__pendingRedpacket = rp.toUpperCase().replace(/\s/g, '');
-        try { history.replaceState({}, '', location.pathname); } catch (e) {}
+      if (params.get('redeem') || params.get('rp')) {
+        history.replaceState({}, '', location.pathname);
       }
     } catch (e) {}
   }
@@ -5349,20 +5128,19 @@ window.__glassBootDone = function () {
     setTimeout(function () { openRedpacketPayout(code); }, 300);
     return true;
   }
-  // 访客投稿是否解锁：有效链接 或 本设备已被授权（打开过邀请链接）都算解锁
+  // 投稿入口对所有人开放，不再需要邀请链接（v6.9.62 起）
   function isGuestSubmitUnlocked() {
-    try { if (localStorage.getItem('__guestAuthorized') === '1') return true; } catch (e) {}
-    return !!findActiveSubmitLink(window.__submitKey);
+    return true;
   }
   function refreshPublishAccess() {
-    const unlocked = isGuestSubmitUnlocked();
+    // 入口常开：不再有「已锁定」状态
     ['guestOptA', 'guestOptB'].forEach(id => {
       const el = document.getElementById(id);
-      if (el) el.style.display = unlocked ? '' : 'none';
+      if (el) el.style.display = '';
     });
     ['guestLockedBannerA', 'guestLockedBannerB'].forEach(id => {
       const el = document.getElementById(id);
-      if (el) el.style.display = unlocked ? 'none' : '';
+      if (el) el.style.display = 'none';
     });
   }
   // 管理员当前会话内已生成的原始密钥（仅用于列表里复制链接；不落库，刷新后需重新生成）
@@ -5492,10 +5270,6 @@ window.__glassBootDone = function () {
     openAddForm('public', 'user');
   }
   function publishAsGuest() {
-    if (!isGuestSubmitUnlocked()) {
-      showAlert('🔒 游客投稿入口已锁定\n\n请通过管理员分享的投稿链接（网址末尾带 ?k= 参数）打开本站后，才能提交资料。');
-      return;
-    }
     window.__pendingPublish = false;
     openAddForm('public', 'guest');
   }
@@ -5523,7 +5297,7 @@ window.__glassBootDone = function () {
   function openAddForm(mode, submitter) {
     document.getElementById('editingProfileId').value = '';
     document.getElementById('formModalTitle').textContent = mode === 'public' ? '上传我的资料' : '添加新嘉宾档案';
-    document.getElementById('submitBtn').textContent = mode === 'public' ? '提交资料（等待管理员审核）' : '确认保存并同步到全网';
+    document.getElementById('submitBtn').textContent = mode === 'public' ? '提交资料' : '确认保存并同步到全网';
     document.getElementById('existingMediaBox').style.display = 'none';
     document.getElementById('existingMediaList').innerHTML = '';
     document.getElementById('mediaInput').value = '';
@@ -5557,8 +5331,8 @@ window.__glassBootDone = function () {
     window.__formMode = mode || 'admin';
     window.__formSubmitter = 'edit';
     const isApply = mode === 'apply';
-    document.getElementById('formModalTitle').textContent = isApply ? '📝 申请修改档案：' + (item['姓名'] || '') : '✏️ 编辑档案：' + (item['姓名'] || '');
-    document.getElementById('submitBtn').textContent = isApply ? '提交修改（等待管理员审核）' : '保存修改并同步到全网';
+    document.getElementById('formModalTitle').textContent = (isApply ? '修改档案：' : '编辑档案：') + (item['姓名'] || '');
+    document.getElementById('submitBtn').textContent = '保存修改并同步到全网';
     document.getElementById('mediaInput').value = '';
     setCompressStatus('');
     const notice = document.getElementById('formPublicNotice');
@@ -5671,56 +5445,7 @@ window.__glassBootDone = function () {
         if (!target) throw new Error('未找到要编辑的档案');
         const editableFields = ['姓名','性别','性取向','国家/城市','生日','年龄','身高','体重','星座','职业/学生','性格','兴趣爱好','生活习惯','要求','一句话介绍'];
 
-        // 普通用户"申请修改"：生成待审核副本，不直接改动原档案
-        if (window.__formMode === 'apply') {
-          const applyProfile = Object.assign({}, target, {
-            id: Date.now(),
-            originalId: target.id,
-            status: 'pending',
-            isApplyModify: true,
-            uploaderType: 'public',
-            uploaderName: '网友',
-            uploaderCode: '',
-            fromPublic: true,
-            createdAt: now.getTime(),
-            updatedAt: now.getTime(),
-            statusUpdatedAt: now.getTime()
-          });
-          editableFields.forEach(f => {
-            const v = formData.get(f);
-            applyProfile[f] = typeof v === 'string' ? v.trim() : '';
-          });
-          delete applyProfile.guestNo;   // 申请修改不可自编编号
-
-          // 新上传的媒体（自动压缩）
-          const fileInput = document.getElementById('mediaInput');
-          const newMedia = [];
-          const totalNew = fileInput.files.length;
-          for (let i = 0; i < totalNew; i++) {
-            const rawFile = fileInput.files[i];
-            const pct = Math.round((i / totalNew) * 100);
-            setCompressStatus(`⏳ 正在压缩第 ${i + 1}/${totalNew} 个新文件：${rawFile.name} (${formatSize(rawFile.size)}) · 进度 ${pct}%`);
-            btn.textContent = `正在压缩 (${i + 1}/${totalNew}) · ${pct}%`;
-            const finalFile = await autoCompress(rawFile);
-            const upPct = Math.round(((i + 1) / totalNew) * 100);
-            btn.textContent = `正在上传 (${i + 1}/${totalNew}) · 已完成 ${upPct}%`;
-            newMedia.push(await uploadToRepo(finalFile));
-          }
-          setCompressStatus('');
-          applyProfile.mediaList = currentDetailMediaList.concat(newMedia);
-          // 确保有一张主照片（默认第一张）
-          if (applyProfile.mediaList.length && !applyProfile.mediaList.some(m => m && m.isMain)) {
-            applyProfile.mediaList[0].isMain = true;
-          }
-
-          appState.profiles.unshift(applyProfile);
-          btn.textContent = '正在同步到仓库...';
-          await saveToGitHub();
-          renderCards();
-          toggleModal('formModal', false);
-          showAlert('📮 修改申请已提交！管理员审核通过后，档案才会更新展示。');
-          return;
-        }
+        // v6.9.62 起取消审核：用户修改自己的资料直接生效，不再生成待审核副本
 
         editableFields.forEach(f => {
           const v = formData.get(f);
@@ -5819,8 +5544,8 @@ window.__glassBootDone = function () {
           newProfile.fromPublic = true;
         }
         // 审核状态：公开上传(或访客)默认待审核，管理员添加立即通过
-        const isPublicUpload = formMode === 'public' || (!isSuper() && !isStaff());
-        newProfile.status = isPublicUpload ? 'pending' : 'approved';
+        // 提交即发布：不再有审核环节（v6.9.62 起）
+        newProfile.status = 'approved';
         // 访客凭投稿链接提交：消耗一次链接使用次数（链接即将失效时仍可提交本次，提交后失效）
         if (newProfile.uploaderType === 'public' && window.__submitKey) {
           const link = findActiveSubmitLink(window.__submitKey);
@@ -5851,47 +5576,48 @@ window.__glassBootDone = function () {
         newProfile.mediaList = mediaList;
         // 第一张自动成为主照片（封面），之后可在编辑时更换
         if (mediaList.length && !mediaList.some(m => m && m.isMain)) mediaList[0].isMain = true;
-        appState.profiles.unshift(newProfile);
-        if (newProfile.status === 'approved') {
-          addAdminLog('新增', '添加新嘉宾「' + (newProfile['姓名'] || '未填') + '」');
+        // 访客手里没有写入密钥，整份 state 是写不进去的。
+        // 所以访客走 submit_profile 这条受限通道：服务端只做「追加这一条」，
+        // 状态强制已上架、编号由它分配，不需要也不允许客户端决定。
+        const canWriteWhole = !!getWriteToken();
+        if (!canWriteWhole && window.SyncLayer && SyncLayer.enabled) {
+          btn.textContent = '正在发布...';
+          try {
+            const r0 = await SyncLayer.submitProfile(newProfile);
+            if (r0 && r0.profileNo) newProfile.profileNo = r0.profileNo;
+          } catch (err) {
+            // 失败要说清楚，不能让用户以为发出去了
+            throw new Error('发布未成功：' + (err && err.message ? err.message : err));
+          }
+          // 重新拉一次，页面上的这份以服务端为准（编号、状态都是它定的）
+          try { await loadData(); } catch (err) {}
+          renderCards();
+        } else {
+          appState.profiles.unshift(newProfile);
+          if (newProfile.status === 'approved') {
+            addAdminLog('新增', '添加新嘉宾「' + (newProfile['姓名'] || '未填') + '」');
+          }
+          btn.textContent = '正在同步到仓库...';
+          await saveToGitHub();
         }
-
-        btn.textContent = '正在同步到仓库...';
-        await saveToGitHub();
 
         renderCards();
         toggleModal('formModal', false);
         e.target.reset();
-        if (newProfile.status === 'pending') {
-          const wechatId = (appState.wechat && appState.wechat.id) || '';
-          const code = (newProfile.profileNo || newProfile.guestNo || '');
-          showAlertHtml(
-            '📮 资料已提交成功！<br><br>' +
-            '你的档案编码：<b style="font-size:18px; letter-spacing:2px;">' + code + '</b><br><br>' +
-            '请添加管理员微信：<b>' + (wechatId || '(管理员微信待配置)') + '</b><br><br>' +
-            '<div style="color:#dc2626; font-weight:800; font-size:14px; background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:10px 12px; line-height:1.6;">' +
-            '注意：必须把上面的编码发到我的微信，<br>才能通过审核！！！</div>',
-            '提交成功',
-            '<button class="btn btn-primary" style="flex:1;" onclick="closeCustomDialog(); openWechatModal();">扫码添加微信</button>' +
-            '<button class="btn btn-outline" style="flex:1;" onclick="closeCustomDialog()">知道了</button>'
-          );
-        } else {
-          const wechatId = (appState.wechat && appState.wechat.id) || '';
-          showAlertHtml(
-            '🎉 资料已保存到仓库，所有人刷新即可看到！<br><br>' +
-            '如需联系管理员，请添加微信：<b>' + (wechatId || '(管理员微信待配置)') + '</b>',
-            '保存成功',
-            '<button class="btn btn-primary" style="flex:1;" onclick="closeCustomDialog(); openWechatModal();">扫码添加微信</button>' +
-            '<button class="btn btn-outline" style="flex:1;" onclick="closeCustomDialog()">知道了</button>'
-          );
-        }
+        const wechatId2 = (appState.wechat && appState.wechat.id) || '';
+        showAlertHtml(
+          '🎉 资料已发布，其他人刷新就能看到。<br><br>' +
+          '需要修改或下架，加管理员微信：<b>' + (wechatId2 || '(待配置)') + '</b>',
+          '发布成功',
+          '<button class="btn btn-outline" style="flex:1;" onclick="closeCustomDialog()">知道了</button>'
+        );
       }
     } catch (err) {
       showAlert("保存出错：" + err.message);
     } finally {
       btn.disabled = false;
       const editingId2 = document.getElementById('editingProfileId').value;
-      btn.textContent = editingId2 ? '保存修改并同步到全网' : (window.__formMode === 'public' ? '提交资料（等待管理员审核）' : '确认保存并同步到全网');
+      btn.textContent = editingId2 ? '保存修改并同步到全网' : (window.__formMode === 'public' ? '提交资料' : '确认保存并同步到全网');
     }
   }
 
@@ -6495,7 +6221,7 @@ window.__glassBootDone = function () {
   // v6.9.39 起封号支持「时间设置」：
   //   banned=true + banUntil(毫秒时间戳) → 封到该时刻，到期自动解除
   //   banned=true + 没有 banUntil        → 永久封禁
-  //   封号期间不能兑换金币、不能登录/留言/发布/赠送，留言对其他人不可见。
+  //   封号期间不能登录 / 留言 / 发布，留言对其他人不可见。
   // 判定单个 user 对象当前是否处于封号期（到期视为自动解封，无需后台定时任务）
   function isUserBannedObj(u) {
     if (!u || !u.banned) return false;
@@ -6660,7 +6386,7 @@ window.__glassBootDone = function () {
         'border-radius:10px; font-size:13px; background:var(--bg); color:var(--text);">' +
       '<div id="banPreview" style="font-size:12px; color:var(--danger); margin-top:10px;"></div>' +
       '<div style="font-size:11px; color:var(--text-muted); margin-top:8px; line-height:1.7;">' +
-        '封号期间：不能登录、<b>不能兑换金币</b>、不能留言 / 发布 / 赠送金币，TA 的留言对其他人隐藏。<br>到时间自动解除，无需手动解封。</div>',
+        '封号期间：不能登录、不能留言、不能发布资料，TA 的留言对其他人隐藏。<br>到时间自动解除，无需手动解封。</div>',
       '⛔ 封号设置',
       '<button class="btn btn-outline" style="flex:1;" onclick="closeCustomDialog()">取消</button>' +
       '<button class="btn btn-primary" style="flex:1; background:var(--danger); border-color:var(--danger);"' +
@@ -11825,8 +11551,11 @@ window.__glassBootDone = function () {
 
     // 数据通道状态：这是整个功能能不能收到真实访客数据的关键。
     // 不显示出来的话，管理员会以为「怎么一直没人访问」，其实只是通道没配。
-    const __hasWriteChannel = !!(VISIT_RELAY_URL || GUEST_TOKEN);
-    if (VISIT_RELAY_URL) {
+    const __hasWriteChannel = !!(VISIT_RELAY_URL || GUEST_TOKEN ||
+      (window.SyncLayer && SyncLayer.enabled));
+    if (window.SyncLayer && SyncLayer.enabled) {
+      html += '<div style="color:#16a34a; margin-bottom:5px;">接收通道：Supabase 实时同步（可收到所有访客的记录）</div>';
+    } else if (VISIT_RELAY_URL) {
       html += '<div style="color:#16a34a; margin-bottom:5px;">接收通道：已配置中转（可收到所有访客的记录）</div>';
     } else if (GUEST_TOKEN) {
       html += '<div style="color:#16a34a; margin-bottom:5px;">接收通道：已注入写入令牌（可收到所有访客的记录）</div>';
@@ -12839,7 +12568,6 @@ window.__glassBootDone = function () {
     );
     if (!staff) { showAlert("未找到该内部管理员，请联系超级管理员创建"); return; }
     if (staff.password !== pwd) { showAlert("密码错误"); return; }
-    if (!GUEST_TOKEN) { showAlert("注意：内部管理功能尚未配置完成（需要配置写入令牌）"); return; }
 
     const rememberStaff = document.getElementById('rememberStaffMe') && document.getElementById('rememberStaffMe').checked;
     setCurrentIdentity({ type: 'staff', name: staff.name, code: staff.code }, rememberStaff);
@@ -12970,9 +12698,17 @@ window.__glassBootDone = function () {
 
   async function handleLogin(e) {
     e.preventDefault();
+    // 统一到独立后台登录：那里有真正的账号密码校验，主站不再保留第二套入口。
+    showAlert('管理员登录已迁到独立后台，接下来会打开它。');
+    location.href = './admin.html';
+    return;
+  }
+
+  async function __legacyAdminLogin(e) {
+    e.preventDefault();
     const pwd = document.getElementById('adminPwdInput').value;
     const token = document.getElementById('adminTokenInput').value.trim();
-    if (pwd !== ADMIN_PASSWORD) { showAlert("口令错误！"); return; }
+    if (!ADMIN_PASSWORD || pwd !== ADMIN_PASSWORD) { showAlert("口令错误！"); return; }
     if (!token) { showAlert("请粘贴 GitHub 令牌！"); return; }
 
     // 先校验令牌是否有效（尝试读取 data.json 的 sha）
@@ -14143,11 +13879,11 @@ window.__glassBootDone = function () {
         </button>
         ` : ''}
       </div>
-      <!-- 普通访客：申请修改（提交后进入待审核，管理员通过后覆盖原档案） -->
+      <!-- 普通访客：直接修改（v6.9.62 起提交即生效，无需审核） -->
       ${!canEditProfile(item) && item.status !== 'pending' ? `
       <div class="admin-action-row">
         <button class="btn btn-outline" style="flex:1; color:var(--primary); border-color:#a5b4fc;" onclick="openEditForm(${item.id}, 'apply')">
-          📝 申请修改此档案
+          修改此档案
         </button>
       </div>
       ` : ''}
