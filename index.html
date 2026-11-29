@@ -10837,21 +10837,32 @@ window.__glassBootDone = function () {
       let ok = false;
       const viaRelay = await __relayVisit(item);
       if (!viaRelay) {
-        // 中转没配 / 中转挂了 → 退回「带令牌直写」的路。
+        // 配了 Supabase 就走独立表。好处有两个：不跟主状态抢锁，
+        // 也不会像以前那样每来一个访客就往仓库推一次提交。
+        if (window.SyncLayer && SyncLayer.enabled && SyncLayer.addVisit) {
+          try {
+            ok = await SyncLayer.addVisit(item);
+          } catch (e) {
+            ok = false;
+          }
+        }
+        // 还没接 Supabase 才用老的写法兜底。
         // 这时能否成功取决于本机有没有可用令牌（管理员已登录 / 已注入 guestToken）。
         // 这里刻意不报错、不提示：对访客来说浏览记录是后台功能，不该打扰他。
-        try {
-          ok = await patchRemoteState(function (base) {
-            if (!Array.isArray(base.visits)) base.visits = [];
-            base.visits.unshift(item);
-            // 服务端那份也可能已超限，一并裁剪，避免 data.json 无限增长
-            while (base.visits.length > VISIT_MAX) base.visits.pop();
-            return base.visits.length;
-          }, '👁 访问记录 +1');
-        } catch (e) {
-          // patchRemoteState 在无 Token 时会 throw（'未检测到写入令牌'），
-          // 这是普通访客的常态，静默吞掉即可 —— 但绝不能把本地那条留着装作写成功了。
-          ok = false;
+        if (!ok) {
+          try {
+            ok = await patchRemoteState(function (base) {
+              if (!Array.isArray(base.visits)) base.visits = [];
+              base.visits.unshift(item);
+              // 服务端那份也可能已超限，一并裁剪，避免 data.json 无限增长
+              while (base.visits.length > VISIT_MAX) base.visits.pop();
+              return base.visits.length;
+            }, '👁 访问记录 +1');
+          } catch (e) {
+            // patchRemoteState 在无 Token 时会 throw（'未检测到写入令牌'），
+            // 这是普通访客的常态，静默吞掉即可 —— 但绝不能把本地那条留着装作写成功了。
+            ok = false;
+          }
         }
       } else {
         ok = true;
@@ -11078,8 +11089,19 @@ window.__glassBootDone = function () {
   }
 
   // 把增量写到远端。走的是 patchRemoteState，逐字段相加。
+  // 把增量写到远端。
+  // 配了 Supabase 就走 bump_stats 让数据库端累加 —— page/site_stats_daily 是独立表，
+  // 不和主状态抢行锁，也不会给仓库添提交。没配 Supabase 才退回整份合并的老写法。
   function __statsPatch(payload) {
     try {
+      const pages = payload && payload.pages;
+      if (window.SyncLayer && SyncLayer.enabled && SyncLayer.bumpStats &&
+          pages && Object.keys(pages).length) {
+        SyncLayer.bumpStats(pages, (payload && payload.daily) || {}).catch(function () {
+          // 静默失败：统计是运营辅助数据，出问题绝不能打扰访客
+        });
+        return;
+      }
       if (typeof patchRemoteState !== 'function') return;
       patchRemoteState(function (base) {
         base.siteStats = __mergeSiteStats(base.siteStats, payload);
