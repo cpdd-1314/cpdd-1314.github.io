@@ -406,9 +406,16 @@ $$;
 -- 8. 实时订阅
 -- ---------------------------------------------------------------------------
 -- site_state 需要开启 Realtime，前端才能「秒同步」。
--- 在 Dashboard → Database → Replication → supabase_realtime 里把 site_state 勾上，
--- 或直接执行下面这行（已存在会报错，可忽略）：
-alter publication supabase_realtime add table public.site_state;
+-- 在 Dashboard → Database → Replication → supabase_realtime 里勾选也可以，
+-- 但下面这段更省事，而且重复执行不会报错 —— 直接写 alter publication 的话，
+-- 第二次跑就会抛 duplicate_object 并中断整段脚本，后面的语句全部不执行。
+do $$
+begin
+  alter publication supabase_realtime add table public.site_state;
+exception
+  when duplicate_object then null;
+  when undefined_object then null;   -- 项目没开 Realtime 时 publication 还不存在
+end $$;
 
 -- ---------------------------------------------------------------------------
 -- 9. 初始化那一行
