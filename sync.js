@@ -70,12 +70,23 @@
     try { console.warn.apply(console, a); } catch (e) { }
   }
 
+  // 密钥有两种形态，处理方式不同：
+  //   · 老项目：anon 是 JWT（eyJ 开头），放 apikey 和 Authorization 都行
+  //   · 2025-11 之后新建的项目：密钥是 sb_publishable_ / sb_secret_ 开头，
+  //     它不是 JWT。若仍塞进 Authorization: Bearer，服务端会试图按 JWT 解析，
+  //     直接回 401 Invalid JWT —— 报错信息完全看不出是这里的问题。
+  // 所以只有确认是 JWT 才加 Authorization，其余一律只发 apikey。
+  function isJwtKey(k) {
+    return /^eyJ[A-Za-z0-9_-]*\./.test(k || '');
+  }
+
   function baseHeaders() {
-    return {
+    var h = {
       'apikey': CFG.anonKey,
-      'Authorization': 'Bearer ' + CFG.anonKey,
       'Content-Type': 'application/json'
     };
+    if (isJwtKey(CFG.anonKey)) h['Authorization'] = 'Bearer ' + CFG.anonKey;
+    return h;
   }
 
   function nextRef() {
@@ -223,19 +234,22 @@
       log('实时连接已建立');
 
       // 加入频道并声明要订阅的 postgres 变更
+      // access_token 同样只在 JWT 形态下才带，新版 sb_ 密钥带了会被拒连。
+      var joinPayload = {
+        config: {
+          broadcast: { ack: false, self: false },
+          presence: { key: '' },
+          postgres_changes: [
+            { event: '*', schema: 'public', table: CFG.table }
+          ]
+        }
+      };
+      if (isJwtKey(CFG.anonKey)) joinPayload.access_token = CFG.anonKey;
+
       ws.send(JSON.stringify({
         topic: topic,
         event: 'phx_join',
-        payload: {
-          config: {
-            broadcast: { ack: false, self: false },
-            presence: { key: '' },
-            postgres_changes: [
-              { event: '*', schema: 'public', table: CFG.table }
-            ]
-          },
-          access_token: CFG.anonKey
-        },
+        payload: joinPayload,
         ref: joinRef,
         join_ref: joinRef
       }));
