@@ -7787,17 +7787,17 @@
       },
       "发布": {
         "pv": 42,
-        "dwellSum": 13267,
-        "dwellN": 111,
-        "scrollSum": 3647,
-        "scrollN": 52,
+        "dwellSum": 13665,
+        "dwellN": 115,
+        "scrollSum": 3667,
+        "scrollN": 54,
         "zones": [
           11,
           17,
           21,
           6,
           109,
-          17,
+          18,
           0,
           49,
           4
@@ -7823,7 +7823,8 @@
           "input#editNameInput": 2,
           "input#editGroupNameInput": 2,
           "button.primary#saveProfileBtn": 1,
-          "button.primary": 1
+          "button.primary": 1,
+          "button.primary#checkinBtn": 1
         }
       },
       "通知": {
@@ -7940,10 +7941,10 @@
       },
       "2026-11-29": {
         "pv": 9,
-        "dwellSum": 899,
-        "dwellN": 13
+        "dwellSum": 1297,
+        "dwellN": 17
       }
     },
-    "updated": 1795977886949
+    "updated": 1795978583058
   }
 }
