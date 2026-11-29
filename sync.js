@@ -392,6 +392,62 @@
     });
   }
 
+  // 上传图片 / 视频到 Supabase Storage。
+  // 访客手里只有公开密钥，所以桶的写入策略必须允许匿名上传；
+  // 桶本身是公开读的，返回的地址可直接放进资料里。
+  function uploadFile(file) {
+    if (!CFG.enabled) return Promise.reject(new Error('supabase_disabled'));
+    var bucket = CFG.bucket || 'media';
+    var safe = String(file.name || 'file').replace(/[^\w.\-]/g, '_');
+    var path = Date.now() + '_' + safe;
+
+    // 注意：上传是二进制体，不能带 baseHeaders 里的 application/json，
+    // 否则服务端会当成 JSON 解析直接 400。
+    var h = { 'apikey': CFG.anonKey, 'x-upsert': 'true' };
+    if (isJwtKey(CFG.anonKey)) h['Authorization'] = 'Bearer ' + CFG.anonKey;
+    if (file.type) h['Content-Type'] = file.type;
+
+    return fetch(CFG.url + '/storage/v1/object/' + bucket + '/' + encodeURIComponent(path), {
+      method: 'POST',
+      headers: h,
+      body: file
+    }).then(function (r) {
+      return r.text().then(function (txt) {
+        if (!r.ok) {
+          var msg = txt;
+          try { var j = JSON.parse(txt); msg = j.message || j.error || txt; } catch (e) {}
+          throw new Error(msg || ('上传失败 HTTP ' + r.status));
+        }
+        return {
+          url: CFG.url + '/storage/v1/object/public/' + bucket + '/' + encodeURIComponent(path),
+          type: file.type || 'image/jpeg'
+        };
+      });
+    });
+  }
+
+  // 访客免密提交一条资料。
+  // 走 submit_profile：服务端只做「追加一条」，状态与编号都由服务端定，
+  // 所以这里不需要写入密钥，拿到公开密钥就能用。
+  function submitProfile(profile) {
+    if (!CFG.enabled) return Promise.reject(new Error('supabase_disabled'));
+    return fetch(CFG.url + '/rest/v1/rpc/submit_profile', {
+      method: 'POST',
+      headers: baseHeaders(),
+      body: JSON.stringify({ p_profile: profile })
+    }).then(function (r) {
+      return r.text().then(function (txt) {
+        var j = null;
+        try { j = txt ? JSON.parse(txt) : null; } catch (e) {}
+        if (!r.ok) {
+          var msg = (j && (j.message || j.hint)) || ('HTTP ' + r.status);
+          throw new Error(msg);
+        }
+        return j || {};
+      });
+    });
+  }
+
   function bumpStats(pages, daily) {
     if (!CFG.enabled) return Promise.reject(new Error('supabase_disabled'));
     return fetch(CFG.url + '/rest/v1/rpc/bump_stats', {
@@ -471,6 +527,8 @@
     start: start,
     destroy: destroy,
     addVisit: addVisit,
+    submitProfile: submitProfile,
+    uploadFile: uploadFile,
     bumpStats: bumpStats,
     uploadToGitHub: uploadToGitHub,
     status: status,
