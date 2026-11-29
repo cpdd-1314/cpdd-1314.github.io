@@ -7787,19 +7787,19 @@
       },
       "发布": {
         "pv": 42,
-        "dwellSum": 12587,
-        "dwellN": 108,
-        "scrollSum": 3634,
-        "scrollN": 51,
+        "dwellSum": 13267,
+        "dwellN": 111,
+        "scrollSum": 3647,
+        "scrollN": 52,
         "zones": [
           11,
-          15,
-          20,
+          17,
+          21,
           6,
-          104,
+          109,
           17,
           0,
-          48,
+          49,
           4
         ],
         "clicks": {
@@ -7807,8 +7807,8 @@
           "select#sortSelect": 8,
           "input#searchInput": 8,
           "body": 9,
-          "div": 51,
-          "button.outline": 60,
+          "div": 53,
+          "button.outline": 61,
           "span": 22,
           "h2": 5,
           "button.outline#showHiddenBtn": 4,
@@ -7819,7 +7819,11 @@
           "button.outline#loginTabSuper": 1,
           "input#adminTokenInput": 8,
           "input#adminPwdInput": 2,
-          "main": 3
+          "main": 3,
+          "input#editNameInput": 2,
+          "input#editGroupNameInput": 2,
+          "button.primary#saveProfileBtn": 1,
+          "button.primary": 1
         }
       },
       "通知": {
@@ -7936,10 +7940,10 @@
       },
       "2026-11-29": {
         "pv": 9,
-        "dwellSum": 219,
-        "dwellN": 10
+        "dwellSum": 899,
+        "dwellN": 13
       }
     },
-    "updated": 1795977077669
+    "updated": 1795977886949
   }
 }
