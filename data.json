@@ -7726,11 +7726,11 @@
   "siteStats": {
     "pages": {
       "首页": {
-        "pv": 89,
-        "dwellSum": 4556,
-        "dwellN": 95,
-        "scrollSum": 2963,
-        "scrollN": 37,
+        "pv": 92,
+        "dwellSum": 4559,
+        "dwellN": 97,
+        "scrollSum": 3063,
+        "scrollN": 38,
         "zones": [
           8,
           36,
@@ -7739,7 +7739,7 @@
           96,
           8,
           16,
-          85,
+          87,
           20
         ],
         "clicks": {
@@ -7754,37 +7754,44 @@
           "button#floatCollapseBtn": 8,
           "button.outline#pageNext": 8,
           "nav": 4,
-          "svg": 1
+          "svg": 3
         }
       },
       "发布": {
-        "pv": 40,
-        "dwellSum": 12375,
-        "dwellN": 102,
-        "scrollSum": 3533,
-        "scrollN": 49,
+        "pv": 42,
+        "dwellSum": 12403,
+        "dwellN": 104,
+        "scrollSum": 3634,
+        "scrollN": 51,
         "zones": [
-          0,
-          8,
+          11,
+          15,
           20,
-          4,
-          88,
-          16,
+          6,
+          104,
+          17,
           0,
-          44,
+          48,
           4
         ],
         "clicks": {
-          "button": 24,
+          "button": 26,
           "select#sortSelect": 8,
           "input#searchInput": 8,
-          "body": 8,
-          "div": 44,
+          "body": 9,
+          "div": 51,
           "button.outline": 60,
-          "span": 20,
-          "h2": 4,
+          "span": 22,
+          "h2": 5,
           "button.outline#showHiddenBtn": 4,
-          "svg": 4
+          "svg": 4,
+          "h1": 10,
+          "button.primary#loginTabSuper": 2,
+          "button.outline#loginTabStaff": 1,
+          "button.outline#loginTabSuper": 1,
+          "input#adminTokenInput": 8,
+          "input#adminPwdInput": 2,
+          "main": 3
         }
       },
       "通知": {
@@ -7900,11 +7907,11 @@
         "dwellN": 95
       },
       "2026-11-29": {
-        "pv": 2,
-        "dwellSum": 4,
-        "dwellN": 2
+        "pv": 7,
+        "dwellSum": 35,
+        "dwellN": 6
       }
     },
-    "updated": 1795975016284
+    "updated": 1795975175026
   }
 }
