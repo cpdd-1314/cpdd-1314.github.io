@@ -1751,11 +1751,7 @@ async function takeSnapshot() {
   try {
     const r = await fetch(SyncLayerBase() + '/rest/v1/rpc/take_snapshot', {
       method: 'POST',
-      headers: {
-        'apikey': anonKey(),
-        'Authorization': 'Bearer ' + anonKey(),
-        'Content-Type': 'application/json'
-      },
+      headers: pgHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ p_key: getKey() })
     });
     if (!r.ok) {
@@ -1773,6 +1769,16 @@ function SyncLayerBase() {
 }
 function anonKey() {
   return (window.__SITE_CONFIG__ && window.__SITE_CONFIG__.supabaseAnonKey) || '';
+}
+
+// 密钥请求头。新项目的密钥是 sb_publishable_ 开头，不是 JWT，
+// 塞进 Authorization 会被服务端当 JWT 解析后拒掉（401 Invalid JWT），
+// 所以只在确认是 JWT 形态时才加这一行。
+function pgHeaders(extra) {
+  const k = anonKey();
+  const h = { 'apikey': k };
+  if (/^eyJ[A-Za-z0-9_-]*\./.test(k)) h['Authorization'] = 'Bearer ' + k;
+  return Object.assign(h, extra || {});
 }
 
 // ---------------------------------------------------------------------------
@@ -1905,11 +1911,7 @@ async function verifyAdmin(user, pass) {
     try {
       const res = await fetch(SyncLayerBase() + '/rest/v1/rpc/admin_login', {
         method: 'POST',
-        headers: {
-          'apikey': anonKey(),
-          'Authorization': 'Bearer ' + anonKey(),
-          'Content-Type': 'application/json'
-        },
+        headers: pgHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ p_user: user, p_pass: pass })
       });
 
