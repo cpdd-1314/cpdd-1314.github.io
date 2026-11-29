@@ -877,7 +877,7 @@ function renderNav() {
   });
   document.getElementById('nav').innerHTML = html;
   document.querySelectorAll('.nav-item').forEach(el => {
-    el.onclick = () => { STATE.view = el.dataset.view; STATE.query = ''; render(); };
+    el.onclick = () => { STATE.view = el.dataset.view; STATE.query = ''; STATE._visitsLoaded = false; render(); };
   });
 }
 
@@ -885,6 +885,15 @@ function renderNav() {
 // 渲染入口
 // ---------------------------------------------------------------------------
 function render() {
+  // 访问页的数据在独立表里，进页面时先拉一次。_visitsLoaded 挡住重复请求，
+  // 否则 render 里再触发 render 会转圈。
+  if (STATE.view === 'visits' && !STATE._visitsLoaded) {
+    STATE._visitsLoaded = true;
+    refreshVisits().then(function () {
+      if (STATE.view === 'visits') render();
+    });
+  }
+
   renderNav();
   const v = VIEWS.find(x => x.id === STATE.view) || VIEWS[0];
   document.getElementById('viewTitle').textContent = v.name;
@@ -1269,6 +1278,46 @@ function viewCodes() {
 // ---------------------------------------------------------------------------
 // 访问记录
 // ---------------------------------------------------------------------------
+// 访客记录写在 visits 表里（高频追加，不跟主状态抢锁），主状态里只有迁移时
+// 带过来的那一份快照。所以进这一页要先去表里拉最新的，否则看到的永远停在
+// 「上次迁移那天」——这个坑不补，访问页就是个摆设。
+async function refreshVisits() {
+  if (!window.SyncLayer || !SyncLayer.enabled) return;
+  const key = getKey();
+  if (!key) return;
+
+  try {
+    const r = await fetch(SyncLayerBase() + '/rest/v1/rpc/list_visits', {
+      method: 'POST',
+      headers: pgHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ p_key: key, p_limit: 500 })
+    });
+    if (!r.ok) return;
+    const rows = await r.json();
+    if (!Array.isArray(rows) || !rows.length) return;
+
+    // payload 存的是原始记录（含 ua / dev / ref 等全部字段），优先用它；
+    // 万一 payload 空了，就用拆开的列拼一个最简版，至少不丢人。
+    const listed = rows.map(v => {
+      if (v.payload && typeof v.payload === 'object' && Object.keys(v.payload).length) return v.payload;
+      return {
+        id: v.id, time: v.ts, ip: v.ip, country: v.country,
+        region: v.region, city: v.city, lat: v.lat, lng: v.lng,
+        fp: v.fp, admin: v.is_admin
+      };
+    });
+
+    // 表里的按 id 覆盖本地，本地独有的（还没同步出去的）保留
+    const seen = {};
+    listed.forEach(x => { seen[x.id] = 1; });
+    const keep = (STATE.data.visits || []).filter(x => !seen[x.id]);
+    STATE.data.visits = listed.concat(keep)
+      .sort((a, b) => (Number(b.time) || 0) - (Number(a.time) || 0));
+  } catch (e) {
+    // 拉不到就显示本地那份，不弹错 —— 访问数据不该挡住后台其他操作
+  }
+}
+
 function viewVisits() {
   const visits = (STATE.data.visits || []).slice()
     .sort((a, b) => (Number(b.time) || 0) - (Number(a.time) || 0));
@@ -1517,7 +1566,7 @@ function bindView() {
 
   // 通用：跳转
   document.querySelectorAll('[data-goto]').forEach(b => {
-    b.onclick = () => { STATE.view = b.dataset.goto; render(); };
+    b.onclick = () => { STATE.view = b.dataset.goto; STATE._visitsLoaded = false; render(); };
   });
 
   if (v === 'profiles') {
