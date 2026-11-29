@@ -570,6 +570,10 @@ const ICON = {
   visits: '<circle cx="10" cy="10" r="7"/><path d="M2 10h16M10 3c2 2.2 2.8 4.5 2.8 7s-.8 4.8-2.8 7c-2-2.2-2.8-4.5-2.8-7S8 5.2 10 3z"/>',
   stats: '<path d="M3 16V9M8 16V4M13 16v-5M18 16v-8"/>',
   logs: '<path d="M5 3h10v14H5z"/><path d="M7.5 7h5M7.5 10h5M7.5 13h3"/>',
+  trash: '<path d="M4 6h12"/><path d="M6 6l1 11h6l1-11"/><path d="M8 6V4h4v2"/>',
+  media: '<rect x="3" y="4" width="14" height="12" rx="1.5"/><path d="M3 12l4-3 3 2.5 3-3 4 3.5"/><circle cx="12.5" cy="7.5" r="1"/>',
+  staffs: '<circle cx="7" cy="7" r="2.6"/><path d="M2.5 16c0-2.6 2-4.3 4.5-4.3s4.5 1.7 4.5 4.3"/><path d="M14 9.5l1.6 1.6 2.9-2.9"/>',
+  version: '<path d="M10 2.5l6.5 3.5v8L10 17.5 3.5 14V6z"/><path d="M10 10l6.5-4M10 10v7.5M10 10L3.5 6"/>',
   settings: '<circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4"/>'
 };
 
@@ -831,16 +835,19 @@ async function mutate(fn, successMsg) {
 // 导航
 // ---------------------------------------------------------------------------
 const VIEWS = [
-  { id: 'overview', name: '概览',   group: '总览', icon: 'overview' },
-  { id: 'profiles', name: '资料',   group: '内容', icon: 'profiles' },
-  { id: 'users',    name: '用户',   group: '内容', icon: 'users' },
-  { id: 'reports',  name: '举报',   group: '内容', icon: 'reports' },
-  { id: 'notice',   name: '通知',   group: '运营', icon: 'notice' },
-  { id: 'codes',    name: '兑换码', group: '运营', icon: 'codes' },
-  { id: 'visits',   name: '访问',   group: '数据', icon: 'visits' },
-  { id: 'stats',    name: '统计',   group: '数据', icon: 'stats' },
-  { id: 'logs',     name: '日志',   group: '系统', icon: 'logs' },
-  { id: 'settings', name: '设置',   group: '系统', icon: 'settings' }
+  { id: 'overview', name: '概览',     group: '总览', icon: 'overview' },
+  { id: 'profiles', name: '资料',     group: '内容', icon: 'profiles' },
+  { id: 'trash',    name: '回收站',   group: '内容', icon: 'trash' },
+  { id: 'users',    name: '用户',     group: '内容', icon: 'users' },
+  { id: 'reports',  name: '举报',     group: '内容', icon: 'reports' },
+  { id: 'notice',   name: '公告',     group: '运营', icon: 'notice' },
+  { id: 'media',    name: '照片库',   group: '运营', icon: 'media' },
+  { id: 'visits',   name: '访问',     group: '数据', icon: 'visits' },
+  { id: 'stats',    name: '统计',     group: '数据', icon: 'stats' },
+  { id: 'staffs',   name: '内部管理员', group: '系统', icon: 'staffs' },
+  { id: 'version',  name: '版本',     group: '系统', icon: 'version' },
+  { id: 'logs',     name: '日志',     group: '系统', icon: 'logs' },
+  { id: 'settings', name: '设置',     group: '系统', icon: 'settings' }
 ];
 
 function badgeFor(id) {
@@ -902,12 +909,15 @@ function render() {
   try {
     if (STATE.view === 'overview') el.innerHTML = viewOverview();
     else if (STATE.view === 'profiles') el.innerHTML = viewProfiles();
+    else if (STATE.view === 'trash') el.innerHTML = viewTrash();
     else if (STATE.view === 'users') el.innerHTML = viewUsers();
     else if (STATE.view === 'reports') el.innerHTML = viewReports();
     else if (STATE.view === 'notice') el.innerHTML = viewNotice();
-    else if (STATE.view === 'codes') el.innerHTML = viewCodes();
+    else if (STATE.view === 'media') el.innerHTML = viewMedia();
     else if (STATE.view === 'visits') el.innerHTML = viewVisits();
     else if (STATE.view === 'stats') el.innerHTML = viewStats();
+    else if (STATE.view === 'staffs') el.innerHTML = viewStaffs();
+    else if (STATE.view === 'version') el.innerHTML = viewVersion();
     else if (STATE.view === 'logs') el.innerHTML = viewLogs();
     else if (STATE.view === 'settings') el.innerHTML = viewSettings();
   } catch (e) {
@@ -962,7 +972,7 @@ function viewOverview() {
     const left = Number(t.expireAt) - Date.now();
     return left > 0 && left < 3 * 86400000;
   });
-  if (expiring.length) todo.push({ t: expiring.length + ' 条回收站内容将在 3 天内永久删除', v: 'profiles', b: '查看' });
+  if (expiring.length) todo.push({ t: expiring.length + ' 条回收站内容将在 3 天内永久删除', v: 'trash', b: '查看' });
 
   if (todo.length) {
     html += '<div class="panel"><div class="panel-head"><h2>待办</h2></div><div class="panel-body tight">';
@@ -983,7 +993,7 @@ function viewOverview() {
     '<div class="panel-body tight">';
 
   if (!recent.length) {
-    html += '<div class="empty"><strong>还没有资料</strong>访客通过投稿链接提交后会出现在这里</div>';
+    html += '<div class="empty"><strong>还没有资料</strong>访客在站内提交后会立刻出现在这里</div>';
   } else {
     html += '<table><tbody>';
     recent.forEach(p => {
@@ -1019,14 +1029,21 @@ function mediaUrl(p) {
 // ---------------------------------------------------------------------------
 // 资料
 // ---------------------------------------------------------------------------
+// 「是否」字段在数据里是字符串 "True"/"False"，不能直接当布林值用
+function isOn(v) {
+  return v === true || v === 'True' || v === 'true' || v === 1 || v === '1';
+}
+
 function viewProfiles() {
   const all = (STATE.data.profiles || []).slice();
   const q = STATE.query.trim().toLowerCase();
+  const fs = STATE.filterStatus;
 
   let list = all;
-  if (STATE.filterStatus !== 'all') {
-    list = list.filter(p => (p.status || 'pending') === STATE.filterStatus);
-  }
+  if (fs === 'hidden') list = list.filter(p => isOn(p.isHidden));
+  else if (fs === 'pinned') list = list.filter(p => isOn(p.isPinned));
+  else if (fs !== 'all') list = list.filter(p => (p.status || 'approved') === fs);
+
   if (q) {
     list = list.filter(p =>
       String(p['姓名'] || '').toLowerCase().includes(q) ||
@@ -1035,55 +1052,292 @@ function viewProfiles() {
       String(p.uploaderName || '').toLowerCase().includes(q)
     );
   }
-  list.sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
+  // 置顶的排前面，其余按提交时间倒序
+  list.sort((a, b) => {
+    const pa = isOn(a.isPinned) ? 1 : 0, pb = isOn(b.isPinned) ? 1 : 0;
+    if (pa !== pb) return pb - pa;
+    return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0);
+  });
 
   const counts = {
     all: all.length,
+    approved: all.filter(p => (p.status || 'approved') === 'approved').length,
     pending: all.filter(p => p.status === 'pending').length,
-    approved: all.filter(p => p.status === 'approved').length,
-    rejected: all.filter(p => p.status === 'rejected').length
+    hidden: all.filter(p => isOn(p.isHidden)).length,
+    pinned: all.filter(p => isOn(p.isPinned)).length
   };
 
-  const tabs = [['all', '全部'], ['pending', '待审核'], ['approved', '已上架'], ['rejected', '未通过']]
-    .map(([k, n]) => '<button class="btn btn-sm' + (STATE.filterStatus === k ? ' btn-primary' : '') +
-      '" data-fs="' + k + '">' + n + ' <span style="opacity:.65">' + counts[k] + '</span></button>')
+  const tabs = [['all', '全部'], ['approved', '已上架'], ['pending', '待审核'],
+  ['hidden', '已隐藏'], ['pinned', '置顶']]
+    .map(([k, n]) => '<button class="btn btn-sm' + (fs === k ? ' btn-primary' : '') +
+      '" data-fs="' + k + '">' + n + ' <span style="opacity:.6">' + counts[k] + '</span></button>')
     .join('');
 
   let html = '<div class="toolbar">' + tabs + '<div class="grow"></div>' +
     '<input type="search" id="q" placeholder="搜索姓名、城市、编号、投稿人" value="' + esc(STATE.query) + '">' +
-    '</div>';
+    '<button class="btn btn-primary" id="newProfile">新建资料</button></div>';
 
   html += '<div class="panel"><div class="panel-body tight">';
   if (!list.length) {
     html += '<div class="empty"><strong>没有符合条件的资料</strong>' +
-      (q || STATE.filterStatus !== 'all' ? '换个筛选条件试试' : '访客提交后会出现在这里') + '</div>';
+      (q || fs !== 'all' ? '换个筛选条件试试' : '点右上角「新建资料」手动添加一条') + '</div>';
   } else {
     html += '<table><thead><tr>' +
-      '<th style="width:34px;"></th><th>资料</th><th style="width:70px;">编号</th>' +
-      '<th style="width:120px;">地区</th><th style="width:80px;">投稿人</th>' +
-      '<th style="width:76px;">状态</th><th style="width:92px;">提交时间</th>' +
-      '<th style="width:150px;"></th></tr></thead><tbody>';
+      '<th style="width:34px;"></th><th>资料</th><th style="width:66px;">编号</th>' +
+      '<th style="width:116px;">地区</th><th style="width:74px;">投稿人</th>' +
+      '<th style="width:104px;">状态</th><th style="width:92px;">提交时间</th>' +
+      '<th style="width:200px;"></th></tr></thead><tbody>';
     list.forEach(p => {
+      const hidden = isOn(p.isHidden);
+      const pinned = isOn(p.isPinned);
+      const st = hidden ? 'hidden' : (p.status || 'approved');
       html += '<tr>' +
         '<td><img class="ava" src="' + esc(mediaUrl(p)) + '" onerror="this.style.visibility=\'hidden\'" alt=""></td>' +
-        '<td><div class="t1">' + esc(p['姓名'] || '未命名') + '</div>' +
-        '<div class="t2 muted ellip" style="max-width:260px;">' +
-        esc([p['性别'], p['年龄'] && p['年龄'] + '岁', p['职业/学生']].filter(Boolean).join(' · ')) + '</div></td>' +
+        '<td><div class="t1">' + (pinned ? '<span class="tag tag-brand">置顶</span> ' : '') +
+        esc(p['姓名'] || '未命名') + '</div>' +
+        '<div class="t2 muted ellip" style="max-width:240px;">' +
+        esc([p['性别'], p['年龄'] ? p['年龄'] + '岁' : '', p['职业/学生']].filter(Boolean).join(' · ')) + '</div></td>' +
         '<td class="mono">' + esc(p.profileNo || '—') + '</td>' +
-        '<td class="ellip" style="max-width:120px;">' + esc(p['国家/城市'] || '—') + '</td>' +
-        '<td class="ellip" style="max-width:80px;">' + esc(p.uploaderName || '—') + '</td>' +
-        '<td>' + statusTag(p.status) + '</td>' +
+        '<td class="ellip" style="max-width:116px;">' + esc(p['国家/城市'] || '—') + '</td>' +
+        '<td class="ellip" style="max-width:74px;">' + esc(p.uploaderName || '—') + '</td>' +
+        '<td>' + statusTag(st) + '</td>' +
         '<td class="muted nowrap">' + fmtTime(p.createdAt) + '</td>' +
         '<td class="actions">' +
-        (p.status !== 'approved' ? '<button class="btn btn-sm" data-approve="' + p.id + '">通过</button>' : '') +
-        (p.status !== 'rejected' ? '<button class="btn btn-sm" data-reject="' + p.id + '">驳回</button>' : '') +
-        '<button class="btn btn-sm btn-quiet" data-open="' + p.id + '">详情</button>' +
+        '<button class="btn btn-sm" data-edit="' + esc(p.id) + '">编辑</button>' +
+        '<button class="btn btn-sm btn-quiet" data-pin="' + esc(p.id) + '">' + (pinned ? '取消置顶' : '置顶') + '</button>' +
+        '<button class="btn btn-sm btn-quiet" data-hide="' + esc(p.id) + '">' + (hidden ? '显示' : '隐藏') + '</button>' +
+        '<button class="btn btn-sm btn-danger" data-delp="' + esc(p.id) + '">删除</button>' +
         '</td></tr>';
     });
     html += '</tbody></table>';
   }
   html += '</div></div>';
   return html;
+}
+
+// 资料字段：与主站编辑表单保持一致，缺一个都不行
+const PROFILE_FIELDS = [
+  { k: '姓名', t: 'text' },
+  { k: '性别', t: 'select', opts: ['男', '女'] },
+  { k: '性取向', t: 'text' },
+  { k: '年龄', t: 'text' },
+  { k: '生日', t: 'text' },
+  { k: '身高', t: 'text' },
+  { k: '体重', t: 'text' },
+  { k: '星座', t: 'text' },
+  { k: '国家/城市', t: 'text' },
+  { k: '职业/学生', t: 'text' },
+  { k: '性格', t: 'text' },
+  { k: '兴趣爱好', t: 'text' },
+  { k: '生活习惯', t: 'text' },
+  { k: '要求', t: 'text' },
+  { k: '一句话介绍', t: 'textarea' }
+];
+
+function openProfileEditor(id, mediaOverride) {
+  const isNew = !id;
+  const p = isNew ? {} : (STATE.data.profiles || []).find(x => String(x.id) === String(id));
+  if (!isNew && !p) { toast('找不到这条资料', 'bad'); return; }
+
+  const mask = document.createElement('div');
+  mask.className = 'drawer-mask on';
+  const drawer = document.createElement('div');
+  drawer.className = 'drawer on';
+
+  let form = '';
+  PROFILE_FIELDS.forEach(f => {
+    const v = p[f.k] == null ? '' : String(p[f.k]);
+    if (f.t === 'textarea') {
+      form += '<div class="field"><label>' + f.k + '</label>' +
+        '<textarea id="pf_' + f.k + '" rows="3">' + esc(v) + '</textarea></div>';
+    } else if (f.t === 'select') {
+      form += '<div class="field"><label>' + f.k + '</label><select id="pf_' + f.k + '">' +
+        f.opts.map(o => '<option value="' + o + '"' + (v === o ? ' selected' : '') + '>' + o + '</option>').join('') +
+        '</select></div>';
+    } else {
+      form += '<div class="field"><label>' + f.k + '</label>' +
+        '<input type="text" id="pf_' + f.k + '" value="' + esc(v) + '"></div>';
+    }
+  });
+
+  const media = (p.mediaList || []).map((m, i) => {
+    const url = typeof m === 'string' ? m : m.url;
+    const isV = String(typeof m === 'object' ? m.type : '').indexOf('video') >= 0 ||
+      /\.(mp4|mov|webm)$/i.test(url || '');
+    return '<div style="display:flex; gap:8px; align-items:center; padding:6px 0; border-bottom:1px solid var(--line-soft);">' +
+      '<div style="width:46px; height:46px; border-radius:2px; overflow:hidden; background:#eef0f3; flex:none;">' +
+      (isV ? '<video src="' + esc(url) + '" muted style="width:100%;height:100%;object-fit:cover;"></video>'
+        : '<img src="' + esc(url) + '" style="width:100%;height:100%;object-fit:cover;" alt="">') + '</div>' +
+      '<div class="ellip" style="flex:1; font-size:11.5px;" title="' + esc(url) + '">' + esc(url) + '</div>' +
+      (typeof m === 'object' && m.isMain ? '<span class="tag tag-ok">主图</span>' : '') +
+      '<button class="btn btn-sm" data-setmain="' + i + '">设主图</button>' +
+      '<button class="btn btn-sm btn-danger" data-rmmedia="' + i + '">移除</button>' +
+      '</div>';
+  }).join('');
+
+  drawer.innerHTML =
+    '<div class="drawer-head"><h3>' + (isNew ? '新建资料' : '编辑：' + esc(p['姓名'] || '')) + '</h3>' +
+    '<div class="spacer" style="flex:1;"></div>' +
+    '<button class="btn btn-sm btn-quiet" id="peClose">关闭</button></div>' +
+    '<div class="drawer-body">' +
+    '<div class="field"><label>档案编号</label><input type="text" id="pf_no" value="' + esc(p.profileNo || '') +
+    '" placeholder="留空自动分配"></div>' +
+    form +
+    '<div class="field"><label>媒体（图片 / 视频地址，一行一个）</label>' +
+    '<textarea id="pf_mediaNew" rows="2" placeholder="./media/xxx.jpg"></textarea></div>' +
+    (media ? '<div style="margin-bottom:12px;">' + media + '</div>' : '') +
+    '</div>' +
+    '<div class="drawer-foot">' +
+    '<button class="btn btn-primary" id="peSave">保存</button>' +
+    (isNew ? '' : '<button class="btn" id="pePin">' + (isOn(p.isPinned) ? '取消置顶' : '置顶') + '</button>') +
+    (isNew ? '' : '<button class="btn" id="peHide">' + (isOn(p.isHidden) ? '取消隐藏' : '隐藏') + '</button>') +
+    '</div>';
+
+  document.body.appendChild(mask);
+  document.body.appendChild(drawer);
+  const close = () => { mask.remove(); drawer.remove(); };
+  mask.onclick = close;
+  document.getElementById('peClose').onclick = close;
+
+  // 媒体逐项操作：直接改本地副本，保存时一起写回
+  let workMedia = JSON.parse(JSON.stringify(mediaOverride || p.mediaList || []));
+  drawer.querySelectorAll('[data-rmmedia]').forEach(b => {
+    b.onclick = () => {
+      workMedia.splice(Number(b.dataset.rmmedia), 1);
+      close(); openProfileEditorWith(id, workMedia);
+    };
+  });
+  drawer.querySelectorAll('[data-setmain]').forEach(b => {
+    b.onclick = () => {
+      const i = Number(b.dataset.setmain);
+      workMedia.forEach((m, k) => {
+        if (typeof m === 'object') m.isMain = (k === i);
+      });
+      close(); openProfileEditorWith(id, workMedia);
+    };
+  });
+
+  document.getElementById('peSave').onclick = () => {
+    const vals = {};
+    PROFILE_FIELDS.forEach(f => {
+      const el = document.getElementById('pf_' + f.k);
+      vals[f.k] = el ? String(el.value || '').trim() : '';
+    });
+    const noIn = (document.getElementById('pf_no').value || '').trim();
+    const extra = (document.getElementById('pf_mediaNew').value || '').split('\n')
+      .map(x => x.trim()).filter(Boolean);
+    close();
+    saveProfile(id, vals, noIn, workMedia, extra);
+  };
+
+  const pePin = document.getElementById('pePin');
+  if (pePin) pePin.onclick = () => { close(); togglePin(id); };
+  const peHide = document.getElementById('peHide');
+  if (peHide) peHide.onclick = () => { close(); toggleHide(id); };
+}
+
+// 重开编辑器并保留刚改过的媒体列表（增删主图时用，不落库）
+function openProfileEditorWith(id, media) {
+  openProfileEditor(id, media);
+}
+
+function saveProfile(id, vals, noIn, media, extra) {
+  const isNew = !id;
+  mutate(base => {
+    base.profiles = base.profiles || [];
+    let p = isNew ? null : base.profiles.find(x => String(x.id) === String(id));
+    if (isNew) {
+      const now = Date.now();
+      p = {
+        id: now,
+        status: 'approved',
+        createdAt: now,
+        updatedAt: now,
+        statusUpdatedAt: now,
+        uploadDate: new Date().toISOString().slice(0, 10),
+        uploaderType: 'super',
+        uploaderName: '管理员',
+        uploaderCode: 'ADMIN',
+        isPinned: false,
+        isHidden: false
+      };
+      base.profiles.unshift(p);
+    }
+    Object.keys(vals).forEach(k => { p[k] = vals[k]; });
+
+    // 编号：手动填的优先，且不能和别人重复
+    if (noIn) {
+      const dup = base.profiles.find(x => String(x.id) !== String(p.id) && x.profileNo === noIn);
+      if (dup) { toast('编号「' + noIn + '」已被 ' + (dup['姓名'] || '别的资料') + ' 使用', 'bad'); return false; }
+      p.profileNo = noIn;
+    } else if (!p.profileNo) {
+      const n = Number(base.nextProfileNo) || 1;
+      let code = 'A' + String(n).padStart(3, '0');
+      let k = n;
+      while (base.profiles.some(x => x.profileNo === code)) { k++; code = 'A' + String(k).padStart(3, '0'); }
+      p.profileNo = code;
+      base.nextProfileNo = k + 1;
+    }
+
+    const list = (media || []).slice();
+    extra.forEach(u => list.push({ url: u, type: /\.(mp4|mov|webm)$/i.test(u) ? 'video/mp4' : 'image/jpeg' }));
+    if (list.length && !list.some(m => typeof m === 'object' && m.isMain)) {
+      const first = list[0];
+      if (typeof first === 'object') first.isMain = true;
+      else list[0] = { url: first, type: 'image/jpeg', isMain: true };
+    }
+    p.mediaList = list;
+    p.updatedAt = Date.now();
+    p.statusUpdatedAt = Date.now();
+    logAction(base, isNew ? '新增' : '编辑',
+      (isNew ? '新建资料「' : '编辑「') + (p['姓名'] || '未填') + '」');
+  }, isNew ? '已新建' : '已保存');
+}
+
+function togglePin(id) {
+  mutate(base => {
+    const p = (base.profiles || []).find(x => String(x.id) === String(id));
+    if (!p) { toast('找不到这条资料', 'bad'); return false; }
+    const now = !isOn(p.isPinned);
+    p.isPinned = now;
+    p.updatedAt = Date.now();
+    logAction(base, '置顶', (now ? '置顶「' : '取消置顶「') + (p['姓名'] || '') + '」');
+  }, '已更新');
+}
+
+function toggleHide(id) {
+  mutate(base => {
+    const p = (base.profiles || []).find(x => String(x.id) === String(id));
+    if (!p) { toast('找不到这条资料', 'bad'); return false; }
+    const now = !isOn(p.isHidden);
+    p.isHidden = now;
+    p.updatedAt = Date.now();
+    logAction(base, '隐藏', (now ? '隐藏「' : '取消隐藏「') + (p['姓名'] || '') + '」');
+  }, '已更新');
+}
+
+function deleteProfileToTrash(id) {
+  const p = (STATE.data.profiles || []).find(x => String(x.id) === String(id));
+  if (!p) return;
+  if (!confirm('删除「' + (p['姓名'] || '未命名') + '」？\n会整份放进回收站，' + TRASH_DAYS + ' 天内可以恢复。')) return;
+  mutate(base => {
+    const arr = base.profiles || [];
+    const idx = arr.findIndex(x => String(x.id) === String(id));
+    if (idx < 0) { toast('找不到这条资料', 'bad'); return false; }
+    const copy = JSON.parse(JSON.stringify(arr[idx]));
+    delete copy._deleted;
+    arr.splice(idx, 1);
+    base.trash = base.trash || [];
+    const now = Date.now();
+    base.trash.push({
+      id: 'tp_' + now + '_' + Math.random().toString(36).slice(2, 8),
+      type: 'profile',
+      profile: copy,
+      deletedAt: now,
+      expireAt: now + TRASH_DAYS * 86400000
+    });
+    logAction(base, '删除', '删除资料「' + (copy['姓名'] || copy.profileNo || '') + '」（进回收站）');
+  }, '已移入回收站');
 }
 
 // ---------------------------------------------------------------------------
@@ -1095,30 +1349,63 @@ function viewUsers() {
   let list = all;
   if (q) {
     list = list.filter(u => String(u.name || '').toLowerCase().includes(q) ||
-      String(u.groupName || '').toLowerCase().includes(q));
+      String(u.groupName || '').toLowerCase().includes(q) ||
+      String(u.id || '').includes(q));
   }
   list.sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
 
-  let html = '<div class="toolbar"><div class="grow"></div>' +
-    '<input type="search" id="q" placeholder="搜索昵称或群名" value="' + esc(STATE.query) + '"></div>';
+  // 每个用户名下有几份资料、几条留言，直接在列表里能看出来
+  const stat = {};
+  (STATE.data.profiles || []).forEach(p => {
+    const uid = p.uploaderUid;
+    if (uid == null) return;
+    const k = String(uid);
+    stat[k] = stat[k] || { posts: 0, comments: 0, likes: 0, favs: 0 };
+    stat[k].posts++;
+    stat[k].comments += (p.comments || []).length;
+    stat[k].likes += (p.likes || []).length;
+  });
+  (STATE.data.users || []).forEach(u => {
+    const k = String(u.id);
+    stat[k] = stat[k] || { posts: 0, comments: 0, likes: 0, favs: 0 };
+    stat[k].comments += (u.comments || []).length;
+    stat[k].favs = (u.favorites || []).length;
+  });
 
-  html += '<div class="panel"><div class="panel-body tight">';
+  let html = '<div class="toolbar"><div class="grow"></div>' +
+    '<input type="search" id="q" placeholder="搜索昵称、群名或 uid" value="' + esc(STATE.query) + '"></div>';
+
+  html += '<div class="panel"><div class="panel-head"><h2>注册用户</h2>' +
+    '<div class="spacer"></div><span class="sub">共 ' + all.length + ' 位</span></div>' +
+    '<div class="panel-body tight">';
+
   if (!list.length) {
     html += '<div class="empty"><strong>没有用户</strong>有人在站内注册后会出现在这里</div>';
   } else {
-    html += '<table><thead><tr><th>昵称</th><th style="width:130px;">群名</th>' +
-      '<th style="width:76px;">金币</th><th style="width:80px;">状态</th>' +
-      '<th style="width:92px;">注册时间</th><th style="width:130px;"></th></tr></thead><tbody>';
+    html += '<table><thead><tr><th>昵称</th><th style="width:120px;">群名</th>' +
+      '<th style="width:120px;">产出</th><th style="width:110px;">状态</th>' +
+      '<th style="width:92px;">注册时间</th><th style="width:190px;"></th></tr></thead><tbody>';
     list.forEach(u => {
       const banned = isBanned(u);
+      const s = stat[String(u.id)] || { posts: 0, comments: 0, likes: 0, favs: 0 };
+      let banInfo = '';
+      if (banned) {
+        banInfo = Number(u.banUntil) > Date.now()
+          ? '至 ' + fmtTime(u.banUntil)
+          : '永久';
+      }
       html += '<tr><td><div class="t1">' + esc(u.name || '未命名') + '</div>' +
         '<div class="t2 muted mono">uid ' + esc(u.id) + '</div></td>' +
-        '<td class="ellip" style="max-width:130px;">' + esc(u.groupName || '—') + '</td>' +
-        '<td class="num">' + Number(u.coins || 0) + '</td>' +
-        '<td>' + (banned ? '<span class="tag tag-bad">已封禁</span>' : '<span class="tag tag-ok">正常</span>') + '</td>' +
+        '<td class="ellip" style="max-width:120px;">' + esc(u.groupName || '—') + '</td>' +
+        '<td class="muted nowrap" style="font-size:11.5px;">' +
+        s.posts + ' 资料 · ' + s.comments + ' 留言</td>' +
+        '<td>' + (banned
+          ? '<span class="tag tag-bad">封禁中</span>' + (banInfo ? '<div class="muted" style="font-size:11px;">' + esc(banInfo) + '</div>' : '')
+          : '<span class="tag tag-ok">正常</span>') + '</td>' +
         '<td class="muted nowrap">' + fmtTime(u.createdAt) + '</td>' +
         '<td class="actions">' +
-        '<button class="btn btn-sm" data-coins="' + esc(u.id) + '">金币</button>' +
+        '<button class="btn btn-sm btn-quiet" data-uview="' + esc(u.id) + '">详情</button>' +
+        '<button class="btn btn-sm btn-quiet" data-upwd="' + esc(u.id) + '">重置密码</button>' +
         '<button class="btn btn-sm' + (banned ? '' : ' btn-danger') + '" data-ban="' + esc(u.id) + '">' +
         (banned ? '解封' : '封禁') + '</button></td></tr>';
     });
@@ -1126,6 +1413,156 @@ function viewUsers() {
   }
   html += '</div></div>';
   return html;
+}
+
+// 用户详情抽屉：看收藏、留言、发布，以及封禁原因
+function openUserDrawer(uid) {
+  const u = (STATE.data.users || []).find(x => String(x.id) === String(uid));
+  if (!u) { toast('找不到该用户', 'bad'); return; }
+
+  const mine = (STATE.data.profiles || []).filter(p => String(p.uploaderUid) === String(uid));
+  let posts = mine.map(p => '<div style="display:flex; gap:8px; align-items:center; padding:6px 0; border-bottom:1px solid var(--line-soft);">' +
+    '<div class="ellip" style="flex:1;">' + esc(p['姓名'] || '未命名') +
+    ' <span class="muted" style="font-size:11px;">' + esc(p.profileNo || '') + '</span></div>' +
+    '<span class="muted" style="font-size:11px;">' + (p.comments || []).length + ' 留言 · ' + (p.likes || []).length + ' 赞</span>' +
+    '<button class="btn btn-sm" data-edit="' + esc(p.id) + '">编辑</button></div>').join('');
+
+  // 该用户在本站所有资料下留过的言
+  let comments = [];
+  (STATE.data.profiles || []).forEach(p => {
+    (p.comments || []).forEach(c => {
+      if (String(c.uid) === String(uid) || String(c.userId) === String(uid)) {
+        comments.push({ text: c.text || '', time: c.time || 0, on: p['姓名'] || '' });
+      }
+    });
+  });
+  (u.comments || []).forEach(c => comments.push({ text: c.text || '', time: c.time || 0, on: '' }));
+  comments.sort((a, b) => (b.time || 0) - (a.time || 0));
+  const cmt = comments.slice(0, 40).map(c =>
+    '<div style="padding:6px 0; border-bottom:1px solid var(--line-soft); font-size:12px;">' +
+    '<span class="muted" style="font-size:11px;">' + fmtTime(c.time) + '</span> ' +
+    (c.on ? '<span class="muted" style="font-size:11px;">· ' + esc(c.on) + '</span> ' : '') +
+    '<div style="margin-top:2px;">' + esc(String(c.text).slice(0, 120)) + '</div></div>').join('');
+
+  const mask = document.createElement('div');
+  mask.className = 'drawer-mask on';
+  const drawer = document.createElement('div');
+  drawer.className = 'drawer on';
+  drawer.innerHTML =
+    '<div class="drawer-head"><h3>' + esc(u.name || '用户') + '</h3>' +
+    '<div class="spacer" style="flex:1;"></div>' +
+    '<button class="btn btn-sm btn-quiet" id="udClose">关闭</button></div>' +
+    '<div class="drawer-body">' +
+    '<table><tbody>' +
+    row('uid', String(u.id)) +
+    row('群名', u.groupName || '—') +
+    row('注册时间', fmtTime(u.createdAt)) +
+    row('状态', isBanned(u) ? ('封禁中' + (u.banReason ? '（' + u.banReason + '）' : '')) : '正常') +
+    row('收藏', String((u.favorites || []).length) + ' 条') +
+    row('发布的资料', String(mine.length) + ' 份') +
+    '</tbody></table>' +
+    (posts ? '<h4 style="margin:16px 0 6px; font-size:12px; color:var(--text-3);">TA 的资料</h4>' + posts : '') +
+    (cmt ? '<h4 style="margin:16px 0 6px; font-size:12px; color:var(--text-3);">TA 的留言</h4>' + cmt
+      : '<div class="muted" style="margin-top:16px; font-size:12px;">还没有留言</div>') +
+    '</div>' +
+    '<div class="drawer-foot">' +
+    '<button class="btn" id="udPwd">重置密码</button>' +
+    '<button class="btn ' + (isBanned(u) ? '' : 'btn-danger') + '" id="udBan">' +
+    (isBanned(u) ? '解封' : '封禁') + '</button></div>';
+
+  document.body.appendChild(mask);
+  document.body.appendChild(drawer);
+  const close = () => { mask.remove(); drawer.remove(); };
+  mask.onclick = close;
+  document.getElementById('udClose').onclick = close;
+  document.getElementById('udPwd').onclick = () => { close(); resetUserPassword(uid); };
+  document.getElementById('udBan').onclick = () => { close(); banUser(uid); };
+  drawer.querySelectorAll('[data-edit]').forEach(b => {
+    b.onclick = () => { close(); openProfileEditor(b.dataset.edit); };
+  });
+}
+
+function genTempPwd() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789abcdefghijkmnpqrstuvwxyz';
+  let s = '';
+  for (let i = 0; i < 8; i++) s += chars[Math.floor(Math.random() * chars.length)];
+  return s;
+}
+
+function resetUserPassword(uid) {
+  const u = (STATE.data.users || []).find(x => String(x.id) === String(uid));
+  if (!u) return;
+  if (!confirm('给「' + (u.name || uid) + '」重置密码？\n会生成一个临时密码，对方用它登录后必须立刻改密。')) return;
+  const tmp = genTempPwd();
+  mutate(base => {
+    const t = (base.users || []).find(x => String(x.id) === String(uid));
+    if (!t) { toast('找不到该用户', 'bad'); return false; }
+    t.password = tmp;
+    t.mustChangePwd = true;
+    logAction(base, '重置密码', '重置用户「' + (t.name || uid) + '」的密码');
+  }, '密码已重置');
+  // 临时密码只显示一次，不落库明文到日志
+  setTimeout(() => {
+    alert('临时密码：' + tmp + '\n\n请发给对方。TA 用它登录后，系统会强制要求设置新密码。');
+  }, 400);
+}
+
+const BAN_PRESETS = [
+  ['1 小时', 3600000],
+  ['1 天', 86400000],
+  ['3 天', 3 * 86400000],
+  ['7 天', 7 * 86400000],
+  ['30 天', 30 * 86400000],
+  ['永久', 0]
+];
+
+function banUser(uid) {
+  const u = (STATE.data.users || []).find(x => String(x.id) === String(uid));
+  if (!u) return;
+
+  if (isBanned(u)) {
+    if (!confirm('解除对「' + (u.name || uid) + '」的封禁？')) return;
+    mutate(base => {
+      const t = (base.users || []).find(x => String(x.id) === String(uid));
+      if (!t) return false;
+      t.banned = false;
+      delete t.banUntil; delete t.banReason; delete t.banAt;
+      logAction(base, '解封', '解封用户「' + (t.name || uid) + '」');
+    }, '已解封');
+    return;
+  }
+
+  const menu = BAN_PRESETS.map((p, i) => (i + 1) + '. ' + p[0]).join('\n') +
+    '\n7. 自定义天数';
+  const pick = prompt('封禁「' + (u.name || uid) + '」多久？\n\n' + menu + '\n\n输入序号，或直接填天数（0.5 = 12 小时）', '2');
+  if (pick === null) return;
+
+  let ms = 0;
+  const n = Number(pick);
+  if (n >= 1 && n <= 6) {
+    ms = BAN_PRESETS[n - 1][1];
+  } else if (n === 7 || isNaN(n)) {
+    const days = parseFloat(prompt('封禁多少天？（0.5 = 12 小时，填 0 = 永久）', '1') || '0');
+    if (isNaN(days)) return;
+    ms = days > 0 ? Math.round(days * 86400000) : 0;
+  } else {
+    ms = n > 0 ? Math.round(n * 86400000) : 0;
+  }
+
+  const reason = prompt('封禁原因（可不填，对方看不到，仅自己备忘）', '') || '';
+  const until = ms > 0 ? Date.now() + ms : 0;
+
+  mutate(base => {
+    const t = (base.users || []).find(x => String(x.id) === String(uid));
+    if (!t) { toast('找不到该用户', 'bad'); return false; }
+    t.banned = true;
+    t.banAt = Date.now();
+    t.banReason = String(reason).slice(0, 200);
+    if (until > Date.now()) t.banUntil = until;
+    else delete t.banUntil;
+    logAction(base, '封禁', '封禁用户「' + (t.name || uid) + '」' +
+      (until > Date.now() ? '至 ' + fmtTime(until) : '（永久）'));
+  }, until > Date.now() ? '已封禁至 ' + fmtTime(until) : '已永久封禁');
 }
 
 function isBanned(u) {
@@ -1229,53 +1666,337 @@ function viewNotice() {
 }
 
 // ---------------------------------------------------------------------------
-// 兑换码
+// 回收站
 // ---------------------------------------------------------------------------
-function viewCodes() {
-  const codes = (STATE.data.codes || []).slice()
-    .sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
+const TRASH_DAYS = 30;
 
-  let html = '<div class="panel"><div class="panel-head"><h2>生成兑换码</h2></div>' +
-    '<div class="panel-body"><div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">' +
-    '<div class="field" style="margin:0; width:110px;"><label>数量</label>' +
-    '<input type="number" id="codeCount" value="10" min="1" max="200"></div>' +
-    '<div class="field" style="margin:0; width:120px;"><label>每个面额（金币）</label>' +
-    '<input type="number" id="codeCoins" value="100" min="1"></div>' +
-    '<div class="field" style="margin:0; width:110px;"><label>可用次数</label>' +
-    '<input type="number" id="codeUses" value="1" min="1"></div>' +
-    '<button class="btn btn-primary" id="codeGen">生成</button>' +
-    '<div class="grow"></div>' +
-    '<button class="btn" id="codeExport">导出全部</button></div></div></div>';
+function trashList() {
+  return (STATE.data.trash || []).filter(t => t && (t.type === 'profile' || t.type === 'comment'));
+}
 
-  const total = codes.length;
-  const used = codes.filter(c => Number(c.used || 0) > 0).length;
+function viewTrash() {
+  const items = trashList().sort((a, b) => (Number(b.deletedAt) || 0) - (Number(a.deletedAt) || 0));
+  const now = Date.now();
 
-  html += '<div class="panel"><div class="panel-head"><h2>兑换码</h2>' +
-    '<div class="spacer"></div><span class="sub">' + total + ' 个，已使用 ' + used + ' 个</span></div>' +
-    '<div class="panel-body tight">';
-  if (!codes.length) {
-    html += '<div class="empty"><strong>还没有兑换码</strong>上面可以批量生成</div>';
+  let html = '<div class="panel"><div class="panel-head"><h2>回收站</h2>' +
+    '<div class="spacer"></div><span class="sub">删除后保留 ' + TRASH_DAYS + ' 天，到期自动清除</span>' +
+    '</div><div class="panel-body tight">';
+
+  if (!items.length) {
+    html += '<div class="empty"><strong>回收站是空的</strong>删除的资料和留言会先放到这里，30 天内都能找回</div>';
   } else {
-    html += '<table><thead><tr><th>兑换码</th><th style="width:80px;">面额</th>' +
-      '<th style="width:110px;">使用情况</th><th style="width:92px;">创建时间</th>' +
-      '<th style="width:70px;"></th></tr></thead><tbody>';
-    codes.slice(0, 200).forEach(c => {
-      html += '<tr><td class="mono">' + esc(c.code) + '</td>' +
-        '<td class="num">' + Number(c.coins || 0) + '</td>' +
-        '<td class="num">' + Number(c.used || 0) + ' / ' + Number(c.maxUses || 1) + '</td>' +
-        '<td class="muted nowrap">' + fmtTime(c.createdAt) + '</td>' +
-        '<td class="actions"><button class="btn btn-sm btn-quiet" data-copy="' + esc(c.code) + '">复制</button></td></tr>';
+    html += '<table><thead><tr><th>内容</th><th style="width:70px;">类型</th>' +
+      '<th style="width:112px;">删除时间</th><th style="width:84px;">剩余</th>' +
+      '<th style="width:160px;"></th></tr></thead><tbody>';
+    items.forEach(t => {
+      const isP = t.type === 'profile';
+      const pf = t.profile || {};
+      const name = isP ? (pf['姓名'] || '未命名') : '一条留言';
+      const sub = isP
+        ? [pf['性别'], pf['年龄'] ? pf['年龄'] + '岁' : '', pf['国家/城市']].filter(Boolean).join(' · ')
+        : String((t.comment || {}).text || '').slice(0, 44);
+      const left = Math.max(0, Math.ceil(((Number(t.expireAt) || 0) - now) / 86400000));
+      html += '<tr><td><div class="t1">' + esc(name) + '</div>' +
+        '<div class="t2 muted ellip" style="max-width:300px;">' + esc(sub || '—') + '</div></td>' +
+        '<td>' + (isP ? '<span class="tag">资料</span>' : '<span class="tag">留言</span>') + '</td>' +
+        '<td class="muted nowrap">' + fmtTime(t.deletedAt) + '</td>' +
+        '<td class="muted nowrap">' + (left > 0 ? left + ' 天' : '即将清除') + '</td>' +
+        '<td class="actions">' +
+        '<button class="btn btn-sm" data-restore="' + esc(t.id) + '">恢复</button>' +
+        '<button class="btn btn-sm btn-danger" data-purge="' + esc(t.id) + '">彻底删除</button>' +
+        '</td></tr>';
     });
     html += '</tbody></table>';
-    if (codes.length > 200) {
-      html += '<div class="empty" style="padding:14px;">只显示最近 200 个，共 ' + codes.length + ' 个</div>';
-    }
   }
   html += '</div></div>';
   return html;
 }
 
+function restoreTrash(id) {
+  mutate(base => {
+    const arr = base.trash || [];
+    const idx = arr.findIndex(t => String(t.id) === String(id));
+    if (idx < 0) { toast('回收站里找不到这一条', 'bad'); return false; }
+    const item = arr[idx];
+
+    if (item.type === 'profile') {
+      const pf = item.profile;
+      if (!pf) { toast('这条记录缺少资料内容', 'bad'); return false; }
+      if (!Array.isArray(base.profiles)) base.profiles = [];
+      if (!base.profiles.some(x => String(x.id) === String(pf.id))) base.profiles.unshift(pf);
+    } else if (item.type === 'comment') {
+      const pf = (base.profiles || []).find(x => String(x.id) === String(item.profileId));
+      if (pf) {
+        if (!Array.isArray(pf.comments)) pf.comments = [];
+        if (item.comment && !pf.comments.some(x => String(x.id) === String(item.comment.id))) {
+          pf.comments.push(item.comment);
+          pf.comments.sort((a, b) => (a.time || 0) - (b.time || 0));
+        }
+      }
+    }
+    arr.splice(idx, 1);
+    base.trash = arr;
+    logAction(base, '恢复', '从回收站恢复' + (item.type === 'profile'
+      ? '资料「' + ((item.profile || {})['姓名'] || '') + '」' : '一条留言'));
+  }, '已恢复');
+}
+
+function purgeTrash(id) {
+  if (!confirm('彻底删除后无法找回，确定继续？')) return;
+  mutate(base => {
+    base.trash = (base.trash || []).filter(t => String(t.id) !== String(id));
+    logAction(base, '彻底删除', '清除回收站一条记录');
+  }, '已彻底删除');
+}
+
 // ---------------------------------------------------------------------------
+// 内部管理员
+// ---------------------------------------------------------------------------
+function viewStaffs() {
+  const staffs = (STATE.data.staffs || []).slice();
+
+  let html = '<div class="panel"><div class="panel-head"><h2>新增内部管理员</h2>' +
+    '<div class="spacer"></div><span class="sub">可审核与编辑资料，不能改账号密码</span></div>' +
+    '<div class="panel-body"><div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">' +
+    '<div class="field" style="margin:0; width:150px;"><label>姓名</label>' +
+    '<input type="text" id="stName" placeholder="用于显示的操作人"></div>' +
+    '<div class="field" style="margin:0; width:150px;"><label>工号</label>' +
+    '<input type="text" id="stCode" placeholder="不填自动生成"></div>' +
+    '<div class="field" style="margin:0; width:150px;"><label>登录密码</label>' +
+    '<input type="text" id="stPwd" placeholder="至少 6 位"></div>' +
+    '<button class="btn btn-primary" id="stAdd">添加</button></div></div></div>';
+
+  html += '<div class="panel"><div class="panel-head"><h2>现有内部管理员</h2>' +
+    '<div class="spacer"></div><span class="sub">' + staffs.length + ' 位</span></div><div class="panel-body tight">';
+  if (!staffs.length) {
+    html += '<div class="empty"><strong>还没有内部管理员</strong>上面填一个就能加</div>';
+  } else {
+    html += '<table><thead><tr><th>姓名</th><th style="width:110px;">工号</th>' +
+      '<th style="width:140px;">密码</th><th style="width:130px;"></th></tr></thead><tbody>';
+    staffs.forEach(st => {
+      html += '<tr><td class="t1">' + esc(st.name || '未命名') + '</td>' +
+        '<td class="mono">' + esc(st.code || '—') + '</td>' +
+        '<td class="mono">' + esc(st.password || '—') + '</td>' +
+        '<td class="actions">' +
+        '<button class="btn btn-sm" data-stedit="' + esc(st.code) + '">改</button>' +
+        '<button class="btn btn-sm btn-danger" data-stdel="' + esc(st.code) + '">删除</button>' +
+        '</td></tr>';
+    });
+    html += '</tbody></table>';
+  }
+  html += '</div></div>';
+  return html;
+}
+
+function addStaff() {
+  const name = (document.getElementById('stName').value || '').trim();
+  const codeIn = (document.getElementById('stCode').value || '').trim();
+  const pwd = (document.getElementById('stPwd').value || '').trim();
+  if (!name) { toast('请填姓名', 'bad'); return; }
+  if (pwd.length < 6) { toast('密码至少 6 位', 'bad'); return; }
+  mutate(base => {
+    base.staffs = base.staffs || [];
+    if (codeIn && base.staffs.some(x => x.code === codeIn)) {
+      toast('工号「' + codeIn + '」已存在', 'bad');
+      return false;
+    }
+    let code = codeIn;
+    if (!code) {
+      let n = base.staffs.length + 1;
+      while (base.staffs.some(x => x.code === 'ST' + String(n).padStart(3, '0'))) n++;
+      code = 'ST' + String(n).padStart(3, '0');
+    }
+    base.staffs.push({ code: code, name: name, password: pwd });
+    logAction(base, '新增', '添加内部管理员「' + name + '」（' + code + '）');
+  }, '已添加');
+}
+
+function editStaff(code) {
+  const st = (STATE.data.staffs || []).find(x => x.code === code);
+  if (!st) return;
+  const name = prompt('姓名', st.name || '');
+  if (name === null) return;
+  const pwd = prompt('密码（至少 6 位）', st.password || '');
+  if (pwd === null) return;
+  if (!name.trim() || String(pwd).trim().length < 6) { toast('姓名不能为空，密码至少 6 位', 'bad'); return; }
+  mutate(base => {
+    const t = (base.staffs || []).find(x => x.code === code);
+    if (!t) return false;
+    t.name = name.trim();
+    t.password = String(pwd).trim();
+    logAction(base, '修改', '修改内部管理员「' + t.name + '」');
+  }, '已保存');
+}
+
+function delStaff(code) {
+  const st = (STATE.data.staffs || []).find(x => x.code === code);
+  if (!st) return;
+  if (!confirm('确定删除内部管理员「' + (st.name || code) + '」？删除后 TA 无法再登录管理。')) return;
+  mutate(base => {
+    base.staffs = (base.staffs || []).filter(x => x.code !== code);
+    logAction(base, '删除', '删除内部管理员「' + (st.name || code) + '」');
+  }, '已删除');
+}
+
+// ---------------------------------------------------------------------------
+// 照片库
+// ---------------------------------------------------------------------------
+function viewMedia() {
+  const lib = (STATE.data.photoLibrary || []).slice()
+    .sort((a, b) => (Number(b.uploadedAt) || 0) - (Number(a.uploadedAt) || 0));
+  const used = {};
+  (STATE.data.profiles || []).forEach(p => {
+    (p.mediaList || []).forEach(m => {
+      const u = typeof m === 'string' ? m : (m && m.url);
+      if (u) used[u] = (used[u] || 0) + 1;
+    });
+  });
+
+  let html = '<div class="panel"><div class="panel-head"><h2>照片库</h2>' +
+    '<div class="spacer"></div><span class="sub">' + lib.length + ' 个文件 · 从资料页上传的媒体会自动收进这里</span></div>' +
+    '<div class="panel-body"><div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">' +
+    '<div class="field" style="margin:0; flex:1; min-width:260px;"><label>添加图片或视频地址</label>' +
+    '<input type="text" id="medUrl" placeholder="./media/xxx.jpg 或 https://..."></div>' +
+    '<button class="btn btn-primary" id="medAdd">添加到照片库</button></div>' +
+    '<div class="muted" style="font-size:11.5px; margin-top:8px; line-height:1.7;">' +
+    '这个库是「选图用的清单」，不复制文件。要真正上传新图片，在资料编辑里粘贴地址或从下面选已有的。' +
+    '</div></div></div>';
+
+  html += '<div class="panel"><div class="panel-head"><h2>库内文件</h2></div><div class="panel-body">';
+  if (!lib.length) {
+    html += '<div class="empty"><strong>库里还没有文件</strong>上面粘贴一个地址就能加进来</div>';
+  } else {
+    html += '<div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:10px;">';
+    lib.forEach(m => {
+      const isV = String(m.type || '').indexOf('video') >= 0;
+      html += '<div style="border:1px solid var(--line); border-radius:3px; overflow:hidden; background:#fafbfc;">' +
+        '<div style="height:104px; background:#eef0f3; display:flex; align-items:center; justify-content:center; overflow:hidden;">' +
+        (isV
+          ? '<video src="' + esc(m.url) + '" muted style="width:100%; height:100%; object-fit:cover;"></video>'
+          : '<img src="' + esc(m.url) + '" style="width:100%; height:100%; object-fit:cover;" alt="">') +
+        '</div>' +
+        '<div style="padding:7px 8px;">' +
+        '<div class="ellip" style="font-size:11.5px;" title="' + esc(m.name || m.url) + '">' + esc(m.name || '未命名') + '</div>' +
+        '<div class="muted" style="font-size:11px; margin-top:2px;">' +
+        (used[m.url] ? '被 ' + used[m.url] + ' 份资料使用' : '未被引用') + '</div>' +
+        '<div style="display:flex; gap:4px; margin-top:6px;">' +
+        '<button class="btn btn-sm" data-medcopy="' + esc(m.url) + '">复制</button>' +
+        '<button class="btn btn-sm btn-danger" data-meddel="' + esc(m.id) + '">移出</button>' +
+        '</div></div></div>';
+    });
+    html += '</div>';
+  }
+  html += '</div></div>';
+  return html;
+}
+
+function addMedia() {
+  const url = (document.getElementById('medUrl').value || '').trim();
+  if (!url) { toast('请填地址', 'bad'); return; }
+  mutate(base => {
+    base.photoLibrary = base.photoLibrary || [];
+    if (base.photoLibrary.some(x => x.url === url)) { toast('这个地址已经在库里了', 'bad'); return false; }
+    const isV = /\.(mp4|mov|webm|m4v)$/i.test(url);
+    base.photoLibrary.unshift({
+      id: 'ph_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      url: url,
+      name: url.split('/').pop() || url,
+      size: 0,
+      type: isV ? 'video/mp4' : 'image/jpeg',
+      uploadedAt: Date.now(),
+      uploadedBy: '管理后台'
+    });
+    logAction(base, '新增', '照片库添加一个文件');
+  }, '已添加');
+}
+
+function delMedia(id) {
+  if (!confirm('只从照片库移出，不会删除仓库里的真实文件，也不会影响已引用它的资料。继续？')) return;
+  mutate(base => {
+    base.photoLibrary = (base.photoLibrary || []).filter(x => String(x.id) !== String(id));
+    logAction(base, '删除', '照片库移出一个文件');
+  }, '已移出');
+}
+
+// ---------------------------------------------------------------------------
+// 版本
+// ---------------------------------------------------------------------------
+const THEME_NAMES = {
+  default: '流光幻彩', aurora: '冰川极光', sunset: '落日霓虹',
+  forest: '森系薄荷', cyber: '赛博霓虹', invincible: '无敌优化'
+};
+
+function viewVersion() {
+  const d = STATE.data || {};
+  const hidden = d.hiddenVersions || [];
+
+  let html = '<div class="panel"><div class="panel-head"><h2>显示的版本号</h2></div>' +
+    '<div class="panel-body">' +
+    '<div class="field"><label>版本号</label>' +
+    '<input type="text" id="verInput" value="' + esc(d.version || '') + '" placeholder="留空 = 自动跟随代码内置版本">' +
+    '<div class="muted" style="font-size:11.5px; margin-top:5px;">填了就按这个显示，留空就用页面里写死的版本号。</div></div>' +
+    '<div style="display:flex; align-items:center; gap:7px; margin:2px 0 14px;">' +
+    '<input type="checkbox" id="verHide" style="width:auto;height:auto;"' + (d.hideVersionInfo ? ' checked' : '') + '>' +
+    '<label for="verHide" style="margin:0; font-size:12px; cursor:pointer;">对访客隐藏版本信息</label></div>' +
+    '<button class="btn btn-primary" id="verSave">保存</button></div></div>';
+
+  html += '<div class="panel"><div class="panel-head"><h2>更新记录</h2>' +
+    '<div class="spacer"></div><span class="sub">对访客隐藏 ' + hidden.length + ' 个版本的记录</span></div>' +
+    '<div class="panel-body">' +
+    '<div class="field"><label>隐藏某个版本的更新记录</label>' +
+    '<input type="text" id="verHideOne" placeholder="例如 6.9.40，多个用逗号隔开"></div>' +
+    '<button class="btn" id="verHideAdd">加入隐藏列表</button>' +
+    (hidden.length ? '<div style="margin-top:12px; display:flex; gap:6px; flex-wrap:wrap;">' +
+      hidden.map(v => '<span class="tag">' + esc(v) + ' <span data-verunhide="' + esc(v) +
+        '" style="cursor:pointer; color:var(--danger); font-weight:700;">×</span></span>').join('') +
+      '</div>' : '') +
+    '</div></div>';
+
+  return html;
+}
+
+function saveVersion() {
+  const ver = (document.getElementById('verInput').value || '').trim();
+  const hide = document.getElementById('verHide').checked;
+  mutate(base => {
+    base.version = ver;          // 留空 = 前台自动跟随代码内置版本
+    base.hideVersionInfo = !!hide;
+    logAction(base, '版本', '更新版本设置' + (ver ? '（显示 v' + ver + '）' : '（恢复自动版本）') +
+      (hide ? '，对访客隐藏' : ''));
+  }, '版本设置已保存');
+}
+
+function addHiddenVersions() {
+  const raw = (document.getElementById('verHideOne').value || '').trim();
+  if (!raw) { toast('先填要隐藏的版本号', 'bad'); return; }
+  const add = raw.split(/[,，\s]+/).map(x => x.trim()).filter(Boolean);
+  mutate(base => {
+    const cur = Array.isArray(base.hiddenVersions) ? base.hiddenVersions : [];
+    add.forEach(v => { if (!cur.includes(v)) cur.push(v); });
+    base.hiddenVersions = cur;
+    logAction(base, '版本', '隐藏更新记录：' + add.join('、'));
+  }, '已加入隐藏列表');
+}
+
+function unhideVersion(ver) {
+  mutate(base => {
+    base.hiddenVersions = (base.hiddenVersions || []).filter(x => x !== ver);
+    logAction(base, '版本', '恢复显示更新记录：' + ver);
+  }, '已恢复显示');
+}
+
+function logAction(base, op, desc) {
+  if (!Array.isArray(base.adminLogs)) base.adminLogs = [];
+  base.adminLogs.unshift({
+    id: 'log' + Date.now(),
+    time: Date.now(),
+    actor: '管理后台',
+    op: op,
+    action: desc,
+    desc: desc
+  });
+  if (base.adminLogs.length > 300) base.adminLogs.length = 300;
+}
 // 访问记录
 // ---------------------------------------------------------------------------
 // 访客记录写在 visits 表里（高频追加，不跟主状态抢锁），主状态里只有迁移时
@@ -1517,19 +2238,30 @@ function viewLogs() {
 function viewSettings() {
   const d = STATE.data || {};
   const w = d.wechat || {};
+  const sp = w.sponsor || {};
 
-  let html = '<div class="panel"><div class="panel-head"><h2>联系方式</h2></div>' +
+  let html = '<div class="panel"><div class="panel-head"><h2>联系方式</h2>' +
+    '<div class="spacer"></div><span class="sub">前台「加微信」与赞助页读这里</span></div>' +
     '<div class="panel-body">' +
     '<div class="field"><label>微信号</label><input type="text" id="setWechat" value="' + esc(w.id || '') + '"></div>' +
+    '<div class="field"><label>个人微信二维码地址</label><input type="text" id="setQr" value="' + esc(w.qr || '') +
+    '" placeholder="./media/xxx.png"></div>' +
+    '<div class="field"><label>微信群二维码地址</label><input type="text" id="setGroupQr" value="' + esc(w.groupQr || '') +
+    '" placeholder="./media/xxx.jpg"></div>' +
+    '<div class="field"><label>赞助收款码地址</label><input type="text" id="setSponQr" value="' + esc(sp.qr || '') +
+    '" placeholder="./media/xxx.jpg"></div>' +
     '<div class="field"><label>赞助说明</label><textarea id="setSponsor">' +
-    esc((w.sponsor && w.sponsor.text) || '') + '</textarea></div>' +
+    esc(sp.text || '') + '</textarea></div>' +
+    '<div style="display:flex; align-items:center; gap:7px; margin:0 0 14px;">' +
+    '<input type="checkbox" id="setSponOn" style="width:auto;height:auto;"' + (sp.enabled !== false ? ' checked' : '') + '>' +
+    '<label for="setSponOn" style="margin:0; font-size:12px; cursor:pointer;">在站内显示赞助入口</label></div>' +
     '<button class="btn btn-primary" id="saveWechat">保存</button></div></div>';
 
   html += '<div class="panel"><div class="panel-head"><h2>外观</h2></div><div class="panel-body">' +
     '<div class="field"><label>玻璃风格</label><select id="setTheme">' +
     ['default', 'aurora', 'sunset', 'forest', 'cyber', 'invincible']
       .map(t => '<option value="' + t + '"' + ((d.glassTheme || 'default') === t ? ' selected' : '') +
-        '>' + t + '</option>').join('') +
+        '>' + (THEME_NAMES[t] || t) + '</option>').join('') +
     '</select></div>' +
     '<div style="display:flex; align-items:center; gap:7px; margin-bottom:12px;">' +
     '<input type="checkbox" id="setGlass" style="width:auto;height:auto;"' + (d.glassMode ? ' checked' : '') + '>' +
@@ -1585,6 +2317,29 @@ function bindView() {
     document.querySelectorAll('[data-open]').forEach(b => {
       b.onclick = () => openProfile(b.dataset.open);
     });
+    document.querySelectorAll('[data-edit]').forEach(b => {
+      b.onclick = () => openProfileEditor(b.dataset.edit);
+    });
+    document.querySelectorAll('[data-pin]').forEach(b => {
+      b.onclick = () => togglePin(b.dataset.pin);
+    });
+    document.querySelectorAll('[data-hide]').forEach(b => {
+      b.onclick = () => toggleHide(b.dataset.hide);
+    });
+    document.querySelectorAll('[data-delp]').forEach(b => {
+      b.onclick = () => deleteProfileToTrash(b.dataset.delp);
+    });
+    const np = document.getElementById('newProfile');
+    if (np) np.onclick = () => openProfileEditor(null);
+  }
+
+  if (v === 'trash') {
+    document.querySelectorAll('[data-restore]').forEach(b => {
+      b.onclick = () => restoreTrash(b.dataset.restore);
+    });
+    document.querySelectorAll('[data-purge]').forEach(b => {
+      b.onclick = () => purgeTrash(b.dataset.purge);
+    });
   }
 
   if (v === 'users') {
@@ -1592,10 +2347,45 @@ function bindView() {
     if (q) q.oninput = debounce(() => { STATE.query = q.value; render(); focusQuery(); }, 220);
 
     document.querySelectorAll('[data-ban]').forEach(b => {
-      b.onclick = () => toggleBan(b.dataset.ban);
+      b.onclick = () => banUser(b.dataset.ban);
     });
-    document.querySelectorAll('[data-coins]').forEach(b => {
-      b.onclick = () => editCoins(b.dataset.coins);
+    document.querySelectorAll('[data-upwd]').forEach(b => {
+      b.onclick = () => resetUserPassword(b.dataset.upwd);
+    });
+    document.querySelectorAll('[data-uview]').forEach(b => {
+      b.onclick = () => openUserDrawer(b.dataset.uview);
+    });
+  }
+
+  if (v === 'staffs') {
+    const add = document.getElementById('stAdd');
+    if (add) add.onclick = addStaff;
+    document.querySelectorAll('[data-stedit]').forEach(b => {
+      b.onclick = () => editStaff(b.dataset.stedit);
+    });
+    document.querySelectorAll('[data-stdel]').forEach(b => {
+      b.onclick = () => delStaff(b.dataset.stdel);
+    });
+  }
+
+  if (v === 'media') {
+    const add = document.getElementById('medAdd');
+    if (add) add.onclick = addMedia;
+    document.querySelectorAll('[data-medcopy]').forEach(b => {
+      b.onclick = () => copyText(b.dataset.medcopy);
+    });
+    document.querySelectorAll('[data-meddel]').forEach(b => {
+      b.onclick = () => delMedia(b.dataset.meddel);
+    });
+  }
+
+  if (v === 'version') {
+    const save = document.getElementById('verSave');
+    if (save) save.onclick = saveVersion;
+    const add = document.getElementById('verHideAdd');
+    if (add) add.onclick = addHiddenVersions;
+    document.querySelectorAll('[data-verunhide]').forEach(b => {
+      b.onclick = () => unhideVersion(b.dataset.verunhide);
     });
   }
 
@@ -1610,16 +2400,6 @@ function bindView() {
     if (btn) btn.onclick = sendAnnouncement;
     document.querySelectorAll('[data-delann]').forEach(b => {
       b.onclick = () => delAnnouncement(b.dataset.delann);
-    });
-  }
-
-  if (v === 'codes') {
-    const g = document.getElementById('codeGen');
-    if (g) g.onclick = genCodes;
-    const e = document.getElementById('codeExport');
-    if (e) e.onclick = exportCodes;
-    document.querySelectorAll('[data-copy]').forEach(b => {
-      b.onclick = () => copyText(b.dataset.copy);
     });
   }
 
@@ -1775,13 +2555,22 @@ function exportCodes() {
 }
 
 function saveWechat() {
-  const id = document.getElementById('setWechat').value.trim();
-  const text = document.getElementById('setSponsor').value.trim();
+  const id = (document.getElementById('setWechat').value || '').trim();
+  const qr = (document.getElementById('setQr').value || '').trim();
+  const groupQr = (document.getElementById('setGroupQr').value || '').trim();
+  const sponQr = (document.getElementById('setSponQr').value || '').trim();
+  const text = (document.getElementById('setSponsor').value || '').trim();
+  const enabled = document.getElementById('setSponOn').checked;
   mutate(base => {
     base.wechat = base.wechat || {};
     base.wechat.id = id;
+    base.wechat.qr = qr;
+    base.wechat.groupQr = groupQr;
     base.wechat.sponsor = base.wechat.sponsor || {};
+    base.wechat.sponsor.qr = sponQr;
     base.wechat.sponsor.text = text;
+    base.wechat.sponsor.enabled = !!enabled;
+    logAction(base, '设置', '更新联系方式与赞助信息');
   }, '已保存');
 }
 
