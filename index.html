@@ -27,7 +27,7 @@
 
   <!-- 数据同步层：优先 Supabase 实时，未配置或不可达时自动降级为 GitHub 轮询。
        单独成文件而不是内联，是为了让 admin.html 也能复用同一套读写逻辑。 -->
-  <script src="sync.js?v=6.9.67" onerror="window.__SYNC_MISSING__=true"></script>
+  <script src="sync.js?v=6.9.68" onerror="window.__SYNC_MISSING__=true"></script>
 
   <!-- 搜索与分享信息 -->
   <meta name="description" content="全球找对象 —— 面向全球华人的公开交友资料展示平台。真人照片视频、城市筛选、条件说清、人工审核，加微信或进群直接联系。">
@@ -3261,8 +3261,9 @@ window.__glassBootDone = function () {
   //   ✨ 一般新功能       → +0.1.0
   //   🔥 超大改动         → +1.0.0
   //   🔥🔥 超级大改动     → +1.0.0.0（四位版本号，整站级重构）
-  const APP_VERSION = '6.9.67';
+  const APP_VERSION = '6.9.68';
   const CHANGELOG = [
+    { v: '6.9.68', d: '2026-12-01', note: '点赞、收藏、留言、举报恢复正常。<br>这几个操作以前都要「把整份数据写回数据库」，而写回需要管理员密钥 —— 普通账号没有，所以一点就报<b>写入密钥未配置</b>。现在改成服务端只改这一条记录，不需要密钥；通知也由服务端一并写，重复点赞不会反复提醒对方。', type: 'fix' },
     { v: '6.9.67', d: '2026-12-01', note: '修好「提交资料失败」。<br>之前在后台登录过的浏览器，到首页投稿会莫名其妙报<b>保存出错：写入密钥未配置</b> —— 原因是把 GitHub 令牌当成了数据库写入密钥。现在首页会认后台留下的那把钥匙，没钥匙的人自动走<b>免密钥提交通道</b>，投稿不会再卡在这一步。<br>「修改此档案」也一并修好：只有资料本人能改，改的是自己那一份，不再整库重写。', type: 'fix' },
     { v: '6.9.66', d: '2026-12-01', note: '后台可以自己传图了。<br>照片库新增<b>上传图片 / 视频</b>，能一次选多张，传好自动进库；资料编辑里的图片区也多了<b>上传本地文件</b>和<b>从照片库选</b>两个入口，不用再去找图片地址。<br>顺带修好两处：改图后重新打开编辑框，已经填好的内容不会再被清空；同一编号的资料也能正常保存了。' },
     { v: '6.9.65', d: '2026-12-01', note: '后台可以删除用户了。<br>用户页每行多了红色<b>删除</b>按钮，点开要先选择 TA 的资料<b>保留还是移入回收站</b>，再手动输入昵称才能确认，删错的可能性降到很低。<br>账号被删后，本人还开着的页面会自动退出登录，不会变成没有身份的「幽灵账号」。' },
@@ -4585,6 +4586,22 @@ window.__glassBootDone = function () {
       base.siteStats = (fallback && fallback.siteStats) || { pages: {}, daily: {}, updated: 0 };
     }
     return base;
+  }
+
+  // 整份 state 一起写，需要 Supabase 写入密钥（后台登录时换回来的那把）。
+  // 注意不能用 GitHub 令牌判断 —— 那是旧版遗留，跟数据库权限无关。
+  function canWriteWholeState() {
+    if (window.SyncLayer && SyncLayer.enabled) {
+      return typeof SyncLayer.canWrite === 'function' ? SyncLayer.canWrite() : false;
+    }
+    return !!getWriteToken();
+  }
+
+  // 没有整份写入权限时，点赞/收藏/留言/举报走服务端的 interact，
+  // 只改这一条记录，不需要密钥。
+  function useRestrictedChannel() {
+    return !canWriteWholeState() && !!(window.SyncLayer && SyncLayer.enabled &&
+      typeof SyncLayer.interact === 'function');
   }
 
   async function patchRemoteState(patchFn, commitMsg) {
@@ -7819,25 +7836,34 @@ window.__glassBootDone = function () {
     const btn = document.getElementById('reportSubmitBtn');
     if (btn) { btn.disabled = true; btn.textContent = '提交中…'; }
     try {
-      // 24h 内同一举报人 + 同一资料去重，避免重复刷屏。
-      // 判重必须在远端最新基线上做：本地 appState.reports 是打开页面那一刻的快照，
-      // 用它判重会在「换设备 / 长时间未刷新 / 别人刚举报过」时失效。
-      const ret = await patchRemoteState(function (base) {
-        if (!Array.isArray(base.reports)) base.reports = [];
-        const dup = base.reports.find(function (r) {
-          return String(r.profileId) === String(id) && r.status === 'pending' &&
-            String(r.reporterUid) === String(reporterUid) && (Date.now() - Number(r.time || 0)) < 86400000;
-        });
-        if (dup) return -1;
-        base.reports.unshift({
-          id: Date.now() + '_' + Math.floor(Math.random() * 1000),
-          profileId: id, reporterUid: reporterUid, reporterName: reporterName,
-          reason: reason, detail: detail, time: Date.now(), status: 'pending'
-        });
-        if (base.reports.length > 500) base.reports.length = 500;
-        return 1;
-      }, 'report ' + id);
-      if (ret === -1) {
+      let dup = false;
+      if (useRestrictedChannel()) {
+        if (!reporterUid) throw new Error('请先登录，再举报');
+        const r = await SyncLayer.interact('report', id, reporterUid, reporterName,
+          { reason: reason, detail: detail });
+        dup = !!(r && r.dup);
+      } else {
+        // 24h 内同一举报人 + 同一资料去重，避免重复刷屏。
+        // 判重必须在远端最新基线上做：本地 appState.reports 是打开页面那一刻的快照，
+        // 用它判重会在「换设备 / 长时间未刷新 / 别人刚举报过」时失效。
+        const ret = await patchRemoteState(function (base) {
+          if (!Array.isArray(base.reports)) base.reports = [];
+          const dup = base.reports.find(function (r) {
+            return String(r.profileId) === String(id) && r.status === 'pending' &&
+              String(r.reporterUid) === String(reporterUid) && (Date.now() - Number(r.time || 0)) < 86400000;
+          });
+          if (dup) return -1;
+          base.reports.unshift({
+            id: Date.now() + '_' + Math.floor(Math.random() * 1000),
+            profileId: id, reporterUid: reporterUid, reporterName: reporterName,
+            reason: reason, detail: detail, time: Date.now(), status: 'pending'
+          });
+          if (base.reports.length > 500) base.reports.length = 500;
+          return 1;
+        }, 'report ' + id);
+        dup = ret === -1;
+      }
+      if (dup) {
         showAlert('你已在 24 小时内举报过该资料，管理员正在处理～');
         toggleModal('reportModal', false);
         return;
@@ -7946,25 +7972,35 @@ window.__glassBootDone = function () {
     if (!turnOn && li >= 0) item.likes.splice(li, 1);
     if (turnOn && li < 0) item.likes.push(user.id);
     renderActionBar(item);
+    const restricted = useRestrictedChannel();
     try {
-      await patchRemoteState(function(base) {
-        const p = findProfileIn(base, id);
-        if (!p) return;
-        if (!Array.isArray(p.likes)) p.likes = [];
-        const i = p.likes.findIndex(function(uid) { return String(uid) === String(user.id); });
-        if (!turnOn && i >= 0) p.likes.splice(i, 1);
-        if (turnOn && i < 0) p.likes.push(user.id);
-      }, (turnOn ? 'like ' : 'unlike ') + id);
-      // 远端写成功后，本地换成远端最新那份资料，计数以远端为准
-      item = findProfileIn(appState, id) || item;
-      renderActionBar(item);
-      if (turnOn) {
-        pushNotification(item.uploaderUid, 'like', item.id, user.id, user.name,
-          '赞了你的嘉宾资料「' + (item['姓名'] || '未填') + '」');
-        toast('👍 已点赞');
+      if (restricted) {
+        // 普通用户没有整份写入权限：交给服务端只改这条资料的 likes
+        const r = await SyncLayer.interact('like', id, user.id, user.name, {});
+        item = findProfileIn(appState, id) || item;
+        if (!Array.isArray(item.likes)) item.likes = [];
+        const has = item.likes.some(function(uid) { return String(uid) === String(user.id); });
+        if (r.liked && !has) item.likes.push(user.id);
+        if (!r.liked && has) item.likes = item.likes.filter(function(uid) { return String(uid) !== String(user.id); });
+        renderActionBar(item);
       } else {
-        toast('已取消点赞');
+        await patchRemoteState(function(base) {
+          const p = findProfileIn(base, id);
+          if (!p) return;
+          if (!Array.isArray(p.likes)) p.likes = [];
+          const i = p.likes.findIndex(function(uid) { return String(uid) === String(user.id); });
+          if (!turnOn && i >= 0) p.likes.splice(i, 1);
+          if (turnOn && i < 0) p.likes.push(user.id);
+        }, (turnOn ? 'like ' : 'unlike ') + id);
+        // 远端写成功后，本地换成远端最新那份资料，计数以远端为准
+        item = findProfileIn(appState, id) || item;
+        renderActionBar(item);
+        if (turnOn) {
+          pushNotification(item.uploaderUid, 'like', item.id, user.id, user.name,
+            '赞了你的嘉宾资料「' + (item['姓名'] || '未填') + '」');
+        }
       }
+      toast(turnOn ? '👍 已点赞' : '已取消点赞');
     } catch (err) {
       // 失败回滚：把刚才的乐观更新还原，避免本地和仓库不一致
       const back = findProfileIn(appState, id);
@@ -8008,32 +8044,37 @@ window.__glassBootDone = function () {
     };
     applyLocal(turnOn);
     renderActionBar(item);
+    const restrictedFav = useRestrictedChannel();
     try {
-      await patchRemoteState(function(base) {
-        if (!Array.isArray(base.users)) base.users = [];
-        let me = base.users.find(function(x) { return String(x.id) === String(user.id); });
-        if (!me) {
-          // 远端还没有这个账号（罕见：被清库/数据回滚），用本地信息补回来，别让收藏丢
-          const localMe = (appState.users || []).find(function(x) { return String(x.id) === String(user.id); });
-          me = { id: user.id, name: user.name, password: (localMe && localMe.password) || '', groupName: user.groupName || '', avatar: (localMe && localMe.avatar) || '', createdAt: (localMe && localMe.createdAt) || Date.now(), favorites: [] };
-          base.users.push(me);
-        }
-        if (!Array.isArray(me.favorites)) me.favorites = [];
-        const i = me.favorites.findIndex(function(f) { return String(f) === String(id); });
-        if (turnOn && i < 0) me.favorites.push(id);
-        if (!turnOn && i >= 0) me.favorites.splice(i, 1);
-      }, (turnOn ? 'favorite ' : 'unfavorite ') + id);
-      // 远端写成功后本地已同步为最新，重新对齐并刷新
-      applyLocal(turnOn);
-      item = findProfileIn(appState, id) || item;
-      renderActionBar(item);
-      if (turnOn) {
-        pushNotification(item.uploaderUid, 'favorite', item.id, user.id, user.name,
-          '收藏了你的嘉宾资料「' + (item['姓名'] || '未填') + '」');
-        toast('⭐ 已加入我的收藏');
+      if (restrictedFav) {
+        const r = await SyncLayer.interact('favorite', id, user.id, user.name, {});
+        // 以服务端结果为准（可能别人/别的设备同时改过）
+        applyLocal(!!r.favorited);
       } else {
-        toast('已取消收藏');
+        await patchRemoteState(function(base) {
+          if (!Array.isArray(base.users)) base.users = [];
+          let me = base.users.find(function(x) { return String(x.id) === String(user.id); });
+          if (!me) {
+            // 远端还没有这个账号（罕见：被清库/数据回滚），用本地信息补回来，别让收藏丢
+            const localMe = (appState.users || []).find(function(x) { return String(x.id) === String(user.id); });
+            me = { id: user.id, name: user.name, password: (localMe && localMe.password) || '', groupName: user.groupName || '', avatar: (localMe && localMe.avatar) || '', createdAt: (localMe && localMe.createdAt) || Date.now(), favorites: [] };
+            base.users.push(me);
+          }
+          if (!Array.isArray(me.favorites)) me.favorites = [];
+          const i = me.favorites.findIndex(function(f) { return String(f) === String(id); });
+          if (turnOn && i < 0) me.favorites.push(id);
+          if (!turnOn && i >= 0) me.favorites.splice(i, 1);
+        }, (turnOn ? 'favorite ' : 'unfavorite ') + id);
+        // 远端写成功后本地已同步为最新，重新对齐并刷新
+        applyLocal(turnOn);
+        item = findProfileIn(appState, id) || item;
+        renderActionBar(item);
+        if (turnOn) {
+          pushNotification(item.uploaderUid, 'favorite', item.id, user.id, user.name,
+            '收藏了你的嘉宾资料「' + (item['姓名'] || '未填') + '」');
+        }
       }
+      toast(turnOn ? '⭐ 已加入我的收藏' : '已取消收藏');
     } catch (err) {
       applyLocal(!turnOn);                       // 失败回滚，本地跟仓库保持一致
       item = findProfileIn(appState, id) || item;
@@ -8095,19 +8136,32 @@ window.__glassBootDone = function () {
     if (btn) { btn.disabled = true; btn.textContent = '发送中'; }
     // 评论 id 在远端基线上生成，避免和别人同时留言撞 id
     const newId = Date.now() + Math.floor(Math.random() * 1000);
+    const restrictedCmt = useRestrictedChannel();
     try {
-      await patchRemoteState(function(base) {
-        const p = findProfileIn(base, profileId);
-        if (!p) return;
-        if (!Array.isArray(p.comments)) p.comments = [];
-        p.comments.push({ id: newId, uid: user.id, name: user.name, text: text, time: Date.now() });
-      }, 'comment ' + profileId);
+      if (restrictedCmt) {
+        const r = await SyncLayer.interact('comment', profileId, user.id, user.name, { text: text });
+        const me2 = findProfileIn(appState, profileId) || item;
+        if (!Array.isArray(me2.comments)) me2.comments = [];
+        me2.comments.push({
+          id: (r && r.commentId) || newId,
+          uid: user.id, name: user.name, text: text, time: Date.now()
+        });
+      } else {
+        await patchRemoteState(function(base) {
+          const p = findProfileIn(base, profileId);
+          if (!p) return;
+          if (!Array.isArray(p.comments)) p.comments = [];
+          p.comments.push({ id: newId, uid: user.id, name: user.name, text: text, time: Date.now() });
+        }, 'comment ' + profileId);
+      }
       const fresh = findProfileIn(appState, profileId) || item;
       if (input) input.value = '';
       renderComments(fresh);      // 远端是最新基线，别人的新留言也会一起显示
       renderActionBar(fresh);
-      pushNotification(fresh.uploaderUid, 'comment', fresh.id, user.id, user.name,
-        '在你的嘉宾资料《' + (fresh['姓名'] || '未填') + '》留言：' + (text.length > 20 ? text.slice(0, 20) + '…' : text));
+      if (!restrictedCmt) {
+        pushNotification(fresh.uploaderUid, 'comment', fresh.id, user.id, user.name,
+          '在你的嘉宾资料《' + (fresh['姓名'] || '未填') + '》留言：' + (text.length > 20 ? text.slice(0, 20) + '…' : text));
+      }
       toast('💬 留言已发布');
     } catch (err) {
       showAlert('留言没能保存：' + err.message + '\n请检查网络后重试');
@@ -8133,24 +8187,33 @@ window.__glassBootDone = function () {
       if (__interactLock) return;
       __interactLock = true;
       try {
-        await patchRemoteState(function(base) {
-          const p = findProfileIn(base, profileId);
-          if (!p || !Array.isArray(p.comments)) return;
-          const c = p.comments.find(function(x) { return String(x.id) === String(commentId); });
-          p.comments = p.comments.filter(function(x) { return String(x.id) !== String(commentId); });
-          if (willTrash && c) {
-            if (!Array.isArray(base.trash)) base.trash = [];
-            const now = Date.now();
-            base.trash.push({
-              id: 't_' + now + '_' + Math.random().toString(36).slice(2, 8),
-              type: 'comment',
-              profileId: p.id,
-              deletedAt: now,
-              expireAt: now + TRASH_EXPIRE_DAYS * 86400000,
-              comment: c
-            });
+        if (willTrash && useRestrictedChannel()) {
+          // 删自己的留言：走服务端受限通道（同时把它移进回收站）
+          await SyncLayer.interact('uncomment', profileId, cu.id, cu.name, { commentId: commentId });
+          const p2 = findProfileIn(appState, profileId);
+          if (p2 && Array.isArray(p2.comments)) {
+            p2.comments = p2.comments.filter(function(x) { return String(x.id) !== String(commentId); });
           }
-        }, willTrash ? 'trash comment ' + commentId : 'delete comment ' + commentId);
+        } else {
+          await patchRemoteState(function(base) {
+            const p = findProfileIn(base, profileId);
+            if (!p || !Array.isArray(p.comments)) return;
+            const c = p.comments.find(function(x) { return String(x.id) === String(commentId); });
+            p.comments = p.comments.filter(function(x) { return String(x.id) !== String(commentId); });
+            if (willTrash && c) {
+              if (!Array.isArray(base.trash)) base.trash = [];
+              const now = Date.now();
+              base.trash.push({
+                id: 't_' + now + '_' + Math.random().toString(36).slice(2, 8),
+                type: 'comment',
+                profileId: p.id,
+                deletedAt: now,
+                expireAt: now + TRASH_EXPIRE_DAYS * 86400000,
+                comment: c
+              });
+            }
+          }, willTrash ? 'trash comment ' + commentId : 'delete comment ' + commentId);
+        }
         const fresh = findProfileIn(appState, profileId) || item;
         renderComments(fresh);
         renderActionBar(fresh);
