@@ -694,7 +694,10 @@ let STATE = {
   filterStatus: 'all',
   loaded: false,
   writeKey: '',
-  readonly: false
+  readonly: false,
+  mediaFilter: 'all',   // 照片库筛选：all / used / lib / free / video
+  mediaQuery: '',
+  mediaShown: []        // 当前照片库列表的地址，供大图查看器左右翻
 };
 
 function getKey() {
@@ -1091,7 +1094,7 @@ function viewProfiles() {
       const hidden = isOn(p.isHidden);
       const pinned = isOn(p.isPinned);
       const st = hidden ? 'hidden' : (p.status || 'approved');
-      html += '<tr>' +
+      html += '<tr data-prow="' + esc(p.id) + '" title="点这一行看完整资料" style="cursor:pointer;">' +
         '<td><img class="ava" src="' + esc(mediaUrl(p)) + '" onerror="this.style.visibility=\'hidden\'" alt=""></td>' +
         '<td><div class="t1">' + (pinned ? '<span class="tag tag-brand">置顶</span> ' : '') +
         esc(p['姓名'] || '未命名') + '</div>' +
@@ -1133,6 +1136,124 @@ const PROFILE_FIELDS = [
   { k: '要求', t: 'text' },
   { k: '一句话介绍', t: 'textarea' }
 ];
+
+// 通用详情抽屉：只看不改，底部可以放操作按钮
+function openDetailDrawer(title, bodyHtml, footHtml) {
+  const mask = document.createElement('div');
+  mask.className = 'drawer-mask on';
+  const drawer = document.createElement('div');
+  drawer.className = 'drawer on';
+  drawer.innerHTML =
+    '<div class="drawer-head"><h3>' + esc(title) + '</h3>' +
+    '<div class="spacer" style="flex:1;"></div>' +
+    '<button class="btn btn-sm btn-quiet" id="ddClose">关闭</button></div>' +
+    '<div class="drawer-body">' + bodyHtml + '</div>' +
+    (footHtml ? '<div class="drawer-foot">' + footHtml + '</div>' : '');
+
+  const close = () => {
+    mask.remove(); drawer.remove();
+    document.removeEventListener('keydown', onKey);
+  };
+  const onKey = e => { if (e.key === 'Escape') close(); };
+
+  document.addEventListener('keydown', onKey);
+  mask.onclick = close;
+  document.body.appendChild(mask);
+  document.body.appendChild(drawer);
+  const b = document.getElementById('ddClose');
+  if (b) b.onclick = close;
+  return { drawer, close };
+}
+
+// 资料详情：点列表任意一行看到的完整内容（字段 + 大图 + 留言 + 数据）
+function openProfileDetail(id) {
+  const p = (STATE.data.profiles || []).find(x => String(x.id) === String(id));
+  if (!p) { toast('找不到这条资料', 'bad'); return; }
+
+  const status = p.status === 'approved' ? '<span class="tag tag-ok">已上架</span>'
+    : p.status === 'pending' ? '<span class="tag tag-warn">待审核</span>'
+      : '<span class="tag tag-mute">' + esc(p.status || '未知') + '</span>';
+
+  let kv = '';
+  PROFILE_FIELDS.forEach(f => {
+    const v = p[f.k];
+    if (v == null || String(v).trim() === '') return;
+    kv += '<tr><td class="muted" style="width:96px;">' + esc(f.k) + '</td><td>' + esc(String(v)) + '</td></tr>';
+  });
+  [
+    ['档案编号', p.profileNo],
+    ['上传者', p.uploaderName],
+    ['上传者编码', p.uploaderCode],
+    ['提交时间', p.createdAt ? fmtTime(p.createdAt) : ''],
+    ['更新时间', p.updatedAt ? fmtTime(p.updatedAt) : ''],
+    ['状态更新', p.statusUpdatedAt ? fmtTime(p.statusUpdatedAt) : '']
+  ].forEach(row => {
+    if (!row[1]) return;
+    kv += '<tr><td class="muted">' + row[0] + '</td><td class="mono">' + esc(String(row[1])) + '</td></tr>';
+  });
+
+  const urls = (p.mediaList || []).map(m => typeof m === 'string' ? m : (m && m.url)).filter(Boolean);
+  let mediaHtml = '';
+  if (urls.length) {
+    mediaHtml = '<div class="field"><label>图片 / 视频（' + urls.length + ' 个，点开看大图）</label>' +
+      '<div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px;">' +
+      urls.map(u => {
+        const isV = /\.(mp4|mov|webm|m4v)(\?|#|$)/i.test(u);
+        return '<button data-pdview="' + esc(u) + '" style="padding:0; border:1px solid var(--line); border-radius:4px;' +
+          ' overflow:hidden; height:82px; background:#eef0f3; cursor:zoom-in;">' +
+          (isV ? '<video src="' + esc(u) + '" muted preload="metadata" style="width:100%;height:100%;object-fit:cover;pointer-events:none;"></video>'
+            : '<img src="' + esc(u) + '" loading="lazy" style="width:100%;height:100%;object-fit:cover;" alt="">') +
+          '</button>';
+      }).join('') + '</div></div>';
+  }
+
+  const cmts = (p.comments || []).slice(-12).reverse();
+  const cmtHtml = '<div class="field"><label>留言（' + (p.comments || []).length + ' 条）</label>' +
+    (cmts.length
+      ? '<div style="max-height:200px; overflow:auto;">' + cmts.map(c =>
+        '<div style="padding:6px 0; border-bottom:1px solid var(--line-soft); font-size:12.5px;">' +
+        '<span class="muted">' + (c.time ? fmtTime(c.time) : '') + '</span>' +
+        (c.on ? ' <span class="muted">· ' + esc(c.on) + '</span>' : '') +
+        '<div>' + esc(c.text || '') + '</div></div>').join('') + '</div>'
+      : '<div class="muted" style="font-size:12px;">还没有留言</div>') + '</div>';
+
+  const body =
+    '<div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:12px;">' +
+    '<div style="font-size:15px; font-weight:650;">' + esc(p['姓名'] || '未命名') + '</div>' +
+    status +
+    (isOn(p.isPinned) ? '<span class="tag tag-brand">置顶</span>' : '') +
+    (isOn(p.isHidden) ? '<span class="tag tag-bad">已隐藏</span>' : '') +
+    '<span class="muted" style="font-size:11.5px;">' + (p.likes || []).length + ' 赞 · ' +
+    (p.comments || []).length + ' 留言</span>' +
+    '</div>' +
+    '<table style="margin-bottom:12px;">' + kv + '</table>' +
+    mediaHtml + cmtHtml;
+
+  const foot = (p.status !== 'approved' ? '<button class="btn btn-primary" data-pd="ok">通过</button>' : '') +
+    (p.status !== 'rejected' ? '<button class="btn" data-pd="no">驳回</button>' : '') +
+    '<button class="btn" data-pd="edit">编辑</button>' +
+    '<button class="btn" data-pd="pin">' + (isOn(p.isPinned) ? '取消置顶' : '置顶') + '</button>' +
+    '<button class="btn" data-pd="hide">' + (isOn(p.isHidden) ? '取消隐藏' : '隐藏') + '</button>' +
+    '<button class="btn btn-danger" data-pd="del">删除</button>';
+
+  const ui = openDetailDrawer('资料详情', body, foot);
+
+  ui.drawer.querySelectorAll('[data-pdview]').forEach(b => {
+    b.onclick = () => openMediaViewer(b.dataset.pdview, urls);
+  });
+  ui.drawer.querySelectorAll('[data-pd]').forEach(b => {
+    b.onclick = () => {
+      const act = b.dataset.pd;
+      ui.close();
+      if (act === 'edit') openProfileEditor(id);
+      else if (act === 'pin') togglePin(id);
+      else if (act === 'hide') toggleHide(id);
+      else if (act === 'del') deleteProfileToTrash(id);
+      else if (act === 'ok') setProfileStatus(id, 'approved');
+      else if (act === 'no') setProfileStatus(id, 'rejected');
+    };
+  });
+}
 
 function openProfileEditor(id, mediaOverride) {
   const isNew = !id;
@@ -1195,7 +1316,9 @@ function openProfileEditor(id, mediaOverride) {
 
   document.body.appendChild(mask);
   document.body.appendChild(drawer);
-  const close = () => { mask.remove(); drawer.remove(); };
+  const close = () => { mask.remove(); drawer.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKey);
   mask.onclick = close;
   document.getElementById('peClose').onclick = close;
 
@@ -1394,7 +1517,8 @@ function viewUsers() {
           ? '至 ' + fmtTime(u.banUntil)
           : '永久';
       }
-      html += '<tr><td><div class="t1">' + esc(u.name || '未命名') +
+      html += '<tr data-urow="' + esc(u.id) + '" title="点这一行看这个用户的全部信息" style="cursor:pointer;">' +
+        '<td><div class="t1">' + esc(u.name || '未命名') +
         (staffOfUser(u.id) ? ' <span class="tag tag-brand">ADMIN</span>' : '') + '</div>' +
         '<div class="t2 muted mono">uid ' + esc(u.id) + '</div></td>' +
         '<td class="ellip" style="max-width:120px;">' + esc(u.groupName || '—') + '</td>' +
@@ -1476,7 +1600,9 @@ function openUserDrawer(uid) {
 
   document.body.appendChild(mask);
   document.body.appendChild(drawer);
-  const close = () => { mask.remove(); drawer.remove(); };
+  const close = () => { mask.remove(); drawer.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKey);
   mask.onclick = close;
   document.getElementById('udClose').onclick = close;
   document.getElementById('udPwd').onclick = () => { close(); resetUserPassword(uid); };
@@ -1954,54 +2080,222 @@ async function healStaffCodes() {
 
 // ---------------------------------------------------------------------------
 // 照片库
+//
+// 这里显示「站内出现过的全部图片和视频」：
+//   · 资料里上传的（profiles[].mediaList）
+//   · 手动收进库的（photoLibrary）
+// 按地址去重合并成一条。以前只列 photoLibrary，资料页传的图一张都看不到，
+// 想找某张图得把几十份资料逐个翻一遍。
 // ---------------------------------------------------------------------------
-function viewMedia() {
-  const lib = (STATE.data.photoLibrary || []).slice()
-    .sort((a, b) => (Number(b.uploadedAt) || 0) - (Number(a.uploadedAt) || 0));
-  const used = {};
+function collectMedia() {
+  const map = Object.create(null);
+  const order = [];
+
+  function take(url, extra) {
+    if (!url) return null;
+    if (!map[url]) {
+      map[url] = {
+        url: url,
+        name: (extra && extra.name) || (url.split('/').pop() || url),
+        type: (extra && extra.type) || '',
+        libId: '',
+        refs: [],
+        uploadedAt: (extra && extra.uploadedAt) || 0
+      };
+      order.push(url);
+    }
+    const it = map[url];
+    if (extra && extra.type && !it.type) it.type = extra.type;
+    if (extra && extra.libId) it.libId = extra.libId;
+    return it;
+  }
+
+  (STATE.data.photoLibrary || []).forEach(m => {
+    take(m.url, { name: m.name, type: m.type, libId: m.id, uploadedAt: m.uploadedAt });
+  });
+
   (STATE.data.profiles || []).forEach(p => {
     (p.mediaList || []).forEach(m => {
-      const u = typeof m === 'string' ? m : (m && m.url);
-      if (u) used[u] = (used[u] || 0) + 1;
+      const url = typeof m === 'string' ? m : (m && m.url);
+      const it = take(url, { type: (m && m.type) || '' });
+      if (it) it.refs.push({ id: p.id, name: p['姓名'] || '未命名', no: p.profileNo || '' });
     });
   });
 
+  return order.map(u => map[u]);
+}
+
+function mediaIsVideo(it) {
+  return /video/i.test(it.type || '') || /\.(mp4|mov|webm|m4v)(\?|#|$)/i.test(it.url);
+}
+
+function viewMedia() {
+  const all = collectMedia();
+  const f = STATE.mediaFilter || 'all';
+  const q = (STATE.mediaQuery || '').trim().toLowerCase();
+
+  const usedN = it => (it.refs || []).length;
+  const cnt = {
+    all: all.length,
+    used: all.filter(it => usedN(it) > 0).length,
+    lib: all.filter(it => !!it.libId).length,
+    free: all.filter(it => usedN(it) === 0).length,
+    video: all.filter(mediaIsVideo).length
+  };
+
+  let list = all;
+  if (f === 'used') list = list.filter(it => usedN(it) > 0);
+  else if (f === 'lib') list = list.filter(it => !!it.libId);
+  else if (f === 'free') list = list.filter(it => usedN(it) === 0);
+  else if (f === 'video') list = list.filter(mediaIsVideo);
+  if (q) {
+    list = list.filter(it => it.url.toLowerCase().indexOf(q) >= 0 ||
+      String(it.name || '').toLowerCase().indexOf(q) >= 0);
+  }
+
+  // 供大图查看器左右翻
+  STATE.mediaShown = list.map(it => it.url);
+
   let html = '<div class="panel"><div class="panel-head"><h2>照片库</h2>' +
-    '<div class="spacer"></div><span class="sub">' + lib.length + ' 个文件 · 从资料页上传的媒体会自动收进这里</span></div>' +
+    '<div class="spacer"></div><span class="sub">共 ' + cnt.all + ' 个文件 · 资料 ' + cnt.used +
+    ' · 库内 ' + cnt.lib + ' · 未被使用 ' + cnt.free + '</span></div>' +
     '<div class="panel-body"><div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">' +
     '<div class="field" style="margin:0; flex:1; min-width:260px;"><label>添加图片或视频地址</label>' +
     '<input type="text" id="medUrl" placeholder="./media/xxx.jpg 或 https://..."></div>' +
     '<button class="btn btn-primary" id="medAdd">添加到照片库</button></div>' +
     '<div class="muted" style="font-size:11.5px; margin-top:8px; line-height:1.7;">' +
-    '这个库是「选图用的清单」，不复制文件。要真正上传新图片，在资料编辑里粘贴地址或从下面选已有的。' +
+    '资料里上传的图和视频会自动出现在下面，不用手动添加。点缩略图可以看大图。' +
     '</div></div></div>';
 
-  html += '<div class="panel"><div class="panel-head"><h2>库内文件</h2></div><div class="panel-body">';
-  if (!lib.length) {
-    html += '<div class="empty"><strong>库里还没有文件</strong>上面粘贴一个地址就能加进来</div>';
+  // 筛选条
+  const chips = [
+    ['all', '全部 ' + cnt.all],
+    ['used', '资料里用的 ' + cnt.used],
+    ['lib', '库内 ' + cnt.lib],
+    ['free', '没被使用 ' + cnt.free],
+    ['video', '视频 ' + cnt.video]
+  ];
+  html += '<div class="panel"><div class="panel-head"><h2>全部文件</h2>' +
+    '<div class="spacer"></div>' +
+    '<input type="search" id="medQ" placeholder="搜文件名或地址" value="' + esc(STATE.mediaQuery || '') + '" style="width:200px;">' +
+    '</div><div class="panel-body">' +
+    '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;">';
+  chips.forEach(c => {
+    html += '<button class="btn btn-sm' + (f === c[0] ? ' btn-primary' : '') +
+      '" data-medf="' + c[0] + '">' + c[1] + '</button>';
+  });
+  html += '</div>';
+
+  if (!list.length) {
+    html += '<div class="empty"><strong>没有文件</strong>' +
+      (all.length ? '换个筛选条件看看' : '资料里传过图或上面加一个地址，就会出现在这里') + '</div>';
   } else {
-    html += '<div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:10px;">';
-    lib.forEach(m => {
-      const isV = String(m.type || '').indexOf('video') >= 0;
-      html += '<div style="border:1px solid var(--line); border-radius:3px; overflow:hidden; background:#fafbfc;">' +
-        '<div style="height:104px; background:#eef0f3; display:flex; align-items:center; justify-content:center; overflow:hidden;">' +
+    html += '<div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px;">';
+    list.forEach(it => {
+      const isV = mediaIsVideo(it);
+      const refs = it.refs || [];
+      const refTxt = refs.length
+        ? '被 ' + refs.length + ' 份资料使用' + (refs.length === 1 ? '：' + esc(refs[0].name) : '')
+        : '没被任何资料使用';
+      html += '<div style="border:1px solid var(--line); border-radius:4px; overflow:hidden; background:#fff;">' +
+        '<button data-medview="' + esc(it.url) + '" title="点开看大图" ' +
+        'style="display:block; width:100%; height:110px; padding:0; border:0; background:#eef0f3; cursor:zoom-in; overflow:hidden;">' +
         (isV
-          ? '<video src="' + esc(m.url) + '" muted style="width:100%; height:100%; object-fit:cover;"></video>'
-          : '<img src="' + esc(m.url) + '" style="width:100%; height:100%; object-fit:cover;" alt="">') +
-        '</div>' +
+          ? '<video src="' + esc(it.url) + '" muted preload="metadata" style="width:100%; height:100%; object-fit:cover; pointer-events:none;"></video>'
+          : '<img src="' + esc(it.url) + '" loading="lazy" style="width:100%; height:100%; object-fit:cover;" alt="">') +
+        '</button>' +
         '<div style="padding:7px 8px;">' +
-        '<div class="ellip" style="font-size:11.5px;" title="' + esc(m.name || m.url) + '">' + esc(m.name || '未命名') + '</div>' +
-        '<div class="muted" style="font-size:11px; margin-top:2px;">' +
-        (used[m.url] ? '被 ' + used[m.url] + ' 份资料使用' : '未被引用') + '</div>' +
-        '<div style="display:flex; gap:4px; margin-top:6px;">' +
-        '<button class="btn btn-sm" data-medcopy="' + esc(m.url) + '">复制</button>' +
-        '<button class="btn btn-sm btn-danger" data-meddel="' + esc(m.id) + '">移出</button>' +
+        '<div class="ellip" style="font-size:11.5px;" title="' + esc(it.url) + '">' + esc(it.name || '未命名') + '</div>' +
+        '<div class="muted ellip" style="font-size:11px; margin-top:2px;" title="' + esc(refTxt) + '">' + refTxt + '</div>' +
+        '<div style="display:flex; gap:4px; margin-top:6px; flex-wrap:wrap;">' +
+        '<button class="btn btn-sm" data-medview="' + esc(it.url) + '">查看</button>' +
+        '<button class="btn btn-sm" data-medcopy="' + esc(it.url) + '">复制</button>' +
+        (it.libId
+          ? '<button class="btn btn-sm btn-danger" data-meddel="' + esc(it.libId) + '">移出库</button>'
+          : '<button class="btn btn-sm" data-medlib="' + esc(it.url) + '">收进库</button>') +
         '</div></div></div>';
     });
     html += '</div>';
   }
   html += '</div></div>';
   return html;
+}
+
+// 大图查看器：全屏看原图，左右翻当前列表
+function openMediaViewer(url, listOverride) {
+  const list = (listOverride && listOverride.length) ? listOverride.slice()
+    : ((STATE.mediaShown && STATE.mediaShown.length) ? STATE.mediaShown.slice() : [url]);
+  let idx = list.indexOf(url);
+  if (idx < 0) { list.unshift(url); idx = 0; }
+
+  const mask = document.createElement('div');
+  mask.style.cssText = 'position:fixed; inset:0; background:rgba(12,15,20,.86); z-index:80;' +
+    ' display:flex; align-items:center; justify-content:center; padding:24px;';
+  const box = document.createElement('div');
+  box.style.cssText = 'max-width:92vw; max-height:92vh; display:flex; flex-direction:column;' +
+    ' align-items:center; gap:12px;';
+
+  const stage = document.createElement('div');
+  stage.style.cssText = 'max-width:92vw; max-height:76vh; display:flex; align-items:center; justify-content:center;';
+
+  const bar = document.createElement('div');
+  bar.style.cssText = 'display:flex; gap:10px; align-items:center; color:#cfd6e0; font-size:12.5px;';
+
+  const isV = u => /\.(mp4|mov|webm|m4v)(\?|#|$)/i.test(u);
+
+  function draw() {
+    const cur = list[idx];
+    stage.innerHTML = isV(cur)
+      ? '<video src="' + esc(cur) + '" controls autoplay style="max-width:92vw; max-height:76vh; border-radius:6px;"></video>'
+      : '<img src="' + esc(cur) + '" style="max-width:92vw; max-height:76vh; object-fit:contain; border-radius:6px; background:#111;" alt="">';
+    bar.innerHTML = '<span>' + (idx + 1) + ' / ' + list.length + '</span>' +
+      '<button class="btn btn-sm" data-prev="1"' + (idx <= 0 ? ' disabled' : '') + '>上一张</button>' +
+      '<button class="btn btn-sm" data-next="1"' + (idx >= list.length - 1 ? ' disabled' : '') + '>下一张</button>' +
+      '<button class="btn btn-sm" data-copyurl="1">复制地址</button>' +
+      '<button class="btn btn-sm btn-danger" data-closeview="1">关闭</button>' +
+      '<span class="mono" style="opacity:.6; max-width:40vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' +
+      esc(cur) + '</span>';
+    bar.querySelector('[data-prev]').onclick = () => { if (idx > 0) { idx--; draw(); } };
+    bar.querySelector('[data-next]').onclick = () => { if (idx < list.length - 1) { idx++; draw(); } };
+    bar.querySelector('[data-copyurl]').onclick = () => copyText(list[idx]);
+    bar.querySelector('[data-closeview]').onclick = close;
+  }
+  function onKey(e) {
+    if (e.key === 'Escape') close();
+    if (e.key === 'ArrowLeft' && idx > 0) { idx--; draw(); }
+    if (e.key === 'ArrowRight' && idx < list.length - 1) { idx++; draw(); }
+  }
+  function close() {
+    document.removeEventListener('keydown', onKey);
+    mask.remove();
+  }
+
+  box.appendChild(stage);
+  box.appendChild(bar);
+  mask.appendChild(box);
+  mask.onclick = e => { if (e.target === mask) close(); };
+  document.body.appendChild(mask);
+  document.addEventListener('keydown', onKey);
+  draw();
+}
+
+// 把资料里用到的图收进照片库（这样在资料编辑的选图清单里也能选到）
+function addMediaToLib(url) {
+  if (!url) return;
+  mutate(base => {
+    base.photoLibrary = base.photoLibrary || [];
+    if (base.photoLibrary.some(x => x.url === url)) { toast('这个地址已经在库里了', 'bad'); return false; }
+    base.photoLibrary.unshift({
+      id: 'ph_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      url: url,
+      name: url.split('/').pop() || url,
+      size: 0,
+      type: /\.(mp4|mov|webm|m4v)$/i.test(url) ? 'video/mp4' : 'image/jpeg',
+      uploadedAt: Date.now(),
+      uploadedBy: '管理后台'
+    });
+    logAction(base, '新增', '把资料里的文件收进照片库');
+  }, '已收进照片库');
 }
 
 function addMedia() {
@@ -2153,6 +2447,80 @@ async function refreshVisits() {
   }
 }
 
+// 访问详情：点记录看 IP、地区、设备、来源、指纹这些原始信息
+function openVisitDetail(idx) {
+  const v = (STATE.visitsShown || [])[Number(idx)] ||
+    (STATE.data.visits || []).find(x => String(x.id) === String(idx));
+  if (!v) { toast('找不到这条记录', 'bad'); return; }
+
+  const kv = [];
+  const push = (k, val) => { if (val !== '' && val != null) kv.push([k, val]); };
+  push('时间', fmtTime(v.time) + (v.time ? '（' + new Date(Number(v.time)).toLocaleString('zh-CN') + '）' : ''));
+  push('IP', v.ip);
+  push('运营商', v.isp);
+  push('国家', [v.country, v.countryCode].filter(Boolean).join(' '));
+  push('省 / 州', v.region);
+  push('城市', v.city);
+  if (typeof v.lat === 'number') push('经纬度', v.lat + ', ' + v.lng);
+  push('设备', v.dev);
+  push('系统', v.os);
+  push('浏览器', v.browser);
+  push('屏幕', v.screen);
+  push('窗口', v.viewport);
+  push('语言', v.lang);
+  push('时区', v.tz);
+  push('微信内打开', v.wechat ? '是' : '否');
+  push('PWA', v.pwa ? '是' : '否');
+  push('来源', v.ref);
+  push('账号', v.admin ? '站长' : (v.uname || v.uid));
+  push('设备指纹', v.fp);
+  push('定位来源', v.geoSrc);
+
+  let body = '<table>' + kv.map(r =>
+    '<tr><td class="muted" style="width:96px;">' + esc(r[0]) + '</td>' +
+    '<td class="mono" style="word-break:break-all;">' + esc(String(r[1])) + '</td></tr>'
+  ).join('') + '</table>';
+
+  if (v.ua) {
+    body += '<div class="field" style="margin-top:10px;"><label>User-Agent</label>' +
+      '<div class="mono" style="font-size:11px; color:var(--text-2); background:#f7f8fa; padding:8px;' +
+      ' border-radius:4px; word-break:break-all; line-height:1.6;">' + esc(v.ua) + '</div></div>';
+  }
+
+  const foot = (typeof v.lat === 'number'
+    ? '<a class="btn" target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=' +
+    encodeURIComponent(v.lat) + '&mlon=' + encodeURIComponent(v.lng) +
+    '#map=12/' + encodeURIComponent(v.lat) + '/' + encodeURIComponent(v.lng) + '">在地图上看</a>'
+    : '') +
+    '<button class="btn" data-vfcopy="1">复制原始记录</button>';
+
+  const ui = openDetailDrawer('访问详情', body, foot);
+  const b = ui.drawer.querySelector('[data-vfcopy]');
+  if (b) b.onclick = () => copyText(JSON.stringify(v, null, 2));
+}
+
+// 日志详情
+function openLogDetail(idx) {
+  const l = (STATE.logsShown || [])[Number(idx)] ||
+    (STATE.data.adminLogs || []).find(x => String(x.id) === String(idx));
+  if (!l) { toast('找不到这条记录', 'bad'); return; }
+
+  const kv = [
+    ['时间', fmtTime(l.time)],
+    ['操作人', l.actor || '—'],
+    ['操作', l.op || '—'],
+    ['内容', l.action || l.desc || l.text || '—']
+  ];
+  const body = '<table>' + kv.map(r =>
+    '<tr><td class="muted" style="width:80px;">' + r[0] + '</td><td style="word-break:break-all;">' +
+    esc(String(r[1])) + '</td></tr>').join('') + '</table>' +
+    '<div class="field" style="margin-top:10px;"><label>原始记录</label>' +
+    '<div class="mono" style="font-size:11px; color:var(--text-2); background:#f7f8fa; padding:8px;' +
+    ' border-radius:4px; word-break:break-all; line-height:1.6;">' + esc(JSON.stringify(l, null, 2)) + '</div></div>';
+
+  openDetailDrawer('操作详情', body, '');
+}
+
 function viewVisits() {
   const visits = (STATE.data.visits || []).slice()
     .sort((a, b) => (Number(b.time) || 0) - (Number(a.time) || 0));
@@ -2200,9 +2568,12 @@ function viewVisits() {
     html += '<table><thead><tr><th style="width:92px;">时间</th><th>位置</th>' +
       '<th style="width:110px;">IP</th><th style="width:110px;">设备</th>' +
       '<th style="width:70px;">账号</th></tr></thead><tbody>';
-    visits.slice(0, 100).forEach(v => {
+    const shown = visits.slice(0, 100);
+    STATE.visitsShown = shown;
+    shown.forEach((v, vi) => {
       const loc = [v.country, v.region, v.city].filter(Boolean).join(' · ') || '未知';
-      html += '<tr><td class="muted nowrap">' + fmtTime(v.time) + '</td>' +
+      html += '<tr data-vrow="' + vi + '" title="点这一行看详情" style="cursor:pointer;">' +
+        '<td class="muted nowrap">' + fmtTime(v.time) + '</td>' +
         '<td class="ellip" style="max-width:220px;" title="' + esc(loc) + '">' + esc(loc) + '</td>' +
         '<td class="mono">' + esc(v.ip || '—') + '</td>' +
         '<td class="ellip" style="max-width:110px;">' + esc([v.dev, v.os].filter(Boolean).join(' ')) + '</td>' +
@@ -2335,8 +2706,10 @@ function viewLogs() {
   } else {
     html += '<table><thead><tr><th style="width:130px;">时间</th>' +
       '<th style="width:110px;">操作人</th><th>动作</th></tr></thead><tbody>';
-    logs.forEach(l => {
-      html += '<tr><td class="muted nowrap">' + fmtTime(l.time) + '</td>' +
+    STATE.logsShown = logs;
+    logs.forEach((l, li) => {
+      html += '<tr data-lrow="' + li + '" title="点这一行看详情" style="cursor:pointer;">' +
+        '<td class="muted nowrap">' + fmtTime(l.time) + '</td>' +
         '<td class="ellip" style="max-width:110px;">' + esc(l.actor || '—') + '</td>' +
         '<td>' + esc(l.action || l.text || '—') + '</td></tr>';
     });
@@ -2434,6 +2807,14 @@ function bindView() {
     document.querySelectorAll('[data-edit]').forEach(b => {
       b.onclick = () => openProfileEditor(b.dataset.edit);
     });
+
+    // 点整行看完整资料（点行内按钮时不抢事件）
+    document.querySelectorAll('[data-prow]').forEach(tr => {
+      tr.onclick = e => {
+        if (e.target.closest('button')) return;
+        openProfileDetail(tr.dataset.prow);
+      };
+    });
     document.querySelectorAll('[data-pin]').forEach(b => {
       b.onclick = () => togglePin(b.dataset.pin);
     });
@@ -2468,6 +2849,14 @@ function bindView() {
     });
     document.querySelectorAll('[data-uview]').forEach(b => {
       b.onclick = () => openUserDrawer(b.dataset.uview);
+    });
+
+    // 点整行看用户详情
+    document.querySelectorAll('[data-urow]').forEach(tr => {
+      tr.onclick = e => {
+        if (e.target.closest('button')) return;
+        openUserDrawer(tr.dataset.urow);
+      };
     });
     document.querySelectorAll('[data-upstaff]').forEach(b => {
       b.onclick = () => {
@@ -2504,9 +2893,39 @@ function bindView() {
     });
   }
 
+  if (v === 'visits') {
+    document.querySelectorAll('[data-vrow]').forEach(tr => {
+      tr.onclick = () => openVisitDetail(tr.dataset.vrow);
+    });
+  }
+
+  if (v === 'logs') {
+    document.querySelectorAll('[data-lrow]').forEach(tr => {
+      tr.onclick = () => openLogDetail(tr.dataset.lrow);
+    });
+  }
+
   if (v === 'media') {
     const add = document.getElementById('medAdd');
     if (add) add.onclick = addMedia;
+
+    const q = document.getElementById('medQ');
+    if (q) q.oninput = debounce(() => {
+      STATE.mediaQuery = q.value;
+      render();
+      const q2 = document.getElementById('medQ');
+      if (q2) { q2.focus(); q2.setSelectionRange(q2.value.length, q2.value.length); }
+    }, 220);
+
+    document.querySelectorAll('[data-medf]').forEach(b => {
+      b.onclick = () => { STATE.mediaFilter = b.dataset.medf; render(); };
+    });
+    document.querySelectorAll('[data-medview]').forEach(b => {
+      b.onclick = () => openMediaViewer(b.dataset.medview);
+    });
+    document.querySelectorAll('[data-medlib]').forEach(b => {
+      b.onclick = () => addMediaToLib(b.dataset.medlib);
+    });
     document.querySelectorAll('[data-medcopy]').forEach(b => {
       b.onclick = () => copyText(b.dataset.medcopy);
     });
@@ -2759,71 +3178,8 @@ function pgHeaders(extra) {
 // 资料详情抽屉
 // ---------------------------------------------------------------------------
 function openProfile(id) {
-  const p = (STATE.data.profiles || []).find(x => String(x.id) === String(id));
-  if (!p) return;
-
-  const mask = document.createElement('div');
-  mask.className = 'drawer-mask on';
-
-  const drawer = document.createElement('div');
-  drawer.className = 'drawer on';
-
-  const skip = ['mediaList', 'photos', 'videos', 'comments', 'likes'];
-  let fields = '';
-  Object.keys(p).forEach(k => {
-    if (skip.includes(k)) return;
-    const v = p[k];
-    if (v === '' || v == null) return;
-    fields += '<tr><td style="width:104px; color:var(--text-3); font-size:11.5px;">' + esc(k) +
-      '</td><td>' + esc(typeof v === 'object' ? JSON.stringify(v) : v) + '</td></tr>';
-  });
-
-  const media = (p.mediaList || []).map(m => {
-    const url = typeof m === 'string' ? m : m.url;
-    const type = typeof m === 'object' ? m.type : '';
-    if ((type || '').indexOf('video') >= 0) {
-      return '<video src="' + esc(url) + '" controls style="width:100%; margin-bottom:6px; border-radius:2px;"></video>';
-    }
-    return '<img src="' + esc(url) + '" style="width:100%; margin-bottom:6px; border-radius:2px;" alt="">';
-  }).join('');
-
-  drawer.innerHTML =
-    '<div class="drawer-head"><h3>' + esc(p['姓名'] || '资料详情') + '</h3>' +
-    '<div class="spacer" style="flex:1;"></div>' +
-    '<button class="btn btn-sm btn-quiet" id="drClose">关闭</button></div>' +
-    '<div class="drawer-body">' +
-    (media ? '<div style="margin-bottom:16px;">' + media + '</div>' : '') +
-    '<table><tbody>' + fields + '</tbody></table>' +
-    '</div>' +
-    '<div class="drawer-foot">' +
-    (p.status !== 'approved' ? '<button class="btn btn-primary" id="drOk">通过</button>' : '') +
-    (p.status !== 'rejected' ? '<button class="btn btn-danger" id="drNo">驳回</button>' : '') +
-    '<button class="btn" id="drDel">删除</button>' +
-    '</div>';
-
-  document.body.appendChild(mask);
-  document.body.appendChild(drawer);
-
-  const close = () => { mask.remove(); drawer.remove(); };
-  mask.onclick = close;
-  document.getElementById('drClose').onclick = close;
-
-  const ok = document.getElementById('drOk');
-  if (ok) ok.onclick = () => { close(); setProfileStatus(id, 'approved'); };
-  const no = document.getElementById('drNo');
-  if (no) no.onclick = () => { close(); setProfileStatus(id, 'rejected'); };
-
-  document.getElementById('drDel').onclick = () => {
-    if (!confirm('删除后不可恢复。确定删除「' + (p['姓名'] || '') + '」？')) return;
-    close();
-    mutate(base => {
-      base.profiles = (base.profiles || []).filter(x => String(x.id) !== String(id));
-      (base.adminLogs = base.adminLogs || []).unshift({
-        id: 'log' + Date.now(), time: Date.now(), actor: '管理后台',
-        action: '删除资料「' + (p['姓名'] || p.profileNo || '') + '」'
-      });
-    }, '已删除');
-  };
+  // 详情统一走 openProfileDetail：字段按顺序排、媒体可点开看大图、底部带操作
+  return openProfileDetail(id);
 }
 
 // ---------------------------------------------------------------------------
