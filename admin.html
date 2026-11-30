@@ -1384,7 +1384,7 @@ function viewUsers() {
   } else {
     html += '<table><thead><tr><th>昵称</th><th style="width:120px;">群名</th>' +
       '<th style="width:120px;">产出</th><th style="width:110px;">状态</th>' +
-      '<th style="width:92px;">注册时间</th><th style="width:190px;"></th></tr></thead><tbody>';
+      '<th style="width:92px;">注册时间</th><th style="width:260px;"></th></tr></thead><tbody>';
     list.forEach(u => {
       const banned = isBanned(u);
       const s = stat[String(u.id)] || { posts: 0, comments: 0, likes: 0, favs: 0 };
@@ -1394,7 +1394,8 @@ function viewUsers() {
           ? '至 ' + fmtTime(u.banUntil)
           : '永久';
       }
-      html += '<tr><td><div class="t1">' + esc(u.name || '未命名') + '</div>' +
+      html += '<tr><td><div class="t1">' + esc(u.name || '未命名') +
+        (staffOfUser(u.id) ? ' <span class="tag tag-brand">ADMIN</span>' : '') + '</div>' +
         '<div class="t2 muted mono">uid ' + esc(u.id) + '</div></td>' +
         '<td class="ellip" style="max-width:120px;">' + esc(u.groupName || '—') + '</td>' +
         '<td class="muted nowrap" style="font-size:11.5px;">' +
@@ -1406,6 +1407,9 @@ function viewUsers() {
         '<td class="actions">' +
         '<button class="btn btn-sm btn-quiet" data-uview="' + esc(u.id) + '">详情</button>' +
         '<button class="btn btn-sm btn-quiet" data-upwd="' + esc(u.id) + '">重置密码</button>' +
+        (staffOfUser(u.id)
+          ? '<span class="muted" style="font-size:11.5px;">已是管理员</span>'
+          : '<button class="btn btn-sm btn-quiet" data-upstaff="' + esc(u.id) + '">设为管理员</button>') +
         '<button class="btn btn-sm' + (banned ? '' : ' btn-danger') + '" data-ban="' + esc(u.id) + '">' +
         (banned ? '解封' : '封禁') + '</button></td></tr>';
     });
@@ -1752,90 +1756,197 @@ function purgeTrash(id) {
 // ---------------------------------------------------------------------------
 // 内部管理员
 // ---------------------------------------------------------------------------
+// 规则（v6.9.63 起）：
+//   · 不再「新建」管理员账号，只能从已注册用户里挑一位设为内部管理员。
+//     姓名跟着用户走，密码默认用 TA 自己的，避免一个人出现两套登录。
+//   · 编码统一 CP001、CP002…，和资料编号 A001 区分开，一眼看出是管理岗。
+//   · 界面上一律显示「姓名 ADMIN」，超级管理员显示为 admin ADMIN。
+const STAFF_RE = /^CP\d{3,}$/i;
+
+function staffCodeNext(list) {
+  const used = new Set((list || []).map(s => String(s.code || '').toUpperCase()));
+  let n = 1;
+  while (used.has('CP' + String(n).padStart(3, '0'))) n++;
+  return 'CP' + String(n).padStart(3, '0');
+}
+
+function staffOfUser(uid) {
+  if (uid == null) return null;
+  return (STATE.data.staffs || []).find(s =>
+    s.userId != null && String(s.userId) === String(uid)) || null;
+}
+
+// 姓名以绑定的用户为准（用户改了昵称，管理员列表跟着变）
+function staffDisplayName(st) {
+  if (!st) return '';
+  if (st.userId != null) {
+    const u = (STATE.data.users || []).find(x => String(x.id) === String(st.userId));
+    if (u && u.name) return u.name;
+  }
+  return st.name || st.code || '';
+}
+
+function staffTag(name) {
+  return esc(name || '未命名') + ' <span class="tag tag-brand" title="管理员">ADMIN</span>';
+}
+
+// 老数据的 ST001 这类编码统一整成 CP001 起，并尽量和用户账绑上
+function normalizeStaffs(base) {
+  const list = base.staffs = Array.isArray(base.staffs) ? base.staffs : [];
+  const used = new Set(list.filter(s => STAFF_RE.test(String(s.code || '')))
+    .map(s => String(s.code).toUpperCase()));
+  let n = 1;
+  list.forEach(s => {
+    if (STAFF_RE.test(String(s.code || ''))) { s.code = String(s.code).toUpperCase(); return; }
+    while (used.has('CP' + String(n).padStart(3, '0'))) n++;
+    const nc = 'CP' + String(n).padStart(3, '0');
+    used.add(nc);
+    if (s.code) s.legacyCode = s.code;
+    s.code = nc;
+  });
+  (base.users || []).forEach(u => {
+    const hit = list.find(s => s.userId == null && String(s.name || '') === String(u.name || ''));
+    if (hit) hit.userId = u.id;
+  });
+  return list;
+}
+
 function viewStaffs() {
   const staffs = (STATE.data.staffs || []).slice();
+  const users = (STATE.data.users || []).slice()
+    .sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
 
-  let html = '<div class="panel"><div class="panel-head"><h2>新增内部管理员</h2>' +
-    '<div class="spacer"></div><span class="sub">可审核与编辑资料，不能改账号密码</span></div>' +
+  let html = '<div class="panel"><div class="panel-head"><h2>设置内部管理员</h2>' +
+    '<div class="spacer"></div><span class="sub">从已注册用户里选一位，不再单独建号</span></div>' +
     '<div class="panel-body"><div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">' +
-    '<div class="field" style="margin:0; width:150px;"><label>姓名</label>' +
-    '<input type="text" id="stName" placeholder="用于显示的操作人"></div>' +
-    '<div class="field" style="margin:0; width:150px;"><label>工号</label>' +
-    '<input type="text" id="stCode" placeholder="不填自动生成"></div>' +
-    '<div class="field" style="margin:0; width:150px;"><label>登录密码</label>' +
-    '<input type="text" id="stPwd" placeholder="至少 6 位"></div>' +
-    '<button class="btn btn-primary" id="stAdd">添加</button></div></div></div>';
+    '<div class="field" style="margin:0; width:280px;"><label>选择已注册用户</label>' +
+    '<select id="stUser"><option value="">— 选一位用户 —</option>';
+  users.forEach(u => {
+    const on = staffOfUser(u.id);
+    html += '<option value="' + esc(u.id) + '">' +
+      esc(u.name || '未命名') + '（' + esc(u.groupName || '无群名') + '）' +
+      (on ? ' · 已是管理员 ' + esc(on.code || '') : '') + '</option>';
+  });
+  html += '</select></div>' +
+    '<div class="field" style="margin:0; width:120px;"><label>编码</label>' +
+    '<input type="text" id="stCodeView" value="' + esc(staffCodeNext(staffs)) + '" readonly></div>' +
+    '<div class="field" style="margin:0; width:170px;"><label>登录密码</label>' +
+    '<input type="text" id="stPwd" placeholder="选用户后自动带出"></div>' +
+    '<button class="btn btn-primary" id="stAdd">设为内部管理员</button></div>' +
+    '<div class="muted" style="font-size:11.5px; margin-top:8px;">' +
+    '密码默认用该用户的登录密码，可以改。管理员登录后台用「CP001」或「姓名」+ 这个密码，' +
+    '所以只能编辑自己上传的档案，改不了别人的账号。</div>' +
+    '</div></div>';
 
-  html += '<div class="panel"><div class="panel-head"><h2>现有内部管理员</h2>' +
-    '<div class="spacer"></div><span class="sub">' + staffs.length + ' 位</span></div><div class="panel-body tight">';
+  html += '<div class="panel"><div class="panel-head"><h2>现有管理员</h2>' +
+    '<div class="spacer"></div><span class="sub">' + (staffs.length + 1) + ' 位</span></div>' +
+    '<div class="panel-body tight">' +
+    '<table><thead><tr><th>姓名</th><th style="width:110px;">编码</th>' +
+    '<th style="width:150px;">登录密码</th><th style="width:190px;"></th></tr></thead><tbody>';
+
+  // 超级管理员固定第一行，不进 staffs，也不可删
+  html += '<tr><td class="t1">' + staffTag('admin') + '</td>' +
+    '<td class="mono">ADMIN</td>' +
+    '<td class="mono muted">数据库校验</td>' +
+    '<td class="actions"><span class="muted" style="font-size:11.5px;">最高权限 · 不可删除</span></td></tr>';
+
   if (!staffs.length) {
-    html += '<div class="empty"><strong>还没有内部管理员</strong>上面填一个就能加</div>';
+    html += '<tr><td colspan="4"><div class="empty"><strong>还没有内部管理员</strong>上面选一位用户就能设</div></td></tr>';
   } else {
-    html += '<table><thead><tr><th>姓名</th><th style="width:110px;">工号</th>' +
-      '<th style="width:140px;">密码</th><th style="width:130px;"></th></tr></thead><tbody>';
     staffs.forEach(st => {
-      html += '<tr><td class="t1">' + esc(st.name || '未命名') + '</td>' +
+      const nm = staffDisplayName(st);
+      html += '<tr><td class="t1">' + staffTag(nm) + '</td>' +
         '<td class="mono">' + esc(st.code || '—') + '</td>' +
         '<td class="mono">' + esc(st.password || '—') + '</td>' +
         '<td class="actions">' +
-        '<button class="btn btn-sm" data-stedit="' + esc(st.code) + '">改</button>' +
-        '<button class="btn btn-sm btn-danger" data-stdel="' + esc(st.code) + '">删除</button>' +
+        '<button class="btn btn-sm" data-stedit="' + esc(st.code) + '">改密码</button>' +
+        '<button class="btn btn-sm btn-danger" data-stdel="' + esc(st.code) + '">取消管理员</button>' +
         '</td></tr>';
     });
-    html += '</tbody></table>';
   }
-  html += '</div></div>';
+  html += '</tbody></table></div></div>';
   return html;
 }
 
-function addStaff() {
-  const name = (document.getElementById('stName').value || '').trim();
-  const codeIn = (document.getElementById('stCode').value || '').trim();
-  const pwd = (document.getElementById('stPwd').value || '').trim();
-  if (!name) { toast('请填姓名', 'bad'); return; }
-  if (pwd.length < 6) { toast('密码至少 6 位', 'bad'); return; }
-  mutate(base => {
+// 把某个用户设为内部管理员。用户页和本页共用这一条路径。
+function createStaffFor(uid, pwd) {
+  const u = (STATE.data.users || []).find(x => String(x.id) === String(uid));
+  if (!u) { toast('找不到这个用户', 'bad'); return Promise.resolve(false); }
+
+  const dup = staffOfUser(uid);
+  if (dup) { toast('「' + (u.name || '') + '」已经是内部管理员（' + dup.code + '）', 'bad'); return Promise.resolve(false); }
+
+  const pass = String(pwd == null ? (u.password || '') : pwd).trim();
+  if (!pass) { toast('请填登录密码', 'bad'); return Promise.resolve(false); }
+
+  return mutate(base => {
     base.staffs = base.staffs || [];
-    if (codeIn && base.staffs.some(x => x.code === codeIn)) {
-      toast('工号「' + codeIn + '」已存在', 'bad');
-      return false;
-    }
-    let code = codeIn;
-    if (!code) {
-      let n = base.staffs.length + 1;
-      while (base.staffs.some(x => x.code === 'ST' + String(n).padStart(3, '0'))) n++;
-      code = 'ST' + String(n).padStart(3, '0');
-    }
-    base.staffs.push({ code: code, name: name, password: pwd });
-    logAction(base, '新增', '添加内部管理员「' + name + '」（' + code + '）');
-  }, '已添加');
+    const still = base.staffs.find(s => s.userId != null && String(s.userId) === String(uid));
+    if (still) { toast('这位已经是内部管理员了', 'bad'); return false; }
+    const code = staffCodeNext(base.staffs);
+    base.staffs.push({
+      code: code,
+      name: u.name || ('用户' + uid),
+      password: pass,
+      userId: u.id,
+      createdAt: Date.now()
+    });
+    logAction(base, '新增', '把用户「' + (u.name || uid) + '」设为内部管理员（' + code + '）');
+  }, '已设为内部管理员');
+}
+
+function addStaff() {
+  const sel = document.getElementById('stUser');
+  const uid = (sel && sel.value || '').trim();
+  const pwd = (document.getElementById('stPwd').value || '').trim();
+  if (!uid) { toast('请先选一位已注册用户', 'bad'); return; }
+  createStaffFor(uid, pwd);
 }
 
 function editStaff(code) {
   const st = (STATE.data.staffs || []).find(x => x.code === code);
   if (!st) return;
-  const name = prompt('姓名', st.name || '');
-  if (name === null) return;
-  const pwd = prompt('密码（至少 6 位）', st.password || '');
+  const nm = staffDisplayName(st);
+  const pwd = prompt('给「' + nm + '」设置新的登录密码', st.password || '');
   if (pwd === null) return;
-  if (!name.trim() || String(pwd).trim().length < 6) { toast('姓名不能为空，密码至少 6 位', 'bad'); return; }
+  const pass = String(pwd).trim();
+  if (!pass) { toast('密码不能为空', 'bad'); return; }
   mutate(base => {
     const t = (base.staffs || []).find(x => x.code === code);
     if (!t) return false;
-    t.name = name.trim();
-    t.password = String(pwd).trim();
-    logAction(base, '修改', '修改内部管理员「' + t.name + '」');
-  }, '已保存');
+    t.password = pass;
+    logAction(base, '修改', '修改内部管理员「' + nm + '」的登录密码');
+  }, '密码已更新');
 }
 
 function delStaff(code) {
   const st = (STATE.data.staffs || []).find(x => x.code === code);
   if (!st) return;
-  if (!confirm('确定删除内部管理员「' + (st.name || code) + '」？删除后 TA 无法再登录管理。')) return;
+  const nm = staffDisplayName(st);
+  if (!confirm('取消「' + nm + '」的内部管理员资格？\n\n只收回管理权限：TA 的用户账号、上传的资料、收藏留言都保留，仍可正常登录浏览。')) return;
   mutate(base => {
     base.staffs = (base.staffs || []).filter(x => x.code !== code);
-    logAction(base, '删除', '删除内部管理员「' + (st.name || code) + '」');
-  }, '已删除');
+    logAction(base, '删除', '取消内部管理员「' + nm + '」的管理权限');
+  }, '已取消管理员');
+}
+
+// 登录后跑一次：把历史 ST001 之类的编码理顺成 CP001，顺手补用户绑定。
+// 全是 CP 开头就什么都不做，不会反复写库。
+async function healStaffCodes() {
+  const list = STATE.data.staffs || [];
+  const need = list.some(s => !STAFF_RE.test(String(s.code || '')));
+  if (!need || STATE.readonly) return;
+  try {
+    await mutate(base => {
+      const before = (base.staffs || []).map(s => String(s.code || '')).join('|');
+      normalizeStaffs(base);
+      const after = (base.staffs || []).map(s => String(s.code || '')).join('|');
+      if (before === after) return false;
+      logAction(base, '维护', '内部管理员编码统一为 CP 前缀，并绑定对应注册用户');
+    }, '内部管理员编码已统一为 CP001 起');
+  } catch (e) {
+    console.warn('内部管理员编码整理失败', e);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -2355,11 +2466,33 @@ function bindView() {
     document.querySelectorAll('[data-uview]').forEach(b => {
       b.onclick = () => openUserDrawer(b.dataset.uview);
     });
+    document.querySelectorAll('[data-upstaff]').forEach(b => {
+      b.onclick = () => {
+        const u = (STATE.data.users || []).find(x => String(x.id) === String(b.dataset.upstaff));
+        if (!u) { toast('找不到该用户', 'bad'); return; }
+        if (!confirm('把「' + (u.name || '') + '」设为内部管理员？\n\n编码自动分配（' + staffCodeNext(STATE.data.staffs) +
+          '），登录密码先用 TA 自己的用户密码，稍后可以改。')) return;
+        createStaffFor(u.id, u.password);
+      };
+    });
   }
 
   if (v === 'staffs') {
     const add = document.getElementById('stAdd');
     if (add) add.onclick = addStaff;
+
+    // 选人后自动带出该用户的密码，编码栏跟着刷新成下一个 CP 号
+    const sel = document.getElementById('stUser');
+    if (sel) {
+      sel.onchange = () => {
+        const u = (STATE.data.users || []).find(x => String(x.id) === String(sel.value));
+        const pwd = document.getElementById('stPwd');
+        const code = document.getElementById('stCodeView');
+        if (pwd) pwd.value = u ? (u.password || '') : '';
+        if (code) code.value = staffCodeNext(STATE.data.staffs || []);
+      };
+    }
+
     document.querySelectorAll('[data-stedit]').forEach(b => {
       b.onclick = () => editStaff(b.dataset.stedit);
     });
@@ -2874,6 +3007,8 @@ async function afterLogin() {
   } catch (e) {
     toast(e.message, 'bad');
   }
+  // 历史工号 ST001 这类，登录后顺手理顺成 CP001 起（幂等，全是 CP 就不写库）
+  await healStaffCodes();
   render();
   setupRealtime();
   updateSyncBadge();
