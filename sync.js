@@ -492,6 +492,43 @@
     });
   }
 
+  // 互动操作（点赞 / 收藏 / 留言 / 删自己的留言 / 举报）。
+  // 这些以前都靠「读整份 state → 改 → 写回」，而写回需要管理员密钥，
+  // 普通登录用户没有，于是点赞一律报「写入密钥未配置」。
+  // 现在交给服务端的 interact 函数：只改这一条，权限按 p_uid 校验。
+  function interact(op, profileId, uid, name, extra) {
+    if (!CFG.enabled) return Promise.reject(new Error('supabase_disabled'));
+    return fetch(CFG.url + '/rest/v1/rpc/interact', {
+      method: 'POST',
+      headers: baseHeaders(),
+      body: JSON.stringify({
+        p_op: op,
+        p_profile_id: String(profileId),
+        p_uid: String(uid || ''),
+        p_name: String(name || ''),
+        p_extra: extra || {}
+      })
+    }).then(function (r) {
+      return r.text().then(function (txt) {
+        var j = null;
+        try { j = txt ? JSON.parse(txt) : null; } catch (e) {}
+        if (!r.ok) {
+          var raw = (j && (j.message || j.hint)) || ('HTTP ' + r.status);
+          var msg = raw;
+          if (raw.indexOf('login required') >= 0) msg = '登录状态已失效，请重新登录';
+          else if (raw.indexOf('profile not found') >= 0) msg = '这份资料已被删除';
+          else if (raw.indexOf('not your comment') >= 0) msg = '只能删除自己留的言';
+          else if (r.status === 404 || raw.indexOf('Could not find the function') >= 0)
+            msg = '互动通道还没建好，请在 Supabase 里跑一遍 interact.sql';
+          else if (raw.indexOf('comment empty') >= 0) msg = '留言内容不能为空';
+          else if (raw.indexOf('comment too long') >= 0) msg = '留言太长了（最多 500 字）';
+          throw new Error(msg);
+        }
+        return j || {};
+      });
+    });
+  }
+
   function bumpStats(pages, daily) {
     if (!CFG.enabled) return Promise.reject(new Error('supabase_disabled'));
     return fetch(CFG.url + '/rest/v1/rpc/bump_stats', {
@@ -589,6 +626,7 @@
     addVisit: addVisit,
     submitProfile: submitProfile,
     updateProfile: updateProfile,
+    interact: interact,
     uploadFile: uploadFile,
     bumpStats: bumpStats,
     uploadToGitHub: uploadToGitHub,
