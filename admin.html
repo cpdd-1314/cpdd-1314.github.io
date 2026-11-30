@@ -1855,7 +1855,10 @@ function viewStaffs() {
   } else {
     staffs.forEach(st => {
       const nm = staffDisplayName(st);
-      html += '<tr><td class="t1">' + staffTag(nm) + '</td>' +
+      const bound = st.userId != null &&
+        (STATE.data.users || []).some(x => String(x.id) === String(st.userId));
+      html += '<tr><td class="t1">' + staffTag(nm) +
+        (bound ? '' : '<div class="muted" style="font-size:11px;">历史上单独建的号，没有绑定注册用户</div>') + '</td>' +
         '<td class="mono">' + esc(st.code || '—') + '</td>' +
         '<td class="mono">' + esc(st.password || '—') + '</td>' +
         '<td class="actions">' +
