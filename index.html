@@ -3261,8 +3261,9 @@ window.__glassBootDone = function () {
   //   ✨ 一般新功能       → +0.1.0
   //   🔥 超大改动         → +1.0.0
   //   🔥🔥 超级大改动     → +1.0.0.0（四位版本号，整站级重构）
-  const APP_VERSION = '6.9.64';
+  const APP_VERSION = '6.9.65';
   const CHANGELOG = [
+    { v: '6.9.65', d: '2026-12-01', note: '后台可以删除用户了。<br>用户页每行多了红色<b>删除</b>按钮，点开要先选择 TA 的资料<b>保留还是移入回收站</b>，再手动输入昵称才能确认，删错的可能性降到很低。<br>账号被删后，本人还开着的页面会自动退出登录，不会变成没有身份的「幽灵账号」。' },
     { v: '6.9.64', d: '2026-12-01', note: '取消免登录提交。<br>发布页只保留一个入口：<b>登录后填完直接发布</b>，不再有「游客/访客提交」。资料从此都挂在账号下 —— 被点赞评论收藏能收到通知，也能在「我的」里随时改或下架。<br>后台补齐「点开看详情」：资料列表点任意一行看完整内容和大图、用户列表点一行看全部信息、访问记录与日志点一条看 IP/地区/设备/来源、照片库汇总<b>全部图片视频</b>并能点开看大图。', type: 'feat' },
     { v: '6.9.63', d: '2026-12-01', note: '内部管理员改成「从已注册用户里选」。<br>不再单独建号：在后台「内部管理员」页选一位已有用户，或直接在「用户」页点「设为管理员」，编码自动从 <b>CP001</b> 起分配，密码默认用 TA 自己的。<br>超级管理员与内部管理员的名字后面统一挂 <b>ADMIN</b> 标记，一眼看出谁是管理岗；登录时输 <b>CP001</b>、姓名、或「姓名 ADMIN」都认。<br>取消管理员只收回权限，用户账号与其资料完整保留。', type: 'feat' },
     { v: '6.9.62', d: '2026-11-30', note: '上传流程简化与后台整合。<br>提交资料不再需要邀请链接、也不再进待审核队列，填完直接出现在首页；想改随时改，改完即时生效。<br>「金币、每日签到、红包、兑换码」整套功能下线。<br>站内管理面板只保留「进入管理后台」，资料编辑、隐藏置顶、回收站、内部管理员、照片库、公告、版本与外观设置，全部搬到独立后台，一处改完处处生效。', type: 'feat' },
@@ -5796,6 +5797,7 @@ window.__glassBootDone = function () {
       if (Array.isArray(data.hiddenVersions)) appState.hiddenVersions = data.hiddenVersions;
       if (Array.isArray(data.adminLogs)) appState.adminLogs = data.adminLogs;
       if (Array.isArray(data.users)) appState.users = data.users;
+      reconcileDeletedUser();
       if (Array.isArray(data.notifications)) appState.notifications = data.notifications;
       if (typeof data.glassMode === 'boolean') appState.glassMode = data.glassMode;
       if (typeof data.glassTheme === 'string') appState.glassTheme = data.glassTheme;
@@ -6007,6 +6009,7 @@ window.__glassBootDone = function () {
       if (Array.isArray(data.hiddenVersions)) appState.hiddenVersions = data.hiddenVersions;
       if (Array.isArray(data.adminLogs)) appState.adminLogs = data.adminLogs;
       if (Array.isArray(data.users)) appState.users = data.users;
+      reconcileDeletedUser();
       if (Array.isArray(data.notifications)) appState.notifications = data.notifications;
       if (typeof data.glassMode === 'boolean') appState.glassMode = data.glassMode;
       if (typeof data.glassTheme === 'string') appState.glassTheme = data.glassTheme;
@@ -6220,6 +6223,23 @@ window.__glassBootDone = function () {
     } else {
       localStorage.removeItem('current_user');
     }
+  }
+
+  // 账号被后台删掉后，本机可能还留着登录态。这里对一次账：名单里找不到这个人就登出，
+  // 免得对方还以「幽灵账号」留言、发布（提交接口会因 uploaderUid 失效而失败）。
+  // 名单为空时不判 —— 首次加载、离线兜底都是空数组，那样会把所有人误登出。
+  function reconcileDeletedUser() {
+    const cur = getCurrentUser();
+    if (!cur || cur.id == null) return;
+    if (!Array.isArray(appState.users) || !appState.users.length) return;
+    const ident = getCurrentIdentity();
+    if (ident && ident.type === 'staff') return;   // 管理员走 staffs 名单，不在这份表里
+    if (appState.users.some(function (u) { return String(u.id) === String(cur.id); })) return;
+    setCurrentUser(null);
+    setTimeout(function () {
+      try { refreshUserUI(); } catch (e) {}
+      try { showAlert('你的账号已被管理员删除，已退出登录。'); } catch (e) {}
+    }, 700);
   }
 
   // ===== 封号（ban）=====
