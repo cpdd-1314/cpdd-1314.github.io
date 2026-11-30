@@ -27,7 +27,7 @@
 
   <!-- 数据同步层：优先 Supabase 实时，未配置或不可达时自动降级为 GitHub 轮询。
        单独成文件而不是内联，是为了让 admin.html 也能复用同一套读写逻辑。 -->
-  <script src="sync.js" onerror="window.__SYNC_MISSING__=true"></script>
+  <script src="sync.js?v=6.9.67" onerror="window.__SYNC_MISSING__=true"></script>
 
   <!-- 搜索与分享信息 -->
   <meta name="description" content="全球找对象 —— 面向全球华人的公开交友资料展示平台。真人照片视频、城市筛选、条件说清、人工审核，加微信或进群直接联系。">
@@ -3261,8 +3261,9 @@ window.__glassBootDone = function () {
   //   ✨ 一般新功能       → +0.1.0
   //   🔥 超大改动         → +1.0.0
   //   🔥🔥 超级大改动     → +1.0.0.0（四位版本号，整站级重构）
-  const APP_VERSION = '6.9.66';
+  const APP_VERSION = '6.9.67';
   const CHANGELOG = [
+    { v: '6.9.67', d: '2026-12-01', note: '修好「提交资料失败」。<br>之前在后台登录过的浏览器，到首页投稿会莫名其妙报<b>保存出错：写入密钥未配置</b> —— 原因是把 GitHub 令牌当成了数据库写入密钥。现在首页会认后台留下的那把钥匙，没钥匙的人自动走<b>免密钥提交通道</b>，投稿不会再卡在这一步。<br>「修改此档案」也一并修好：只有资料本人能改，改的是自己那一份，不再整库重写。', type: 'fix' },
     { v: '6.9.66', d: '2026-12-01', note: '后台可以自己传图了。<br>照片库新增<b>上传图片 / 视频</b>，能一次选多张，传好自动进库；资料编辑里的图片区也多了<b>上传本地文件</b>和<b>从照片库选</b>两个入口，不用再去找图片地址。<br>顺带修好两处：改图后重新打开编辑框，已经填好的内容不会再被清空；同一编号的资料也能正常保存了。' },
     { v: '6.9.65', d: '2026-12-01', note: '后台可以删除用户了。<br>用户页每行多了红色<b>删除</b>按钮，点开要先选择 TA 的资料<b>保留还是移入回收站</b>，再手动输入昵称才能确认，删错的可能性降到很低。<br>账号被删后，本人还开着的页面会自动退出登录，不会变成没有身份的「幽灵账号」。' },
     { v: '6.9.64', d: '2026-12-01', note: '取消免登录提交。<br>发布页只保留一个入口：<b>登录后填完直接发布</b>，不再有「游客/访客提交」。资料从此都挂在账号下 —— 被点赞评论收藏能收到通知，也能在「我的」里随时改或下架。<br>后台补齐「点开看详情」：资料列表点任意一行看完整内容和大图、用户列表点一行看全部信息、访问记录与日志点一条看 IP/地区/设备/来源、照片库汇总<b>全部图片视频</b>并能点开看大图。', type: 'feat' },
@@ -5505,8 +5506,34 @@ window.__glassBootDone = function () {
         target.uploadDate = target.uploadDate || `${year}-${month}-${day}`;
         addAdminLog('编辑', '编辑「' + (target['姓名'] || '未填') + '」的资料');
 
-        btn.textContent = '正在同步到仓库...';
-        await saveToGitHub();
+        // 能不能一次写完整份 state，取决于有没有 Supabase 写入密钥（不是 GitHub 令牌）。
+        const canWhole = (window.SyncLayer && SyncLayer.enabled)
+          ? (typeof SyncLayer.canWrite === 'function' ? SyncLayer.canWrite() : false)
+          : !!getWriteToken();
+
+        if (canWhole) {
+          btn.textContent = '正在同步到仓库...';
+          await saveToGitHub();
+        } else if (window.SyncLayer && SyncLayer.enabled && typeof SyncLayer.updateProfile === 'function') {
+          // 没有写入密钥 → 走受限通道，只能改自己上传的那一份（服务端按 uploaderUid 校验）
+          const me = getCurrentUser();
+          const actorUid = (me && me.id) ? String(me.id) : '';
+          if (!actorUid) throw new Error('登录状态已失效，请重新登录后再修改');
+          btn.textContent = '正在保存...';
+          const patch = {
+            mediaList: target.mediaList,
+            updatedAt: target.updatedAt,
+            statusUpdatedAt: target.statusUpdatedAt
+          };
+          editableFields.forEach(f => { patch[f] = target[f]; });
+          if (target.guestNo) patch.guestNo = target.guestNo;
+          await SyncLayer.updateProfile(String(target.id), patch, actorUid);
+          // 以服务端为准重新拉一次（可能有人同时在改）
+          try { await loadData(); } catch (err) {}
+        } else {
+          throw new Error('这台设备没有写入权限，请到后台修改');
+        }
+
         renderCards();
         toggleModal('formModal', false);
         showAlert("✏️ 档案已更新并同步，所有人刷新即可看到最新资料！");
@@ -5583,10 +5610,13 @@ window.__glassBootDone = function () {
         newProfile.mediaList = mediaList;
         // 第一张自动成为主照片（封面），之后可在编辑时更换
         if (mediaList.length && !mediaList.some(m => m && m.isMain)) mediaList[0].isMain = true;
-        // 访客手里没有写入密钥，整份 state 是写不进去的。
-        // 所以访客走 submit_profile 这条受限通道：服务端只做「追加这一条」，
-        // 状态强制已上架、编号由它分配，不需要也不允许客户端决定。
-        const canWriteWhole = !!getWriteToken();
+        // 能不能「整份 state 一起写」，取决于手里有没有 Supabase 的写入密钥。
+        // 注意：GitHub 令牌（gh_token）不等于写入密钥 —— 旧版后台会留下它，
+        // 如果拿它当判断依据，同一浏览器里投稿就会走到整状态写入，
+        // 然后必然报「写入密钥未配置」。所以 Supabase 模式下只认 canWrite()。
+        const canWriteWhole = (window.SyncLayer && SyncLayer.enabled)
+          ? (typeof SyncLayer.canWrite === 'function' ? SyncLayer.canWrite() : false)
+          : !!getWriteToken();
         if (!canWriteWhole && window.SyncLayer && SyncLayer.enabled) {
           btn.textContent = '正在发布...';
           try {
@@ -12739,6 +12769,14 @@ window.__glassBootDone = function () {
     return false;
   }
 
+  // 这份资料是不是当前登录用户自己上传的（用于显示「修改此档案」）
+  // 只认 uploaderUid：服务端 update_profile 也只认它，界面上不要给出点了必然被拒的按钮。
+  function isMyProfile(profile) {
+    const u = getCurrentUser();
+    if (!u || !u.id) return false;
+    return !!profile.uploaderUid && String(profile.uploaderUid) === String(u.id);
+  }
+
   // 是否允许查看内部标识（上传者标签、档案编号）：仅登录身份可见，普通访客隐藏
   function canSeeInternalTags() {
     return isSuper() || isStaff() || isGuestIdentity();
@@ -13951,8 +13989,8 @@ window.__glassBootDone = function () {
         </button>
         ` : ''}
       </div>
-      <!-- 普通访客：直接修改（v6.9.62 起提交即生效，无需审核） -->
-      ${!canEditProfile(item) && item.status !== 'pending' ? `
+      <!-- 上传者本人：直接修改自己的资料（v6.9.62 起提交即生效，无需审核） -->
+      ${!canEditProfile(item) && item.status !== 'pending' && isMyProfile(item) ? `
       <div class="admin-action-row">
         <button class="btn btn-outline" style="flex:1; color:var(--primary); border-color:#a5b4fc;" onclick="openEditForm(${item.id}, 'apply')">
           修改此档案
