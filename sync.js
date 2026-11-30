@@ -28,7 +28,7 @@
   var CFG = {
     url: '',
     anonKey: '',
-    writeKey: '',        // 写入密钥，用户在 config.js 里填；与 Supabase 里 app_secrets 一致
+    writeKey: '',        // 写入密钥：后台登录时由 admin_login 换回，存在浏览器里；与 app_secrets 一致
     table: 'site_state',
     enabled: false,
     // 降级轮询间隔（毫秒）。只有在实时连接不可用时才按这个频率兜底。
@@ -103,14 +103,27 @@
   // ---------------------------------------------------------------------------
   // 初始化
   // ---------------------------------------------------------------------------
+  // 后台登录成功后会把 write_key 存进浏览器（键名和 admin.html 里的 KEY_STORE 一致）。
+  // 首页必须也认这把钥匙，否则会出现：后台能改、同一浏览器的前台一投稿就报
+  // 「写入密钥未配置」—— 明明是同一个人、同一台设备。
+  var KEY_STORE = 'admin_write_key';
+
+  function storedWriteKey() {
+    try {
+      return sessionStorage.getItem(KEY_STORE) || localStorage.getItem(KEY_STORE) || '';
+    } catch (e) {
+      return '';
+    }
+  }
+
   function init(opts) {
     opts = opts || {};
 
-    // 配置来源优先级：显式传参 > window.__SITE_CONFIG__ > 内置空
+    // 配置来源优先级：显式传参 > 本机登录留下的密钥 > window.__SITE_CONFIG__ > 内置空
     var c = global.__SITE_CONFIG__ || {};
     CFG.url = (opts.url || c.supabaseUrl || '').replace(/\/+$/, '');
     CFG.anonKey = opts.anonKey || c.supabaseAnonKey || '';
-    CFG.writeKey = opts.writeKey || c.supabaseWriteKey || '';
+    CFG.writeKey = opts.writeKey || storedWriteKey() || c.supabaseWriteKey || '';
     CFG.pollMs = Number(opts.pollMs || c.syncPollMs || 30000) || 30000;
 
     // 只有 url 与 anonKey 都像样才启用。少一个就老老实实退回 GitHub 模式，
@@ -440,7 +453,38 @@
         var j = null;
         try { j = txt ? JSON.parse(txt) : null; } catch (e) {}
         if (!r.ok) {
-          var msg = (j && (j.message || j.hint)) || ('HTTP ' + r.status);
+          var raw = (j && (j.message || j.hint)) || ('HTTP ' + r.status);
+          var msg = raw;
+          if (raw.indexOf('login required') >= 0) msg = '登录状态已失效，请重新登录后再提交';
+          else if (raw.indexOf('column "k" does not exist') >= 0) msg = '提交通道的 SQL 还没更新，请在 Supabase 里重跑 apply_v2.sql';
+          else if (r.status === 404 || raw.indexOf('Could not find the function') >= 0) msg = '提交通道还没建好，请在 Supabase 里跑一遍 apply_v2.sql';
+          else if (raw.indexOf('payload too large') >= 0) msg = '资料内容太长了，精简一下再提交';
+          else if (raw.indexOf('bad media list') >= 0) msg = '媒体文件数量超限（最多 20 个）';
+          throw new Error(msg);
+        }
+        return j || {};
+      });
+    });
+  }
+
+  // 修改自己上传的资料。和 submit_profile 一样不需要写入密钥，
+  // 服务端用 uploaderUid 校验归属，只覆盖白名单字段（改不了别人的、也改不了审核状态）。
+  function updateProfile(id, patch, actorUid) {
+    if (!CFG.enabled) return Promise.reject(new Error('supabase_disabled'));
+    return fetch(CFG.url + '/rest/v1/rpc/update_profile', {
+      method: 'POST',
+      headers: baseHeaders(),
+      body: JSON.stringify({ p_id: String(id), p_patch: patch, p_actor_uid: String(actorUid || '') })
+    }).then(function (r) {
+      return r.text().then(function (txt) {
+        var j = null;
+        try { j = txt ? JSON.parse(txt) : null; } catch (e) {}
+        if (!r.ok) {
+          var raw = (j && (j.message || j.hint)) || ('HTTP ' + r.status);
+          var msg = raw;
+          if (raw.indexOf('not your profile') >= 0) msg = '这份资料不是你上传的，只有上传者本人能修改';
+          else if (raw.indexOf('login required') >= 0) msg = '登录状态已失效，请重新登录后再改';
+          else if (raw.indexOf('profile not found') >= 0) msg = '这份资料已被删除';
           throw new Error(msg);
         }
         return j || {};
@@ -506,11 +550,27 @@
   // ---------------------------------------------------------------------------
   // 状态查询（给面板显示用）
   // ---------------------------------------------------------------------------
+  // 这把钥匙可以在运行期换取/更新（例如管理员在同一个页面里登录后台）。
+  // 只暴露「有没有」，绝不把 key 本身放进 status —— 那个函数是要给控制台看的。
+  function setWriteKey(k) {
+    CFG.writeKey = k || '';
+    try {
+      if (CFG.writeKey) sessionStorage.setItem(KEY_STORE, CFG.writeKey);
+      else { sessionStorage.removeItem(KEY_STORE); localStorage.removeItem(KEY_STORE); }
+    } catch (e) {}
+    return !!CFG.writeKey;
+  }
+
+  function canWrite() {
+    return !!(CFG.enabled && CFG.writeKey);
+  }
+
   function status() {
     return {
       mode: STATE.mode,
       enabled: CFG.enabled,
       connected: STATE.connected,
+      canWrite: canWrite(),
       version: STATE.version,
       lastError: STATE.lastError,
       lastSyncAt: STATE.lastSyncAt,
@@ -528,9 +588,12 @@
     destroy: destroy,
     addVisit: addVisit,
     submitProfile: submitProfile,
+    updateProfile: updateProfile,
     uploadFile: uploadFile,
     bumpStats: bumpStats,
     uploadToGitHub: uploadToGitHub,
+    setWriteKey: setWriteKey,
+    canWrite: canWrite,
     status: status,
     get mode() { return STATE.mode; },
     get enabled() { return CFG.enabled; }
