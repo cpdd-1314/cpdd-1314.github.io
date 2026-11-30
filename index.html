@@ -1927,38 +1927,21 @@ window.__glassBootDone = function () {
     <div class="login-prompt">
       <div class="login-prompt-icon">📤</div>
       <h3>登录后发布资料</h3>
-      <p>注册用户可以管理自己发布的内容，并接收点赞/评论/收藏通知</p>
+      <p>资料会关联到你的账号：被点赞、评论、收藏时收到通知，也能随时在「我的」里修改或下架</p>
       <div class="login-prompt-btns">
         <button class="btn btn-primary" onclick="toggleModal('userModal', true)">登录 / 注册</button>
         <button class="btn btn-outline" onclick="switchTab('home')">返回首页</button>
       </div>
     </div>
-    <h3 style="font-size:14px; margin: 20px 0 10px; color:var(--text-muted); text-align:center;">—— 不想注册？也可以这样提交 ——</h3>
-    <div id="guestOptA" class="publish-option" onclick="publishAsGuest()">
-      <div style="font-size:24px;">👋</div>
-      <div style="flex:1;">
-        <b>游客提交</b>
-        <div style="font-size:12px; color:var(--text-muted); line-height:1.5;">无需注册，填完直接发布</div>
-      </div>
-      <span style="color:var(--primary); font-size:18px;">›</span>
-    </div>
   </div>
   <div id="publishLoggedIn">
-    <div class="notice">填完提交，立即展示给所有人。两种方式任选：</div>
+    <div class="notice">填完提交，立即展示给所有人。</div>
     <div style="display:flex; flex-direction:column; gap:12px; margin-top:14px;">
       <div class="publish-option" onclick="publishAsUser()">
         <div style="font-size:24px;">👤</div>
         <div style="flex:1;">
-          <b>登录提交</b>
-          <div style="font-size:12px; color:var(--text-muted); line-height:1.5;">已注册用户发布资料，被点赞/评论/收藏时你会收到站内通知；可在「我的」管理自己的资料</div>
-        </div>
-        <span style="color:var(--primary); font-size:18px;">›</span>
-      </div>
-      <div id="guestOptB" class="publish-option" onclick="publishAsGuest()">
-        <div style="font-size:24px;">👋</div>
-        <div style="flex:1;">
-          <b>访客提交</b>
-          <div style="font-size:12px; color:var(--text-muted); line-height:1.5;">无需注册，填完直接发布</div>
+          <b>发布我的资料</b>
+          <div style="font-size:12px; color:var(--text-muted); line-height:1.5;">被点赞/评论/收藏时你会收到站内通知；可在「我的」管理自己的资料</div>
         </div>
         <span style="color:var(--primary); font-size:18px;">›</span>
       </div>
@@ -2112,7 +2095,7 @@ window.__glassBootDone = function () {
 
     <div class="brand-block">
       <h4>想被看到？</h4>
-      <p>点底部中间的 <b>＋</b> 就能提交自己的资料：登录提交会关联账号，被点赞、评论、收藏时你会收到通知；不想注册也可以用<b>游客提交</b>。提交后由管理员审核，通过即展示给所有人。</p>
+      <p>点底部中间的 <b>＋</b> 就能提交自己的资料：<b>登录后</b>填完直接展示给所有人，不用等审核。资料关联你的账号，被点赞、评论、收藏时你会收到通知，也能随时在「我的」里修改或下架。</p>
     </div>
 
     <div class="brand-block">
@@ -3278,8 +3261,9 @@ window.__glassBootDone = function () {
   //   ✨ 一般新功能       → +0.1.0
   //   🔥 超大改动         → +1.0.0
   //   🔥🔥 超级大改动     → +1.0.0.0（四位版本号，整站级重构）
-  const APP_VERSION = '6.9.63';
+  const APP_VERSION = '6.9.64';
   const CHANGELOG = [
+    { v: '6.9.64', d: '2026-12-01', note: '取消免登录提交。<br>发布页只保留一个入口：<b>登录后填完直接发布</b>，不再有「游客/访客提交」。资料从此都挂在账号下 —— 被点赞评论收藏能收到通知，也能在「我的」里随时改或下架。<br>后台补齐「点开看详情」：资料列表点任意一行看完整内容和大图、用户列表点一行看全部信息、访问记录与日志点一条看 IP/地区/设备/来源、照片库汇总<b>全部图片视频</b>并能点开看大图。', type: 'feat' },
     { v: '6.9.63', d: '2026-12-01', note: '内部管理员改成「从已注册用户里选」。<br>不再单独建号：在后台「内部管理员」页选一位已有用户，或直接在「用户」页点「设为管理员」，编码自动从 <b>CP001</b> 起分配，密码默认用 TA 自己的。<br>超级管理员与内部管理员的名字后面统一挂 <b>ADMIN</b> 标记，一眼看出谁是管理岗；登录时输 <b>CP001</b>、姓名、或「姓名 ADMIN」都认。<br>取消管理员只收回权限，用户账号与其资料完整保留。', type: 'feat' },
     { v: '6.9.62', d: '2026-11-30', note: '上传流程简化与后台整合。<br>提交资料不再需要邀请链接、也不再进待审核队列，填完直接出现在首页；想改随时改，改完即时生效。<br>「金币、每日签到、红包、兑换码」整套功能下线。<br>站内管理面板只保留「进入管理后台」，资料编辑、隐藏置顶、回收站、内部管理员、照片库、公告、版本与外观设置，全部搬到独立后台，一处改完处处生效。', type: 'feat' },
     { v: '6.9.61', d: '2026-11-30', note: '数据库正式接入。修改资料、审核、上下架之后，别的设备上正开着的页面会在一两秒内自己变，不用刷新。<br>访客记录和页面统计改为写进数据库的独立表，不再每次访问都往仓库推一次提交，仓库体积不再随访问量增长。', type: 'feat' },
@@ -3458,7 +3442,7 @@ window.__glassBootDone = function () {
         '4.2 你授予本站一项<b>免费的、全球范围内的、非独占的、可转授权的使用许可</b>，允许本站为运营与推广目的，对你提交的资料进行存储、复制、展示、传播、格式转换、压缩处理与必要的编辑（如裁剪封面、压缩体积、去除敏感信息）。',
         '4.3 你理解：资料一经公开，可能被其他用户浏览、收藏、点赞、评论，也可能被转发至微信、群聊等第三方渠道。你同意承担由此产生的公开传播后果。',
         '4.4 你提交照片或视频中若包含他人肖像，应事先取得该他人的明确同意；因肖像权、名誉权、隐私权等引发的纠纷，由你自行承担全部责任。',
-        '4.5 通过「游客提交」方式提交的资料，不关联用户账号，你将无法收到点赞、评论、收藏通知，也无法自行修改或删除；如需管理，请联系管理员凭提交信息核实处理。'
+        '4.5 自 2026 年 12 月 1 日起，提交资料须登录账号，资料与账号一一对应，你可随时自行修改或下架。此前以免登录方式（原「游客提交」）提交的资料不关联账号，无法接收通知，如需修改或下架请联系管理员凭提交信息核实处理。'
       ]
     },
     {
@@ -3561,7 +3545,7 @@ window.__glassBootDone = function () {
     {
       h: '十五、资料下架与账号注销',
       p: [
-        '15.1 你有权随时申请下架自己提交的资料或注销账号。登录用户可提交修改申请；游客提交者请联系管理员，凭提交时填写的信息核实后处理。',
+        '15.1 你有权随时申请下架自己提交的资料或注销账号。登录用户可在「我的」里自行修改或下架；2026 年 12 月 1 日之前以免登录方式提交的资料，请联系管理员凭提交时填写的信息核实后处理。',
         '15.2 资料下架后，本站将在合理期限内从展示页面移除，但因缓存、搜索引擎收录、他人已转发或已保存的副本而产生的残留展示，本站无法完全消除，亦不承担责任。',
         '15.3 账号注销后，相关数据将被删除或匿名化处理，法律法规要求留存的除外。'
       ]
@@ -5273,7 +5257,7 @@ window.__glassBootDone = function () {
       const tip = document.getElementById('userModalTip');
       if (tip) {
         tip.style.display = 'block';
-        tip.textContent = '📤 登录后提交资料：被点赞/评论/收藏时会收到通知，也能在「我的」里管理。不想注册可以关掉这里，用「游客提交」。';
+        tip.textContent = '📤 登录后提交资料：资料会关联到你的账号，被点赞、评论、收藏时能收到通知，也能在「我的」里随时修改。';
       }
       toggleModal('userModal', true);
       return;
@@ -5281,9 +5265,18 @@ window.__glassBootDone = function () {
     window.__pendingPublish = false;
     openAddForm('public', 'user');
   }
+  // v6.9.64：取消免登录提交。所有资料都必须挂在账号下（能收通知、能自己改）。
+  // 这里保留函数名，是为了让还开着旧页面的浏览器点「游客提交」时不至于没反应 ——
+  // 点了就引导登录，绝不静默失败。
   function publishAsGuest() {
-    window.__pendingPublish = false;
-    openAddForm('public', 'guest');
+    window.__pendingPublish = true;
+    switchUserTab('login');
+    const tip = document.getElementById('userModalTip');
+    if (tip) {
+      tip.style.display = 'block';
+      tip.textContent = '现在提交资料需要先登录：这样资料会关联到你的账号，能收到点赞/评论通知，也能自己修改。';
+    }
+    toggleModal('userModal', true);
   }
 
   // 通过兑换链接（?redeem=xxx）进来：已登录就直接兑换金币；
@@ -5325,7 +5318,7 @@ window.__glassBootDone = function () {
     // 记录当前表单模式
     window.__formMode = mode || (isSuper() || isStaff() ? 'admin' : 'public');
     // 记录提交来源：'user' 登录提交 / 'guest' 游客提交 / 'admin' 管理员添加
-    window.__formSubmitter = submitter || (isSuper() || isStaff() ? 'admin' : 'guest');
+    window.__formSubmitter = submitter || (isSuper() || isStaff() ? 'admin' : 'user');
     // 公开上传提示
     const notice = document.getElementById('formPublicNotice');
     if (notice) notice.style.display = mode === 'public' ? 'block' : 'none';
@@ -5426,8 +5419,8 @@ window.__glassBootDone = function () {
       return;
     }
 
-    // 兜底：点的是「登录提交」，但提交时登录态已失效 → 拦下来，不允许以游客身份蒙混提交
-    if (!editingId && window.__formSubmitter === 'user' && !getCurrentUser() && !isSuper() && !isStaff()) {
+    // 兜底：提交时登录态已失效 → 拦下来引导登录。v6.9.64 起不再有免登录提交
+    if (!editingId && window.__formSubmitter !== 'admin' && !getCurrentUser() && !isSuper() && !isStaff()) {
       btn.disabled = false;
       toggleModal('formModal', false);
       window.__pendingPublish = true;
