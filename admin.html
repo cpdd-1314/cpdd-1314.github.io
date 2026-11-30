@@ -1258,7 +1258,7 @@ function openProfileDetail(id) {
   });
 }
 
-function openProfileEditor(id, mediaOverride) {
+function openProfileEditor(id, mediaOverride, draft) {
   const isNew = !id;
   const p = isNew ? {} : (STATE.data.profiles || []).find(x => String(x.id) === String(id));
   if (!isNew && !p) { toast('找不到这条资料', 'bad'); return; }
@@ -1269,8 +1269,10 @@ function openProfileEditor(id, mediaOverride) {
   drawer.className = 'drawer on';
 
   let form = '';
+  // draft：改图时编辑器要重开一次，把已经填了一半的内容带回来，不然全白填
+  const dv = (draft && draft.fields) || {};
   PROFILE_FIELDS.forEach(f => {
-    const v = p[f.k] == null ? '' : String(p[f.k]);
+    const v = dv[f.k] != null ? String(dv[f.k]) : (p[f.k] == null ? '' : String(p[f.k]));
     if (f.t === 'textarea') {
       form += '<div class="field"><label>' + f.k + '</label>' +
         '<textarea id="pf_' + f.k + '" rows="3">' + esc(v) + '</textarea></div>';
@@ -1284,7 +1286,8 @@ function openProfileEditor(id, mediaOverride) {
     }
   });
 
-  const media = (p.mediaList || []).map((m, i) => {
+  const srcMedia = mediaOverride || p.mediaList || [];
+  const media = srcMedia.map((m, i) => {
     const url = typeof m === 'string' ? m : m.url;
     const isV = String(typeof m === 'object' ? m.type : '').indexOf('video') >= 0 ||
       /\.(mp4|mov|webm)$/i.test(url || '');
@@ -1304,12 +1307,20 @@ function openProfileEditor(id, mediaOverride) {
     '<div class="spacer" style="flex:1;"></div>' +
     '<button class="btn btn-sm btn-quiet" id="peClose">关闭</button></div>' +
     '<div class="drawer-body">' +
-    '<div class="field"><label>档案编号</label><input type="text" id="pf_no" value="' + esc(p.profileNo || '') +
+    '<div class="field"><label>档案编号</label><input type="text" id="pf_no" value="' +
+    esc(draft && draft.no != null ? String(draft.no) : (p.profileNo || '')) +
     '" placeholder="留空自动分配"></div>' +
     form +
-    '<div class="field"><label>媒体（图片 / 视频地址，一行一个）</label>' +
-    '<textarea id="pf_mediaNew" rows="2" placeholder="./media/xxx.jpg"></textarea></div>' +
-    (media ? '<div style="margin-bottom:12px;">' + media + '</div>' : '') +
+    '<div class="field"><label>照片与视频（' + srcMedia.length + ' 个）</label>' +
+    '<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">' +
+    '<button class="btn btn-sm btn-primary" id="pfUpload">上传本地文件</button>' +
+    '<button class="btn btn-sm" id="pfPickLib">从照片库选</button>' +
+    '<input type="file" id="pfFile" accept="image/*,video/*" multiple style="display:none;">' +
+    '<span class="muted" style="font-size:11.5px;">第一张默认当主图，可以点「设主图」换</span>' +
+    '</div>' +
+    (media ? '<div style="margin-bottom:10px;">' + media + '</div>' : '') +
+    '<textarea id="pf_mediaNew" rows="2" placeholder="也可以粘贴地址，一行一个">' +
+    esc((draft && draft.extra) || '') + '</textarea></div>' +
     '</div>' +
     '<div class="drawer-foot">' +
     '<button class="btn btn-primary" id="peSave">保存</button>' +
@@ -1325,23 +1336,91 @@ function openProfileEditor(id, mediaOverride) {
   mask.onclick = close;
   document.getElementById('peClose').onclick = close;
 
-  // 媒体逐项操作：直接改本地副本，保存时一起写回
-  let workMedia = JSON.parse(JSON.stringify(mediaOverride || p.mediaList || []));
+  // 媒体逐项操作：改的是本地副本，点「保存」才落库
+  let workMedia = JSON.parse(JSON.stringify(srcMedia));
+
   drawer.querySelectorAll('[data-rmmedia]').forEach(b => {
     b.onclick = () => {
+      const d = collectProfileDraft();
       workMedia.splice(Number(b.dataset.rmmedia), 1);
-      close(); openProfileEditorWith(id, workMedia);
+      close(); openProfileEditorWith(id, workMedia, d);
     };
   });
   drawer.querySelectorAll('[data-setmain]').forEach(b => {
     b.onclick = () => {
+      const d = collectProfileDraft();
       const i = Number(b.dataset.setmain);
       workMedia.forEach((m, k) => {
         if (typeof m === 'object') m.isMain = (k === i);
       });
-      close(); openProfileEditorWith(id, workMedia);
+      close(); openProfileEditorWith(id, workMedia, d);
     };
   });
+
+  // 上传本地文件：传完直接加进这份资料，同时也进照片库
+  const pfUp = document.getElementById('pfUpload');
+  const pfFile = document.getElementById('pfFile');
+  if (pfUp && pfFile) {
+    pfUp.onclick = () => pfFile.click();
+    pfFile.onchange = async () => {
+      const files = Array.from(pfFile.files || []);
+      pfFile.value = '';
+      if (!files.length) return;
+      const d = collectProfileDraft();
+      pfUp.disabled = true;
+      const oldTxt = pfUp.textContent;
+      try {
+        const r = await uploadMediaFiles(files, function (i, n) {
+          pfUp.textContent = '上传中 ' + i + '/' + n + '…';
+        });
+        r.list.forEach(function (it) {
+          workMedia.push({ url: it.url, type: it.type });
+        });
+        await stashUploadedIntoLib(r.list, '资料上传 ' + r.list.length + ' 个文件');
+        close();
+        openProfileEditorWith(id, workMedia, d);
+        toast('传好 ' + r.list.length + ' 个，记得点保存', 'ok');
+        if (r.failed.length) {
+          toast('有 ' + r.failed.length + ' 个没传上去：' + r.failed[0].name, 'bad');
+        }
+      } catch (e) {
+        pfUp.disabled = false;
+        pfUp.textContent = oldTxt;
+        toast(e.message || String(e), 'bad');
+      }
+    };
+  }
+
+  // 从照片库挑，支持多选
+  const pfPick = document.getElementById('pfPickLib');
+  if (pfPick) {
+    pfPick.onclick = () => {
+      const d = collectProfileDraft();
+      openMediaPicker({
+        title: '选照片放进这份资料',
+        onDone: function (urls) {
+          const have = {};
+          workMedia.forEach(function (m) {
+            const u = typeof m === 'string' ? m : (m && m.url);
+            if (u) have[u] = 1;
+          });
+          let added = 0;
+          urls.forEach(function (u) {
+            if (have[u]) return;
+            workMedia.push({
+              url: u,
+              type: /\.(mp4|mov|webm|m4v)$/i.test(u) ? 'video/mp4' : 'image/jpeg'
+            });
+            added++;
+          });
+          close();
+          openProfileEditorWith(id, workMedia, d);
+          toast(added ? '加了 ' + added + ' 个，记得点保存' : '选中的都已经在里面了',
+            added ? 'ok' : 'bad');
+        }
+      });
+    };
+  }
 
   document.getElementById('peSave').onclick = () => {
     const vals = {};
@@ -1362,9 +1441,25 @@ function openProfileEditor(id, mediaOverride) {
   if (peHide) peHide.onclick = () => { close(); toggleHide(id); };
 }
 
-// 重开编辑器并保留刚改过的媒体列表（增删主图时用，不落库）
-function openProfileEditorWith(id, media) {
-  openProfileEditor(id, media);
+// 重开编辑器并保留刚改过的媒体列表与表单内容（不落库）
+function openProfileEditorWith(id, media, draft) {
+  openProfileEditor(id, media, draft);
+}
+
+// 把编辑器里当前填的内容收集起来，重开时原样填回去
+function collectProfileDraft() {
+  const fields = {};
+  PROFILE_FIELDS.forEach(function (f) {
+    const el = document.getElementById('pf_' + f.k);
+    if (el) fields[f.k] = el.value;
+  });
+  const noEl = document.getElementById('pf_no');
+  const exEl = document.getElementById('pf_mediaNew');
+  return {
+    fields: fields,
+    no: noEl ? noEl.value : null,
+    extra: exEl ? exEl.value : ''
+  };
 }
 
 function saveProfile(id, vals, noIn, media, extra) {
@@ -1391,10 +1486,16 @@ function saveProfile(id, vals, noIn, media, extra) {
     }
     Object.keys(vals).forEach(k => { p[k] = vals[k]; });
 
-    // 编号：手动填的优先，且不能和别人重复
+    // 编号：手动填的优先，且不能和别人重复。
+    // 注意 oldNo —— 库里有历史遗留的同号资料，那时编辑其中任一条都会被「被别人占用」挡住，
+    // 怎么改都存不了。所以只在「改成了一个新号、且新号被别人占了」时才拦。
     if (noIn) {
+      const oldNo = p.profileNo || '';
       const dup = base.profiles.find(x => String(x.id) !== String(p.id) && x.profileNo === noIn);
-      if (dup) { toast('编号「' + noIn + '」已被 ' + (dup['姓名'] || '别的资料') + ' 使用', 'bad'); return false; }
+      if (dup && noIn !== oldNo) {
+        toast('编号「' + noIn + '」已被 ' + (dup['姓名'] || '别的资料') + ' 使用', 'bad');
+        return false;
+      }
       p.profileNo = noIn;
     } else if (!p.profileNo) {
       const n = Number(base.nextProfileNo) || 1;
@@ -2232,6 +2333,179 @@ async function healStaffCodes() {
 // 按地址去重合并成一条。以前只列 photoLibrary，资料页传的图一张都看不到，
 // 想找某张图得把几十份资料逐个翻一遍。
 // ---------------------------------------------------------------------------
+
+// ---------------------------------------------------------------------------
+// 上传 / 选图
+//   后台凡是需要放图的地方都走这两个入口：
+//     uploadMediaFiles —— 把本地文件传进存储
+//     openMediaPicker  —— 从站内已有的图里挑
+//   分开是因为一个要等网络、一个是纯本地，失败时用户能立刻换个方式。
+// ---------------------------------------------------------------------------
+function canUpload() {
+  return !!(window.SyncLayer && SyncLayer.enabled && typeof SyncLayer.uploadFile === 'function');
+}
+
+// 逐个上传，单个失败不影响其他的。返回 { list: [{url,type,name}], failed: [{name,msg}] }
+async function uploadMediaFiles(files, onProgress) {
+  const list = [];
+  const failed = [];
+  if (!files || !files.length) return { list: list, failed: failed };
+  if (!canUpload()) {
+    throw new Error('现在连不上存储，传不了新文件。可以先用「从照片库选」，或者直接粘贴图片地址。');
+  }
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i];
+    if (onProgress) onProgress(i + 1, files.length, f.name);
+    if (f.size > 25 * 1024 * 1024) {
+      failed.push({ name: f.name, msg: '超过 25MB，先压缩一下' });
+      continue;
+    }
+    try {
+      const r = await SyncLayer.uploadFile(f);
+      list.push({ url: r.url, type: r.type || f.type || 'image/jpeg', name: f.name || '' });
+    } catch (e) {
+      failed.push({ name: f.name, msg: (e && e.message) ? e.message : String(e) });
+    }
+  }
+  if (!list.length && failed.length) {
+    throw new Error('上传失败：' + failed[0].name + ' —— ' + failed[0].msg);
+  }
+  return { list: list, failed: failed };
+}
+
+// 从照片库挑文件。multi 默认 true，选完把地址数组交给 onDone
+function openMediaPicker(opts) {
+  opts = opts || {};
+  const multi = opts.multi !== false;
+  const all = collectMedia();
+  const picked = {};
+
+  const mask = document.createElement('div');
+  mask.className = 'drawer-mask on';
+  const box = document.createElement('div');
+  box.className = 'drawer on';
+  box.style.width = '820px';
+  box.innerHTML =
+    '<div class="drawer-head"><h3>' + esc(opts.title || '从照片库选') + '</h3>' +
+    '<div class="spacer" style="flex:1;"></div>' +
+    '<button class="btn btn-sm btn-quiet" id="pkClose">关闭</button></div>' +
+    '<div class="drawer-body">' +
+    '<div style="display:flex; gap:10px; align-items:center; margin-bottom:12px;">' +
+    '<input type="search" id="pkQ" placeholder="搜文件名或地址" style="flex:1;">' +
+    '<span class="muted" style="font-size:11.5px; white-space:nowrap;">共 ' + all.length + ' 个</span>' +
+    '</div>' +
+    '<div id="pkGrid" style="display:grid; grid-template-columns:repeat(auto-fill,minmax(118px,1fr)); gap:10px;"></div>' +
+    '</div>' +
+    '<div class="drawer-foot" style="justify-content:space-between;">' +
+    '<span class="muted" id="pkSel" style="font-size:12px;">还没选</span>' +
+    '<span style="display:flex; gap:8px;">' +
+    '<button class="btn" id="pkCancel">取消</button>' +
+    '<button class="btn btn-primary" id="pkOk" disabled>用这些</button></span></div>';
+
+  document.body.appendChild(mask);
+  document.body.appendChild(box);
+
+  const grid = box.querySelector('#pkGrid');
+  const qEl = box.querySelector('#pkQ');
+  const selInfo = box.querySelector('#pkSel');
+  const okBtn = box.querySelector('#pkOk');
+
+  function close() {
+    mask.remove(); box.remove();
+    document.removeEventListener('keydown', onKey);
+  }
+  function onKey(e) { if (e.key === 'Escape') close(); }
+  document.addEventListener('keydown', onKey);
+  mask.onclick = close;
+  box.querySelector('#pkClose').onclick = close;
+  box.querySelector('#pkCancel').onclick = close;
+
+  function sync() {
+    const n = Object.keys(picked).length;
+    selInfo.textContent = n ? '已选 ' + n + ' 个' : '还没选';
+    okBtn.disabled = n === 0;
+    okBtn.textContent = n ? '用这 ' + n + ' 个' : '用这些';
+  }
+
+  function draw(q) {
+    let list = all;
+    if (q) {
+      const k = q.toLowerCase();
+      list = all.filter(function (it) {
+        return String(it.url).toLowerCase().indexOf(k) >= 0 ||
+          String(it.name || '').toLowerCase().indexOf(k) >= 0;
+      });
+    }
+    if (!list.length) {
+      grid.innerHTML = '<div class="empty" style="grid-column:1/-1;"><strong>' +
+        (all.length ? '没有匹配的文件' : '照片库还是空的') + '</strong>' +
+        (all.length ? '换个词搜搜' : '先在「照片库」页上传几张，或在资料里直接上传') + '</div>';
+      return;
+    }
+    grid.innerHTML = list.map(function (it) {
+      const on = !!picked[it.url];
+      const isV = mediaIsVideo(it);
+      return '<button data-pk="' + esc(it.url) + '" style="position:relative; padding:0; cursor:pointer;' +
+        ' border:2px solid ' + (on ? 'var(--brand)' : 'var(--line)') + '; border-radius:6px; overflow:hidden;' +
+        ' background:#fff; text-align:left; display:block; width:100%;">' +
+        '<div style="height:96px; background:#eef0f3; overflow:hidden;">' +
+        (isV
+          ? '<video src="' + esc(it.url) + '" muted preload="metadata" style="width:100%;height:100%;object-fit:cover;pointer-events:none;"></video>'
+          : '<img src="' + esc(it.url) + '" loading="lazy" style="width:100%;height:100%;object-fit:cover;" alt="">') +
+        '</div>' +
+        '<div class="ellip" style="padding:6px 7px; font-size:11px;" title="' + esc(it.url) + '">' +
+        esc(it.name || '未命名') + '</div>' +
+        (on ? '<span style="position:absolute; top:5px; right:5px; width:19px; height:19px; border-radius:50%;' +
+          ' background:var(--brand); color:#fff; font-size:12px; line-height:19px; text-align:center;">✓</span>' : '') +
+        '</button>';
+    }).join('');
+
+    grid.querySelectorAll('[data-pk]').forEach(function (btn) {
+      btn.onclick = function () {
+        const u = btn.dataset.pk;
+        if (picked[u]) delete picked[u];
+        else {
+          if (!multi) { Object.keys(picked).forEach(function (k) { delete picked[k]; }); }
+          picked[u] = 1;
+        }
+        draw(qEl.value.trim());
+        sync();
+      };
+    });
+  }
+
+  qEl.oninput = function () { draw(qEl.value.trim()); };
+  okBtn.onclick = function () {
+    const urls = Object.keys(picked);
+    close();
+    if (opts.onDone) opts.onDone(urls);
+  };
+
+  draw('');
+  sync();
+}
+
+// 把刚上传的文件也收进照片库，这样下次「从照片库选」能直接选到
+function stashUploadedIntoLib(list, note) {
+  if (!list || !list.length) return Promise.resolve(false);
+  return mutate(function (base) {
+    base.photoLibrary = base.photoLibrary || [];
+    list.forEach(function (it) {
+      if (base.photoLibrary.some(function (x) { return x.url === it.url; })) return;
+      base.photoLibrary.unshift({
+        id: 'ph_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        url: it.url,
+        name: it.name || (it.url.split('/').pop() || it.url),
+        size: 0,
+        type: it.type || 'image/jpeg',
+        uploadedAt: Date.now(),
+        uploadedBy: '管理后台'
+      });
+    });
+    logAction(base, '上传', note || ('上传 ' + list.length + ' 个文件'));
+  });
+}
+
 function collectMedia() {
   const map = Object.create(null);
   const order = [];
@@ -2304,10 +2578,16 @@ function viewMedia() {
   let html = '<div class="panel"><div class="panel-head"><h2>照片库</h2>' +
     '<div class="spacer"></div><span class="sub">共 ' + cnt.all + ' 个文件 · 资料 ' + cnt.used +
     ' · 库内 ' + cnt.lib + ' · 未被使用 ' + cnt.free + '</span></div>' +
-    '<div class="panel-body"><div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">' +
-    '<div class="field" style="margin:0; flex:1; min-width:260px;"><label>添加图片或视频地址</label>' +
+    '<div class="panel-body">' +
+    '<div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:12px;">' +
+    '<button class="btn btn-primary" id="medUpload">上传图片 / 视频</button>' +
+    '<input type="file" id="medFile" accept="image/*,video/*" multiple style="display:none;">' +
+    '<span class="muted" style="font-size:11.5px;">可以一次选多张，传好自动进库，资料里就能直接选到</span>' +
+    '</div>' +
+    '<div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">' +
+    '<div class="field" style="margin:0; flex:1; min-width:260px;"><label>或者粘贴一个地址</label>' +
     '<input type="text" id="medUrl" placeholder="./media/xxx.jpg 或 https://..."></div>' +
-    '<button class="btn btn-primary" id="medAdd">添加到照片库</button></div>' +
+    '<button class="btn" id="medAdd">按地址添加</button></div>' +
     '<div class="muted" style="font-size:11.5px; margin-top:8px; line-height:1.7;">' +
     '资料里上传的图和视频会自动出现在下面，不用手动添加。点缩略图可以看大图。' +
     '</div></div></div>';
@@ -2461,6 +2741,25 @@ function addMedia() {
     });
     logAction(base, '新增', '照片库添加一个文件');
   }, '已添加');
+}
+
+// 照片库上传：传完直接进库，一步到位
+async function doUploadToLib(files, btn) {
+  const oldTxt = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = '上传中 1/' + files.length + '…'; }
+  try {
+    const r = await uploadMediaFiles(files, function (i, n) {
+      if (btn) btn.textContent = '上传中 ' + i + '/' + n + '…';
+    });
+    await stashUploadedIntoLib(r.list, '照片库上传 ' + r.list.length + ' 个文件');
+    if (r.failed.length) {
+      toast('有 ' + r.failed.length + ' 个没传上去：' + r.failed[0].name, 'bad');
+    }
+  } catch (e) {
+    toast(e.message || String(e), 'bad');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = oldTxt; }
+  }
 }
 
 function delMedia(id) {
@@ -3056,6 +3355,16 @@ function bindView() {
   if (v === 'media') {
     const add = document.getElementById('medAdd');
     if (add) add.onclick = addMedia;
+    const up = document.getElementById('medUpload');
+    const fin = document.getElementById('medFile');
+    if (up && fin) {
+      up.onclick = () => fin.click();
+      fin.onchange = () => {
+        const files = Array.from(fin.files || []);
+        fin.value = '';
+        if (files.length) doUploadToLib(files, up);
+      };
+    }
 
     const q = document.getElementById('medQ');
     if (q) q.oninput = debounce(() => {
