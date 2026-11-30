@@ -12587,24 +12587,35 @@ window.__glassBootDone = function () {
     if (!raw || !pwd) { showAlert("请填写编码/姓名和密码"); return; }
     // 「张三 ADMIN」「CP001 ADMIN」这种带后缀的写法也认
     const key = raw.replace(/\s*ADMIN$/i, '').trim();
-    const staff = (appState.staffs || []).find(s =>
-      (String(s.name || '').trim() === key) ||
-      (String(s.code || '').toUpperCase() === key.toUpperCase())
-    );
+    const staff = (appState.staffs || []).find(s => {
+      if (String(s.name || '').trim() === key) return true;
+      if (String(s.code || '').toUpperCase() === key.toUpperCase()) return true;
+      // 绑定了注册用户：用户改了昵称也认新名字
+      if (s.userId != null) {
+        const u = (appState.users || []).find(x => String(x.id) === String(s.userId));
+        if (u && String(u.name || '').trim() === key) return true;
+      }
+      return false;
+    });
     if (!staff) { showAlert("未找到该内部管理员，请联系超级管理员在后台「内部管理员」里设置"); return; }
     if (staff.password !== pwd) { showAlert("密码错误"); return; }
 
     const rememberStaff = document.getElementById('rememberStaffMe') && document.getElementById('rememberStaffMe').checked;
-    setCurrentIdentity({ type: 'staff', name: staff.name, code: staff.code }, rememberStaff);
+    // 显示名跟着绑定的用户走，用户改名后这里也是新名字
+    const boundUser = staff.userId != null
+      ? (appState.users || []).find(x => String(x.id) === String(staff.userId))
+      : null;
+    const dispName = (boundUser && boundUser.name) || staff.name || '';
+    setCurrentIdentity({ type: 'staff', name: dispName, code: staff.code }, rememberStaff);
     // 管理员本身就是用户：自动建立/关联用户账号并登录
-    const adminUser = ensureAdminUser('staff-' + staff.code, staff.name);
+    const adminUser = ensureAdminUser('staff-' + staff.code, dispName);
     setCurrentUser(adminUser);
     refreshIdentityUI();
     refreshUserUI();
     toggleModal('loginModal', false);
     document.getElementById('staffNameInput').value = '';
     document.getElementById('staffPwdInput').value = '';
-    showAlert("已进入内部管理员：" + staff.name + " ADMIN（" + staff.code + "）\n\n你已自动登录为用户，可收藏/留言/点赞、发布资料收通知。");
+    showAlert("已进入内部管理员：" + dispName + " ADMIN（" + staff.code + "）\n\n你已自动登录为用户，可收藏/留言/点赞、发布资料收通知。");
   }
 
   // 切换登录弹窗 Tab
