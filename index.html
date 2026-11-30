@@ -122,6 +122,13 @@
       font-size: 12px; padding: 4px 10px; border-radius: 8px;
     }
     body.is-staff .staff-badge { display: inline-flex; align-items: center; gap: 4px; }
+    /* 管理员统一在姓名后挂一个 ADMIN 标记，一眼分得清谁是管理岗 */
+    .tag-brand {
+      display: inline-block; padding: 1px 6px; border-radius: 6px;
+      background: #eef4ff; color: #2563eb; border: 1px solid #cfdffa;
+      font-size: 10.5px; font-weight: 700; letter-spacing: .4px;
+      vertical-align: middle; line-height: 1.5;
+    }
     .uploader-tag {
       font-size: 11px; color: var(--text-muted); background: var(--bg);
       border-radius: 6px; padding: 2px 8px; display: inline-flex; align-items: center; gap: 4px;
@@ -2496,12 +2503,12 @@ window.__glassBootDone = function () {
     <!-- 内部管理员登录 -->
     <form onsubmit="handleStaffLogin(event)" id="loginFormStaff" style="display:none;">
       <div class="notice">
-        内部管理员用自己的<b>姓名/编号</b>和<b>登录密码</b>进入，<b>只能编辑自己上传的档案</b>，不能管理他人资料。<br>
-        由超级管理员在「⚙️ 内部管理员」中创建。
+        内部管理员用自己的<b>编码（CP001）或姓名</b>和<b>登录密码</b>进入，<b>只能编辑自己上传的档案</b>，不能管理他人资料。<br>
+        由超级管理员在后台「内部管理员」里选一位已注册用户设置。
       </div>
       <div class="form-group" style="margin-bottom:10px;">
-        <label>姓名 或 编号</label>
-        <input type="text" id="staffNameInput" placeholder="如：小明 或 ST001">
+        <label>编码 或 姓名</label>
+        <input type="text" id="staffNameInput" placeholder="如：CP001 或 张三">
       </div>
       <div class="form-group" style="margin-bottom:14px;">
         <label>登录密码</label>
@@ -2614,27 +2621,31 @@ window.__glassBootDone = function () {
   </div>
 </div>
 
-<!-- 内部管理员管理弹窗 -->
+<!-- 内部管理员设置弹窗（与后台同一套规则：只从已注册用户里选，编码 CP001 起） -->
 <div class="modal-overlay" id="staffAdminModal" onclick="handleOverlayClick(event, 'staffAdminModal')">
   <div class="modal" style="max-width:440px;">
     <button class="close-btn" onclick="toggleModal('staffAdminModal', false)">×</button>
     <h2 style="font-size:18px; margin-bottom:12px;">内部管理员</h2>
     <div class="notice">
       内部管理员登录后<b>只能上传档案和编辑自己上传的档案</b>，不能管理他人的资料。<br>
-      姓名用于显示上传者；编号自动分配（如 ST001）。
+      不再单独建号：<b>从已注册用户里选一位</b>即可，编码自动从 <b>CP001</b> 起分配。
     </div>
     <form onsubmit="handleStaffCreate(event)">
+      <div class="form-group">
+        <label>选择已注册用户 *</label>
+        <select id="staffUserNew" required></select>
+      </div>
       <div class="form-grid">
         <div class="form-group">
-          <label>姓名 *</label>
-          <input type="text" id="staffNameNew" placeholder="如：小明" required>
+          <label>编码</label>
+          <input type="text" id="staffCodeNew" readonly placeholder="自动分配">
         </div>
         <div class="form-group">
           <label>登录密码 *</label>
-          <input type="text" id="staffPwdNew" placeholder="自定义密码" required>
+          <input type="text" id="staffPwdNew" placeholder="选用户后自动带出" required>
         </div>
       </div>
-      <button type="submit" class="btn btn-primary" style="width:100%; margin-bottom:12px;" id="staffCreateBtn">添加内部管理员</button>
+      <button type="submit" class="btn btn-primary" style="width:100%; margin-bottom:12px;" id="staffCreateBtn">设为内部管理员</button>
     </form>
     <div id="staffList" style="margin-top:4px;"></div>
   </div>
@@ -3267,8 +3278,9 @@ window.__glassBootDone = function () {
   //   ✨ 一般新功能       → +0.1.0
   //   🔥 超大改动         → +1.0.0
   //   🔥🔥 超级大改动     → +1.0.0.0（四位版本号，整站级重构）
-  const APP_VERSION = '6.9.62';
+  const APP_VERSION = '6.9.63';
   const CHANGELOG = [
+    { v: '6.9.63', d: '2026-12-01', note: '内部管理员改成「从已注册用户里选」。<br>不再单独建号：在后台「内部管理员」页选一位已有用户，或直接在「用户」页点「设为管理员」，编码自动从 <b>CP001</b> 起分配，密码默认用 TA 自己的。<br>超级管理员与内部管理员的名字后面统一挂 <b>ADMIN</b> 标记，一眼看出谁是管理岗；登录时输 <b>CP001</b>、姓名、或「姓名 ADMIN」都认。<br>取消管理员只收回权限，用户账号与其资料完整保留。', type: 'feat' },
     { v: '6.9.62', d: '2026-11-30', note: '上传流程简化与后台整合。<br>提交资料不再需要邀请链接、也不再进待审核队列，填完直接出现在首页；想改随时改，改完即时生效。<br>「金币、每日签到、红包、兑换码」整套功能下线。<br>站内管理面板只保留「进入管理后台」，资料编辑、隐藏置顶、回收站、内部管理员、照片库、公告、版本与外观设置，全部搬到独立后台，一处改完处处生效。', type: 'feat' },
     { v: '6.9.61', d: '2026-11-30', note: '数据库正式接入。修改资料、审核、上下架之后，别的设备上正开着的页面会在一两秒内自己变，不用刷新。<br>访客记录和页面统计改为写进数据库的独立表，不再每次访问都往仓库推一次提交，仓库体积不再随访问量增长。', type: 'feat' },
     { v: '6.9.60', d: '2026-10-01', note: '同步架构重构：改为 Supabase 实时 + GitHub 存文件。<br>数据不再靠每 15 秒轮询静态文件，改成数据库变更实时推送，别人的改动一两秒内就能看到。结构化数据放 Supabase，图片视频仍存 GitHub，两者各管一段。<br>管理功能拆成独立的 admin.html，主站不再包含后台入口。<br>界面图标由 emoji 换成线性 SVG，配色与排版同步收敛。', type: 'feat' },
@@ -6733,7 +6745,7 @@ window.__glassBootDone = function () {
     const staffBadge = document.getElementById('staffBadge');
     if (staffBadge) {
       staffBadge.style.display = isStaffV ? 'inline-flex' : 'none';
-      staffBadge.innerHTML = isStaffV ? `👤 内部管理员：${ident.name} <span style="cursor:pointer; text-decoration:underline;" onclick="logoutStaff()">退出</span>` : '';
+      staffBadge.innerHTML = isStaffV ? `👤 内部管理员：${escapeHtml(ident.name || '')} <span class="tag-brand">ADMIN</span> <span style="cursor:pointer; text-decoration:underline;" onclick="logoutStaff()">退出</span>` : '';
     }
 
     // 身份变化后重绘卡片，刷新编号/上传者标签的可见性
@@ -12558,15 +12570,28 @@ window.__glassBootDone = function () {
   }
 
   // 内部管理员登录
+  // 编码 CP001 起，姓名后带 ADMIN 后缀显示；登录时「CP001」「姓名」「姓名 ADMIN」都认。
+  function staffCodeNextMain(list) {
+    const used = new Set((list || []).map(s => String(s.code || '').toUpperCase()));
+    let n = 1;
+    while (used.has('CP' + String(n).padStart(3, '0'))) n++;
+    return 'CP' + String(n).padStart(3, '0');
+  }
+  function staffOfUserMain(uid) {
+    return (appState.staffs || []).find(s => s.userId != null && String(s.userId) === String(uid)) || null;
+  }
   async function handleStaffLogin(e) {
     e.preventDefault();
-    const nameOrCode = document.getElementById('staffNameInput').value.trim();
+    const raw = (document.getElementById('staffNameInput').value || '').trim();
     const pwd = document.getElementById('staffPwdInput').value;
-    if (!nameOrCode || !pwd) { showAlert("请填写姓名/编号和密码"); return; }
+    if (!raw || !pwd) { showAlert("请填写编码/姓名和密码"); return; }
+    // 「张三 ADMIN」「CP001 ADMIN」这种带后缀的写法也认
+    const key = raw.replace(/\s*ADMIN$/i, '').trim();
     const staff = (appState.staffs || []).find(s =>
-      (s.name === nameOrCode) || (s.code === nameOrCode) || (s.code === nameOrCode.toUpperCase())
+      (String(s.name || '').trim() === key) ||
+      (String(s.code || '').toUpperCase() === key.toUpperCase())
     );
-    if (!staff) { showAlert("未找到该内部管理员，请联系超级管理员创建"); return; }
+    if (!staff) { showAlert("未找到该内部管理员，请联系超级管理员在后台「内部管理员」里设置"); return; }
     if (staff.password !== pwd) { showAlert("密码错误"); return; }
 
     const rememberStaff = document.getElementById('rememberStaffMe') && document.getElementById('rememberStaffMe').checked;
@@ -12579,7 +12604,7 @@ window.__glassBootDone = function () {
     toggleModal('loginModal', false);
     document.getElementById('staffNameInput').value = '';
     document.getElementById('staffPwdInput').value = '';
-    showAlert("已进入内部管理员：" + staff.name + "（你已自动登录为用户，可收藏/留言/点赞、发布资料收通知）");
+    showAlert("已进入内部管理员：" + staff.name + " ADMIN（" + staff.code + "）\n\n你已自动登录为用户，可收藏/留言/点赞、发布资料收通知。");
   }
 
   // 切换登录弹窗 Tab
@@ -12591,53 +12616,75 @@ window.__glassBootDone = function () {
     document.getElementById('loginTabStaff').className = isSuperTab ? 'btn btn-outline' : 'btn btn-primary';
   }
 
-  // ===== 内部管理员管理（超级管理员） =====
+  // ===== 内部管理员设置（超级管理员）=====
+  // v6.9.63 起不再新建账号：只从已注册用户里挑一位，编码 CP001 起，姓名后显示 ADMIN。
   function renderStaffList() {
     const box = document.getElementById('staffList');
     if (!box) return;
     const staffs = appState.staffs || [];
-    if (staffs.length === 0) {
-      box.innerHTML = `<div style="font-size:12px; color:var(--text-muted); text-align:center; padding:8px;">还没有内部管理员</div>`;
-      return;
+
+    // 下拉：已注册用户（已设过的标出来）
+    const sel = document.getElementById('staffUserNew');
+    if (sel) {
+      const users = (appState.users || []).slice()
+        .sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
+      const cur = sel.value;
+      sel.innerHTML = '<option value="">— 选一位已注册用户 —</option>' + users.map(u => {
+        const on = staffOfUserMain(u.id);
+        return `<option value="${escapeHtml(String(u.id))}">${escapeHtml(u.name || '未命名')}（${escapeHtml(u.groupName || '无群名')}）${on ? ' · 已是管理员 ' + escapeHtml(on.code || '') : ''}</option>`;
+      }).join('');
+      if (cur) sel.value = cur;
+      sel.onchange = () => {
+        const u = (appState.users || []).find(x => String(x.id) === String(sel.value));
+        const pwd = document.getElementById('staffPwdNew');
+        if (pwd) pwd.value = u ? (u.password || '') : '';
+      };
     }
-    box.innerHTML = `<div style="font-size:12px; color:var(--text-muted); margin-bottom:6px;">已添加（${staffs.length} 人）：</div>` +
-      staffs.map(s => `<div style="display:flex; justify-content:space-between; align-items:center; font-size:13px; padding:7px 10px; border:1px solid var(--border); border-radius:8px; margin-bottom:6px;">
-        <div>
-          <strong>${s.name}</strong>
-          <span style="color:var(--text-muted); font-size:12px;">（${s.code}）</span>
-        </div>
-        <button class="btn btn-outline" style="font-size:11px; padding:4px 8px; color:var(--danger); border-color:#fca5a5;" onclick="deleteStaff('${s.code}')">删除</button>
-      </div>`).join('');
+    const codeInput = document.getElementById('staffCodeNew');
+    if (codeInput) codeInput.value = staffCodeNextMain(staffs);
+
+    box.innerHTML = staffs.length
+      ? `<div style="font-size:12px; color:var(--text-muted); margin-bottom:6px;">已设置（${staffs.length} 位）：</div>` +
+        staffs.map(s => `<div style="display:flex; justify-content:space-between; align-items:center; font-size:13px; padding:7px 10px; border:1px solid var(--border); border-radius:8px; margin-bottom:6px;">
+          <div>
+            <strong>${escapeHtml(s.name || '')}</strong>
+            <span class="tag tag-brand">ADMIN</span>
+            <span style="color:var(--text-muted); font-size:12px;">（${escapeHtml(s.code || '')}）</span>
+          </div>
+          <button class="btn btn-outline" style="font-size:11px; padding:4px 8px; color:var(--danger); border-color:#fca5a5;" onclick="deleteStaff('${escapeHtml(s.code || '')}')">取消</button>
+        </div>`).join('')
+      : `<div style="font-size:12px; color:var(--text-muted); text-align:center; padding:8px;">还没有内部管理员</div>`;
   }
   async function handleStaffCreate(e) {
     e.preventDefault();
     const btn = document.getElementById('staffCreateBtn');
     btn.disabled = true;
     try {
-      const name = document.getElementById('staffNameNew').value.trim();
-      const password = document.getElementById('staffPwdNew').value.trim();
-      if (!name || !password) { showAlert("请填写姓名和密码"); return; }
-      const maxNo = (appState.staffs || []).reduce((m, s) => {
-        const n = parseInt((s.code || '').replace(/\D/g, ''), 10) || 0;
-        return Math.max(m, n);
-      }, 0);
-      const code = 'ST' + String(maxNo + 1).padStart(3, '0');
+      const sel = document.getElementById('staffUserNew');
+      const uid = sel ? sel.value : '';
+      const u = (appState.users || []).find(x => String(x.id) === String(uid));
+      if (!u) { showAlert("请先选一位已注册用户"); return; }
+      if (staffOfUserMain(uid)) { showAlert("「" + (u.name || '') + "」已经是内部管理员了"); return; }
+      const password = (document.getElementById('staffPwdNew').value || '').trim() || u.password || '';
+      if (!password) { showAlert("请填登录密码"); return; }
+
+      const code = staffCodeNextMain(appState.staffs);
       appState.staffs = appState.staffs || [];
-      appState.staffs.push({ code, name, password });
-      addAdminLog('管理员', '创建内部管理员「' + name + '」（' + code + '）');
+      appState.staffs.push({ code, name: u.name || ('用户' + uid), password, userId: u.id, createdAt: Date.now() });
+      addAdminLog('管理员', '把用户「' + (u.name || uid) + '」设为内部管理员（' + code + '）');
       await saveToGitHub();
       renderStaffList();
-      document.getElementById('staffNameNew').value = '';
       document.getElementById('staffPwdNew').value = '';
-      showAlert("内部管理员已创建：\n\n姓名：" + name + "\n编号：" + code + "\n密码：" + password + "\n\n把编号和密码告诉对方即可登录。");
+      if (sel) sel.value = '';
+      showAlert("已设为内部管理员：\n\n姓名：" + (u.name || '') + " ADMIN\n编码：" + code + "\n密码：" + password + "\n\n把编码和密码告诉对方，在登录框「内部管理员」里进入即可。");
     } catch (err) {
-      showAlert("创建失败：" + err.message);
+      showAlert("设置失败：" + err.message);
     } finally {
       btn.disabled = false;
     }
   }
   async function deleteStaff(code) {
-    confirmAction("确定删除该内部管理员吗？", async () => {
+    confirmAction("取消该内部管理员的资格？\n\n只收回管理权限，TA 的用户账号与资料都保留。", async () => {
       const s = (appState.staffs || []).find(x => x.code === code);
       appState.staffs = (appState.staffs || []).filter(s => s.code !== code);
       addAdminLog('管理员', '删除内部管理员「' + ((s && s.name) || code) + '」（' + code + '）');
