@@ -12854,7 +12854,8 @@ window.__glassBootDone = function () {
   function userPagePublish() { closeUserPage(); switchTab('publish'); }
   function openProfileFromUserPage(id) {
     closeUserPage();
-    setTimeout(function () { openDetail(id); }, 180);
+    // 等主页的关闭动画（220ms）走完再开详情，否则两个弹窗会重叠、详情被压在下面
+    setTimeout(function () { openDetail(id); }, 260);
   }
 
   function renderUserPage() {
@@ -12942,7 +12943,7 @@ window.__glassBootDone = function () {
           }
           const metaBits = [pf(p, '国家/城市'), (pf(p, '年龄') ? pf(p, '年龄') + '岁' : '')].filter(Boolean).join(' · ');
           const hiddenTag = p.isHidden ? ' · 已隐藏' : (p.status === 'pending' ? ' · 待审核' : '');
-          return '<div class="up-item" onclick="openProfileFromUserPage(' + JSON.stringify(String(p.id)) + ')">' +
+          return '<div class="up-item" onclick="openProfileFromUserPage(\'' + String(p.id).replace(/'/g, '') + '\')">' +
             '<div class="up-thumb">' + cover + '</div>' +
             '<div class="up-item-t">' + escapeHtml(pf(p, '姓名', '未填')) + '</div>' +
             '<div class="up-item-m">' + escapeHtml(metaBits + hiddenTag) + ' · ♡ ' + (p.likes || []).length + '</div>' +
@@ -12963,7 +12964,7 @@ window.__glassBootDone = function () {
         cmtEl.innerHTML = myComments.slice(0, 20).map(function (x) {
           const t = new Date(x.c.time || 0);
           const ts = (t.getMonth() + 1) + '/' + t.getDate() + ' ' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
-          return '<div class="up-cmt" onclick="openProfileFromUserPage(' + JSON.stringify(String(x.p.id)) + ')">' +
+          return '<div class="up-cmt" onclick="openProfileFromUserPage(\'' + String(x.p.id).replace(/'/g, '') + '\')">' +
             '<div class="up-cmt-t">在《' + escapeHtml(pf(x.p, '姓名', '未填')) + '》的留言 · ' + ts + '</div>' +
             '<div class="up-cmt-x">' + escapeHtml(x.c.text || '') + '</div></div>';
         }).join('');
@@ -14464,7 +14465,8 @@ window.__glassBootDone = function () {
   }
 
   function openDetail(id) {
-    const item = appState.profiles.find(p => p.id === id);
+    // 用字符串比较：从用户主页、通知等地方传来的 id 可能是字符串，数字 id 用 === 会匹配不到
+    const item = appState.profiles.find(p => String(p.id) === String(id));
     if (!item) return;
 
     currentDetailId = item.id;
