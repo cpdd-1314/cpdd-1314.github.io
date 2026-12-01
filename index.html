@@ -27,7 +27,7 @@
 
   <!-- 数据同步层：优先 Supabase 实时，未配置或不可达时自动降级为 GitHub 轮询。
        单独成文件而不是内联，是为了让 admin.html 也能复用同一套读写逻辑。 -->
-  <script src="sync.js?v=6.9.71" onerror="window.__SYNC_MISSING__=true"></script>
+  <script src="sync.js?v=6.9.72" onerror="window.__SYNC_MISSING__=true"></script>
 
   <!-- 搜索与分享信息 -->
   <meta name="description" content="全球找对象 —— 面向全球华人的公开交友资料展示平台。真人照片视频、城市筛选、条件说清、人工审核，加微信或进群直接联系。">
@@ -1893,6 +1893,8 @@
       font-size: 10px; padding: 2px 6px; border-radius: 6px;
     }
     #cardsContainer .date-badge { display: none; }
+    #cardsContainer .xhs-who { display: inline-flex; align-items: center; gap: 5px; min-width: 0; flex: 1; }
+    #cardsContainer .xhs-who:hover .xhs-name { color: #1f1f1f; }
 
     /* 顶部栏（小红书式） */
     header.xhs-top {
@@ -1984,6 +1986,60 @@
       #detailModal .modal { max-width: none; border-radius: 18px 18px 0 0; max-height: 94vh; }
       .note-title { font-size: 18px; }
       .note-body p { font-size: 14.5px; }
+    }
+
+    /* ===== 用户主页（v6.9.72） ===== */
+    #userPageModal { z-index: 955; }
+    #profileEditModal { z-index: 980; }
+    #userPageModal .modal.userpage {
+      max-width: 720px; width: 100%; padding: 0; border-radius: 16px;
+      overflow-x: hidden; overflow-y: auto; max-height: 92vh; position: relative;
+    }
+    .up-hero { height: 92px; background: linear-gradient(120deg, #ffe9ec, #f3e8ff 55%, #e6f0ff); }
+    .up-head { padding: 0 20px; display: flex; gap: 14px; align-items: flex-end; margin-top: -38px; }
+    .up-ava { width: 80px; height: 80px; border-radius: 50%; overflow: hidden; flex-shrink: 0; background: #fff; border: 3px solid #fff; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+    .up-id { flex: 1; min-width: 0; padding-bottom: 2px; }
+    .up-id h1 { font-size: 19px; font-weight: 800; letter-spacing: -.2px; margin: 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; color: #1a1a1a; }
+    .up-badge { font-size: 10px; font-weight: 600; color: #a16207; background: #fdf3e3; border-radius: 999px; padding: 2px 7px; }
+    .up-sub { font-size: 12px; color: #9a9a9a; margin-top: 4px; line-height: 1.5; }
+    .up-actions { flex-shrink: 0; display: flex; gap: 6px; padding-bottom: 4px; }
+    .up-actions .btn { font-size: 12px; padding: 6px 12px; }
+    .up-bio { padding: 12px 20px 0; font-size: 13.5px; color: #444; line-height: 1.72; white-space: pre-wrap; word-break: break-word; }
+    .up-stats { display: flex; gap: 26px; padding: 14px 20px 0; }
+    .up-stats div { font-size: 11.5px; color: #9a9a9a; }
+    .up-stats b { display: block; font-size: 17px; font-weight: 800; color: #1a1a1a; margin-bottom: 1px; }
+    .up-sec { padding: 18px 20px 0; }
+    .up-sec h3 { font-size: 13px; font-weight: 700; margin: 0 0 9px; display: flex; align-items: center; gap: 6px; color: #1a1a1a; }
+    .up-sec h3::before { content: ''; width: 3px; height: 12px; background: #ff2e4d; border-radius: 2px; display: inline-block; }
+    .up-sec h3 small { font-weight: 500; color: #a1a1a1; font-size: 11.5px; }
+    .up-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; }
+    .up-item { cursor: pointer; }
+    .up-thumb { aspect-ratio: 3 / 4; border-radius: 10px; overflow: hidden; background: #f2f2f2; border: 1px solid rgba(0,0,0,.04); }
+    .up-thumb img, .up-thumb video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .up-item-t { font-size: 12.5px; font-weight: 600; color: #1f1f1f; margin-top: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .up-item-m { font-size: 11px; color: #9a9a9a; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .up-cmt { padding: 9px 0; border-bottom: 1px dashed #eee; cursor: pointer; }
+    .up-cmt:last-child { border-bottom: none; }
+    .up-cmt-t { font-size: 11.5px; color: #9a9a9a; }
+    .up-cmt-x { font-size: 13px; color: #333; margin-top: 3px; word-break: break-word; }
+    .up-empty { font-size: 12.5px; color: #9a9a9a; padding: 4px 0 10px; }
+    .up-foot { padding: 20px; }
+    .note-author { display: flex; align-items: center; gap: 9px; padding: 12px 18px 0; cursor: pointer; }
+    .note-author .na-ava { width: 32px; height: 32px; border-radius: 50%; overflow: hidden; flex-shrink: 0; }
+    .note-author .na-name { font-size: 13px; font-weight: 700; color: #1a1a1a; }
+    .note-author .na-sub { font-size: 11px; color: #9a9a9a; margin-top: 1px; }
+    .note-author .na-go { margin-left: auto; font-size: 11.5px; color: #b0b0b0; flex-shrink: 0; }
+    @media (max-width: 720px) {
+      #userPageModal .modal.userpage { max-width: none; border-radius: 18px 18px 0 0; max-height: 94vh; }
+      .up-hero { height: 72px; }
+      .up-head { padding: 0 16px; flex-wrap: wrap; align-items: flex-end; }
+      .up-ava { width: 68px; height: 68px; }
+      .up-id h1 { font-size: 17px; }
+      .up-id { flex: 1 1 auto; padding-bottom: 0; }
+      .up-actions { flex: 0 0 100%; margin-top: 10px; }
+      .up-actions .btn { flex: 1; }
+      .up-bio, .up-stats, .up-sec { padding-left: 16px; padding-right: 16px; }
+      .up-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
     }
 </style>
 </head>
@@ -2779,6 +2835,15 @@ window.__glassBootDone = function () {
         <label>群名（你在群里的名字）</label>
         <input type="text" id="editGroupNameInput" maxlength="20" placeholder="如：相亲群-小红">
       </div>
+      <div class="form-group" style="margin-bottom:10px;">
+        <label>城市</label>
+        <input type="text" id="editCityInput" maxlength="30" placeholder="如：杭州（会显示在你的主页）">
+      </div>
+      <div class="form-group" style="margin-bottom:14px;">
+        <label>一句话简介</label>
+        <textarea id="editBioInput" maxlength="120" rows="2" placeholder="介绍一下自己，比如在做什么、喜欢什么"
+                  style="width:100%; resize:none; padding:8px 10px; border:1px solid var(--border); border-radius:8px; font-size:13px; font-family:inherit; background:var(--bg); color:var(--text);"></textarea>
+      </div>
       <div class="form-group" style="margin-bottom:14px;">
         <label>更换头像（选填）</label>
         <input type="file" id="editAvatarInput" accept="image/*" onchange="previewEditAvatar(this)">
@@ -2786,6 +2851,34 @@ window.__glassBootDone = function () {
       </div>
       <button type="submit" class="btn btn-primary" style="width:100%;" id="saveProfileBtn">保存修改</button>
     </form>
+  </div>
+</div>
+
+
+<!-- 用户主页（v6.9.72）：点任意头像 / 昵称进入，看自己或别人的主页 -->
+<div class="modal-overlay" id="userPageModal" onclick="handleOverlayClick(event, 'userPageModal')">
+  <div class="modal userpage">
+    <button class="close-btn" onclick="toggleModal('userPageModal', false)">×</button>
+    <div class="up-hero"></div>
+    <div class="up-head">
+      <div class="up-ava" id="upAva"></div>
+      <div class="up-id">
+        <h1 id="upName"></h1>
+        <div class="up-sub" id="upSub"></div>
+      </div>
+      <div class="up-actions" id="upActions"></div>
+    </div>
+    <div class="up-bio" id="upBio" style="display:none;"></div>
+    <div class="up-stats" id="upStats"></div>
+    <div class="up-sec">
+      <h3 id="upSecProfiles">Ta 的资料</h3>
+      <div class="up-grid" id="upGrid"></div>
+    </div>
+    <div class="up-sec">
+      <h3 id="upSecComments">Ta 的留言</h3>
+      <div id="upComments"></div>
+    </div>
+    <div class="up-foot" id="upFoot"></div>
   </div>
 </div>
 
@@ -3455,8 +3548,9 @@ window.__glassBootDone = function () {
   //   ✨ 一般新功能       → +0.1.0
   //   🔥 超大改动         → +1.0.0
   //   🔥🔥 超级大改动     → +1.0.0.0（四位版本号，整站级重构）
-  const APP_VERSION = '6.9.71';
+  const APP_VERSION = '6.9.72';
   const CHANGELOG = [
+    { v: '6.9.72', d: '2026-12-01', note: '每个用户都有了<b>独立主页</b>。<br>点任意头像或昵称（首页卡片底部、资料详情里的作者行、留言区）就能进对方主页，看到 Ta 公开的资料和留言。<br>「我的」页顶部的头像也能点，进去是自己的主页：资料、收到的赞、留言一目了然，右上角直接<b>编辑资料</b>（昵称、群名、城市、简介、头像）。<br>改名后会同步更新你发布资料的落款和留言里的昵称。', type: 'feat' },
     { v: '6.9.71', d: '2026-12-01', note: '首页换成图文信息流。<br>大图卡片：手机两列、电脑四列，图片统一 3:4 竖版，标题下面是头像、昵称和点赞数；顶部搜索框固定在顶上，性别和排序改成胶囊按钮。<br>详情页重做成笔记样式：整幅大图、标签胶囊、分段正文。<br>后台「资料」页支持<b>多选</b>：勾一行或全选，再一次性隐藏、显示、置顶、删除。<br>去掉「上传后请添加微信完成审核」这句已经过时的提示。', type: 'feat' },
     { v: '6.9.70', d: '2026-12-01', note: '内部管理员可以改<b>任意一份档案</b>了。<br>以前点「编辑档案」能打开表单，填完却提示「这份资料不是你上传的」—— 服务端只认上传者本人。现在服务端会核对内部管理员身份：<b>CP001、CP002 这类账号</b>可以改任何人提交的资料，普通用户仍然只能改自己那一份。', type: 'fix' },
     { v: '6.9.69', d: '2026-12-01', note: '内部管理员可以直接把档案设为<b>隐藏 / 恢复显示</b>了。<br>以前在前台点「隐藏档案」没反应 —— 因为这一步要整份写回数据库，而内部管理员登录时并不会拿到写密钥，请求直接被拒。现在改走服务端：只改这一条的显示状态，并记入操作日志，不需要密钥。<br>位置不变：点开任意嘉宾详情，底部「🙈 隐藏档案 / 👁️ 取消隐藏」。', type: 'fix' },
@@ -6862,6 +6956,10 @@ window.__glassBootDone = function () {
     const fileInput = document.getElementById('editAvatarInput');
     if (nameInput) nameInput.value = fresh.name || '';
     if (groupInput) groupInput.value = fresh.groupName || '';
+    const cityInput = document.getElementById('editCityInput');
+    const bioInput = document.getElementById('editBioInput');
+    if (cityInput) cityInput.value = fresh.city || '';
+    if (bioInput) bioInput.value = fresh.bio || '';
     if (fileInput) fileInput.value = '';
     if (img) { img.src = fresh.avatar || ''; img.style.display = fresh.avatar ? 'block' : 'none'; }
     if (fallback) { fallback.textContent = (fresh.name || '?').charAt(0); fallback.style.display = fresh.avatar ? 'none' : 'flex'; }
@@ -6893,6 +6991,19 @@ window.__glassBootDone = function () {
   }
 
   // 保存昵称 / 群名 / 头像
+  // 保存账号资料后从远端重新拉一份 users / profiles，保证落款、留言昵称、统计都同步（v6.9.72）
+  async function refreshStateAfterUserUpdate() {
+    try {
+      const r = await __readState();
+      if (r && r.data) {
+        if (Array.isArray(r.data.users)) appState.users = r.data.users;
+        if (Array.isArray(r.data.profiles)) appState.profiles = r.data.profiles;
+      }
+    } catch (e) {
+      console.warn('刷新账号资料失败：', e && e.message);
+    }
+  }
+
   async function handleEditProfile(e) {
     e.preventDefault();
     const u = getCurrentUser();
@@ -6910,7 +7021,23 @@ window.__glassBootDone = function () {
     const oldName = localUser ? localUser.name : u.name;
     if (btn) { btn.disabled = true; btn.textContent = '保存中…'; }
     const newAvatar = window.__editAvatarData || '';
+    const bioInput = document.getElementById('editBioInput');
+    const cityInput = document.getElementById('editCityInput');
+    const bio = bioInput ? (bioInput.value || '').trim() : '';
+    const city = cityInput ? (cityInput.value || '').trim() : '';
+    if (bio.length > 120) { showAlert('简介最多 120 个字'); return; }
+    if (city.length > 30) { showAlert('城市最多 30 个字'); return; }
+    const patch = { name: name, groupName: groupName, bio: bio, city: city };
+    if (newAvatar) patch.avatar = newAvatar;
     try {
+      // 有写密钥（管理员后台登录留下的）走整份写回；普通用户走服务端 update_user，
+      // 只改自己这一条 —— 否则会像点赞那样报「写入密钥未配置」。
+      const canWhole = typeof SyncLayer !== 'undefined' && typeof SyncLayer.canWrite === 'function' && SyncLayer.canWrite();
+      const hasRpc = typeof SyncLayer !== 'undefined' && typeof SyncLayer.updateUser === 'function';
+      if (!canWhole && hasRpc) {
+        await SyncLayer.updateUser(u.id, patch);
+        await refreshStateAfterUserUpdate();
+      } else {
       // 以远端最新数据为基线修改，避免把别人同时段的改动覆盖掉
       await patchRemoteState(function(base) {
         if (!Array.isArray(base.users)) base.users = [];
@@ -6921,6 +7048,8 @@ window.__glassBootDone = function () {
         }
         bu.name = name;
         bu.groupName = groupName;
+        bu.bio = bio;
+        bu.city = city;
         if (newAvatar) bu.avatar = newAvatar;
         // 同步昵称到该用户发过的资料（改名了，落款也跟着变）
         (base.profiles || []).forEach(function(p) {
@@ -6933,6 +7062,7 @@ window.__glassBootDone = function () {
           });
         });
       }, 'update profile ' + name);
+      }
       setCurrentUser((appState.users || []).find(function(x) { return String(x.id) === String(u.id); }) || u);
       window.__editAvatarData = '';
       toggleModal('profileEditModal', false);
@@ -8304,8 +8434,10 @@ window.__glassBootDone = function () {
         const cUser = (appState.users || []).find(function(x) { return String(x.id) === String(c.uid); });
         return '<div style="padding:8px 0; border-bottom:1px dashed var(--border);">' +
           '<div style="display:flex; align-items:center; gap:8px;">' +
+          '<span' + (c.uid ? ' style="display:flex; align-items:center; gap:8px; min-width:0; cursor:pointer;" onclick="event.stopPropagation(); openUserPage(\'' + String(c.uid) + '\')"' : ' style="display:flex; align-items:center; gap:8px; min-width:0;"') + '>' +
           '<span style="width:22px; height:22px; border-radius:50%; overflow:hidden; flex-shrink:0;">' + avatarHtml({ name: c.name, avatar: cUser ? cUser.avatar : '' }, 22, 11) + '</span>' +
           '<span style="font-weight:700; font-size:12px;">' + escapeHtml(c.name) + '</span>' +
+          '</span>' +
           '<span style="font-size:10px; color:var(--text-muted);">' + ts + '</span>' +
           (canDel ? '<span style="margin-left:auto;"><button class="btn btn-outline" style="font-size:10px; padding:2px 8px; color:var(--danger); border-color:#fca5a5;" onclick="deleteComment(' + item.id + ', ' + c.id + ')">删除</button></span>' : '') +
           '</div>' +
@@ -12700,6 +12832,152 @@ window.__glassBootDone = function () {
     openAddForm('public');
   }
 
+  // ================= 用户主页（v6.9.72） =================
+  // 「我的」页头部点进去＝自己的主页；卡片、详情页、留言区的头像昵称点进去＝别人的主页。
+  function findUserById(uid) {
+    return (appState.users || []).find(function (x) { return String(x.id) === String(uid); }) || null;
+  }
+  function upDateText(ts) {
+    const n = Number(ts) || 0;
+    if (!n) return '';
+    const d = new Date(n);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function openUserPage(uid) {
+    if (uid === undefined || uid === null || String(uid) === '') return;
+    window.__userPageUid = String(uid);
+    renderUserPage();
+    toggleModal('userPageModal', true);
+  }
+  function closeUserPage() { toggleModal('userPageModal', false); }
+  function userPageEdit() { closeUserPage(); setTimeout(function () { openEditProfileModal(); }, 170); }
+  function userPagePublish() { closeUserPage(); switchTab('publish'); }
+  function openProfileFromUserPage(id) {
+    closeUserPage();
+    setTimeout(function () { openDetail(id); }, 180);
+  }
+
+  function renderUserPage() {
+    const uid = window.__userPageUid || '';
+    const me = getCurrentUser();
+    const isMe = !!(me && String(me.id) === uid);
+    const u = findUserById(uid) || (isMe ? me : null) || {};
+    const name = u.name || '未知用户';
+
+    const ava = document.getElementById('upAva');
+    if (ava) ava.innerHTML = avatarHtml({ name: name, avatar: u.avatar || '' }, 80, 32);
+
+    const isOfficial = !!u._key || String(u.id || '').indexOf('staff-') === 0 || String(u.id || '') === 'super';
+    const nameEl = document.getElementById('upName');
+    if (nameEl) {
+      nameEl.innerHTML = escapeHtml(name) +
+        (isMe ? '<span class="up-badge">我自己</span>' : '') +
+        (isOfficial ? '<span class="up-badge">官方</span>' : '');
+    }
+
+    const subParts = [];
+    if (u.groupName) subParts.push('群名 ' + u.groupName);
+    if (u.city) subParts.push(u.city);
+    const joined = upDateText(u.createdAt);
+    if (joined) subParts.push('加入于 ' + joined);
+    const subEl = document.getElementById('upSub');
+    if (subEl) subEl.textContent = subParts.join(' · ') || (isMe ? '还没填群名和城市，点右边「编辑」补上' : '这个人很懒，什么都没写');
+
+    const bioEl = document.getElementById('upBio');
+    if (bioEl) {
+      bioEl.textContent = u.bio || '';
+      bioEl.style.display = u.bio ? 'block' : 'none';
+    }
+
+    // 资料：自己看全部（含待审核、隐藏），别人只看公开的
+    const allMine = (appState.profiles || []).filter(function (p) { return String(p.uploaderUid) === uid; });
+    const shown = (isMe ? allMine : allMine.filter(function (p) { return p.status === 'approved' && !p.isHidden; }))
+      .slice().sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+
+    let likeTotal = 0;
+    shown.forEach(function (p) { likeTotal += (p.likes || []).length; });
+
+    const myComments = [];
+    (appState.profiles || []).forEach(function (p) {
+      (p.comments || []).forEach(function (c) {
+        if (String(c.uid) === uid) myComments.push({ c: c, p: p });
+      });
+    });
+    myComments.sort(function (a, b) { return (b.c.time || 0) - (a.c.time || 0); });
+
+    const statsEl = document.getElementById('upStats');
+    if (statsEl) {
+      statsEl.innerHTML =
+        '<div><b>' + shown.length + '</b>' + (isMe ? '我发布的' : '资料') + '</div>' +
+        '<div><b>' + likeTotal + '</b>收到的赞</div>' +
+        '<div><b>' + myComments.length + '</b>留言</div>';
+    }
+
+    const actEl = document.getElementById('upActions');
+    if (actEl) {
+      actEl.innerHTML = isMe
+        ? '<button class="btn btn-primary" onclick="userPageEdit()">编辑资料</button>' +
+          '<button class="btn btn-outline" onclick="userPagePublish()">发资料</button>'
+        : '';
+    }
+
+    const secP = document.getElementById('upSecProfiles');
+    if (secP) secP.innerHTML = (isMe ? '我的资料' : 'Ta 的资料') +
+      (shown.length ? ' <small>' + shown.length + ' 份</small>' : '');
+
+    const gridEl = document.getElementById('upGrid');
+    if (gridEl) {
+      if (!shown.length) {
+        gridEl.innerHTML = '<div class="up-empty">' + (isMe ? '你还没有发布资料，点底部「＋」发一条吧' : '还没有公开的资料') + '</div>';
+      } else {
+        gridEl.innerHTML = shown.slice(0, 30).map(function (p) {
+          const ml = Array.isArray(p.mediaList) ? p.mediaList : [];
+          const first = ml[0] || null;
+          let cover = '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#c8c8c8;font-size:22px;">🖼</div>';
+          if (first && first.url) {
+            const isVid = String(first.type || '').indexOf('video') === 0;
+            cover = isVid
+              ? '<video src="' + safeMediaUrl(first.url) + '" muted playsinline preload="metadata"></video>'
+              : '<img src="' + safeMediaUrl(first.url) + '" alt="" loading="lazy" decoding="async">';
+          }
+          const metaBits = [pf(p, '国家/城市'), (pf(p, '年龄') ? pf(p, '年龄') + '岁' : '')].filter(Boolean).join(' · ');
+          const hiddenTag = p.isHidden ? ' · 已隐藏' : (p.status === 'pending' ? ' · 待审核' : '');
+          return '<div class="up-item" onclick="openProfileFromUserPage(' + JSON.stringify(String(p.id)) + ')">' +
+            '<div class="up-thumb">' + cover + '</div>' +
+            '<div class="up-item-t">' + escapeHtml(pf(p, '姓名', '未填')) + '</div>' +
+            '<div class="up-item-m">' + escapeHtml(metaBits + hiddenTag) + ' · ♡ ' + (p.likes || []).length + '</div>' +
+            '</div>';
+        }).join('');
+      }
+    }
+
+    const secC = document.getElementById('upSecComments');
+    if (secC) secC.innerHTML = (isMe ? '我的留言' : 'Ta 的留言') +
+      (myComments.length ? ' <small>' + myComments.length + ' 条</small>' : '');
+
+    const cmtEl = document.getElementById('upComments');
+    if (cmtEl) {
+      if (!myComments.length) {
+        cmtEl.innerHTML = '<div class="up-empty">' + (isMe ? '你还没给别人留过言' : '还没有留言') + '</div>';
+      } else {
+        cmtEl.innerHTML = myComments.slice(0, 20).map(function (x) {
+          const t = new Date(x.c.time || 0);
+          const ts = (t.getMonth() + 1) + '/' + t.getDate() + ' ' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
+          return '<div class="up-cmt" onclick="openProfileFromUserPage(' + JSON.stringify(String(x.p.id)) + ')">' +
+            '<div class="up-cmt-t">在《' + escapeHtml(pf(x.p, '姓名', '未填')) + '》的留言 · ' + ts + '</div>' +
+            '<div class="up-cmt-x">' + escapeHtml(x.c.text || '') + '</div></div>';
+        }).join('');
+      }
+    }
+
+    const footEl = document.getElementById('upFoot');
+    if (footEl) {
+      footEl.innerHTML = isMe
+        ? '<div style="font-size:11.5px; color:#a1a1a1; line-height:1.7;">头像、昵称、群名、简介只影响你的账号展示，不会改动你发布的嘉宾资料内容。</div>'
+        : '';
+    }
+  }
+
   // 渲染个人主页
   function renderProfilePage() {
     const u = getCurrentUser();
@@ -12723,15 +13001,27 @@ window.__glassBootDone = function () {
     if (needLogin) needLogin.style.display = 'none';
     if (loggedIn) loggedIn.style.display = 'block';
     // 头部
-    const fresh = (appState.users || []).find(function(x) { return x.id === u.id; }) || u;
+    const fresh = (appState.users || []).find(function(x) { return String(x.id) === String(u.id); }) || u;
+    // 头部：头像和昵称都能点进自己的主页（v6.9.72）
+    const myAll = (appState.profiles || []).filter(function(p) { return String(p.uploaderUid) === String(u.id); });
+    const myLikeTotal = myAll.reduce(function(n, p) { return n + (p.likes || []).length; }, 0);
+    let myCmtTotal = 0;
+    (appState.profiles || []).forEach(function(p) {
+      (p.comments || []).forEach(function(c) { if (String(c.uid) === String(u.id)) myCmtTotal++; });
+    });
+    const mySub = [fresh.groupName ? '群名 ' + fresh.groupName : '未填群名', fresh.city || ''].filter(Boolean).join(' · ');
     document.getElementById('profileHeader').innerHTML =
       '<div style="display:flex; align-items:center; gap:14px; padding:20px; background:var(--card-bg); border:1px solid var(--border); border-radius:12px; margin-bottom:12px;">' +
-      '<div style="width:64px; height:64px; border-radius:50%; overflow:hidden; flex-shrink:0; border:2px solid var(--border);">' + avatarHtml(fresh, 64, 26) + '</div>' +
-      '<div style="flex:1; min-width:0;">' +
+      '<div onclick="openUserPage(\'' + String(u.id) + '\')" style="width:64px; height:64px; border-radius:50%; overflow:hidden; flex-shrink:0; border:2px solid var(--border); cursor:pointer;">' + avatarHtml(fresh, 64, 26) + '</div>' +
+      '<div style="flex:1; min-width:0; cursor:pointer;" onclick="openUserPage(\'' + String(u.id) + '\')">' +
       '<div style="font-size:18px; font-weight:700;">' + escapeHtml(fresh.name) + '</div>' +
-      (fresh.groupName ? '<div style="font-size:12px; color:var(--text-muted);">群名：' + escapeHtml(fresh.groupName) + '</div>' : '<div style="font-size:12px; color:var(--text-muted);">（注册时未填群名）</div>') +
+      '<div style="font-size:12px; color:var(--text-muted);">' + escapeHtml(mySub) + '</div>' +
+      '<div style="font-size:11.5px; color:var(--text-muted); margin-top:4px;">资料 ' + myAll.length + ' · 收到赞 ' + myLikeTotal + ' · 留言 ' + myCmtTotal + '</div>' +
       '</div>' +
-      '<button class="btn btn-outline" style="font-size:12px; padding:7px 12px; flex-shrink:0;" onclick="openEditProfileModal()">编辑</button>' +
+      '<div style="display:flex; flex-direction:column; gap:6px; flex-shrink:0;">' +
+      '<button class="btn btn-outline" style="font-size:12px; padding:5px 12px; white-space:nowrap;" onclick="openUserPage(\'' + String(u.id) + '\')">我的主页</button>' +
+      '<button class="btn btn-outline" style="font-size:12px; padding:5px 12px; white-space:nowrap;" onclick="openEditProfileModal()">编辑资料</button>' +
+      '</div>' +
       '</div>';
     // 我发布的资料
     const myProfiles = (appState.profiles || []).filter(function(p) { return p.uploaderUid === u.id; })
@@ -13450,8 +13740,10 @@ window.__glassBootDone = function () {
           ${pf(item, '一句话介绍') ? `<div class="card-quote">${pf(item, '一句话介绍')}</div>` : ''}
           ${(canSeeInternalTags() && (item.guestNo || item.profileNo)) || uploaderTag(item) ? `<div class="xhs-tags">${canSeeInternalTags() && (item.guestNo || item.profileNo) ? `<span class="uploader-tag">编号 ${escapeHtml(item.guestNo || item.profileNo)}</span>` : ''}${canSeeInternalTags() && typeof item.sortOrder === 'number' ? `<span class="uploader-tag">${posText(item.sortOrder)}</span>` : ''}</div>` : ''}
           <div class="xhs-foot">
-            <span class="xhs-ava">${escapeHtml(String(item['姓名'] || '?').slice(0, 1))}</span>
-            <span class="xhs-name">${escapeHtml(item.uploaderName || '匿名用户')}</span>
+            <span class="xhs-who"${item.uploaderUid ? ` onclick="event.stopPropagation(); openUserPage('${escapeHtml(String(item.uploaderUid))}')"` : ''}>
+              <span class="xhs-ava">${escapeHtml(String(item.uploaderName || item['姓名'] || '?').slice(0, 1))}</span>
+              <span class="xhs-name">${escapeHtml(item.uploaderName || '匿名用户')}</span>
+            </span>
             <span class="xhs-like">♡ ${(item.likes || []).length}</span>
           </div>
         </div>
@@ -14197,6 +14489,15 @@ window.__glassBootDone = function () {
           <span class="note-time">${escapeHtml(fmtDateTime(item.createdAt) || (item.uploadDate || '近期'))}</span>
         </div>
       </div>
+
+      ${item.uploaderUid ? `<div class="note-author" onclick="openUserPage('${escapeHtml(String(item.uploaderUid))}')">
+        <span class="na-ava">${avatarHtml({ name: item.uploaderName || '匿名用户', avatar: (findUserById(item.uploaderUid) || {}).avatar || '' }, 32, 14)}</span>
+        <span>
+          <span class="na-name">${escapeHtml(item.uploaderName || '匿名用户')}</span>
+          ${item.uploaderGroupName ? `<span class="na-sub"> · ${escapeHtml(item.uploaderGroupName)}</span>` : ''}
+        </span>
+        <span class="na-go">看 Ta 的主页 ›</span>
+      </div>` : ''}
 
       <div class="note-facts">
         ${pf(item, '身高') ? `<span>身高 ${pf(item, '身高')}</span>` : ''}
