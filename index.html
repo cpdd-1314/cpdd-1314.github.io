@@ -27,7 +27,7 @@
 
   <!-- 数据同步层：优先 Supabase 实时，未配置或不可达时自动降级为 GitHub 轮询。
        单独成文件而不是内联，是为了让 admin.html 也能复用同一套读写逻辑。 -->
-  <script src="sync.js?v=6.9.70" onerror="window.__SYNC_MISSING__=true"></script>
+  <script src="sync.js?v=6.9.71" onerror="window.__SYNC_MISSING__=true"></script>
 
   <!-- 搜索与分享信息 -->
   <meta name="description" content="全球找对象 —— 面向全球华人的公开交友资料展示平台。真人照片视频、城市筛选、条件说清、人工审核，加微信或进群直接联系。">
@@ -1790,7 +1790,202 @@
     }
     /* 滚动进行中：临时提升重绘效率（由 JS 加 .is-scrolling，停止后 120ms 移除） */
     html.is-scrolling .profile-section { pointer-events: auto; }
-  </style>
+  
+    /* ===== 小红书风格信息流（v6.9.71） ===== */
+    #tab-home.tab-page { max-width: 1120px; }
+    #tab-home .container { max-width: 100%; }
+    #cardsContainer.grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 10px;
+      align-items: start;
+    }
+    @media (min-width: 680px) {
+      #cardsContainer.grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    }
+    @media (min-width: 1040px) {
+      #cardsContainer.grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 16px; }
+    }
+    #cardsContainer .card {
+      background: transparent !important;
+      border: none !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      overflow: visible;
+      display: flex;
+      flex-direction: column;
+      padding: 0;
+    }
+    #cardsContainer .card:hover { transform: none; box-shadow: none; }
+    #cardsContainer .card.is-pinned { border: none !important; }
+    #cardsContainer .card.is-hidden { opacity: .55; border: none !important; }
+    #cardsContainer .card-media-wrap {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 3 / 4;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #f2f2f2;
+      border: 1px solid rgba(0,0,0,.045);
+    }
+    #cardsContainer .card-media-wrap > img,
+    #cardsContainer .card-media-wrap > video,
+    #cardsContainer .card-media-wrap > div > video {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+    }
+    #cardsContainer .card-body { padding: 8px 2px 0; }
+    #cardsContainer .card-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      line-height: 1.4;
+      color: #1f1f1f;
+      display: -webkit-box;
+      -webkit-line-clamp: 1;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      margin: 0;
+    }
+    #cardsContainer .card-title small { display: none; }
+    #cardsContainer .card-loc { display: none; }
+    #cardsContainer .card-meta {
+      font-size: 11.5px;
+      color: #8b8b8b;
+      margin-top: 3px;
+      line-height: 1.35;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #cardsContainer .card-quote {
+      font-size: 12px;
+      color: #6b6b6b;
+      margin-top: 4px;
+      line-height: 1.45;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      font-style: normal;
+    }
+    #cardsContainer .xhs-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 5px; }
+    #cardsContainer .xhs-tags .uploader-tag { font-size: 10px; padding: 1px 5px; }
+    #cardsContainer .xhs-foot {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 7px;
+      font-size: 11.5px;
+      color: #9a9a9a;
+      min-height: 18px;
+    }
+    #cardsContainer .xhs-ava {
+      width: 18px; height: 18px; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 10px; font-weight: 700; color: #fff; flex-shrink: 0;
+      background: #c9c9c9;
+    }
+    #cardsContainer .xhs-name {
+      flex: 1; min-width: 0;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    #cardsContainer .xhs-like { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; }
+    #cardsContainer .pin-badge, #cardsContainer .media-badge, #cardsContainer .date-badge {
+      font-size: 10px; padding: 2px 6px; border-radius: 6px;
+    }
+    #cardsContainer .date-badge { display: none; }
+
+    /* 顶部栏（小红书式） */
+    header.xhs-top {
+      position: sticky; top: 0; z-index: 60;
+      background: rgba(255,255,255,.94);
+      -webkit-backdrop-filter: saturate(180%) blur(14px);
+      backdrop-filter: saturate(180%) blur(14px);
+      border-bottom: 1px solid rgba(0,0,0,.055);
+      padding: 10px 0;
+      margin-bottom: 0;
+      gap: 14px;
+      flex-wrap: nowrap;
+    }
+    header.xhs-top .title-group h1 { font-size: 20px; letter-spacing: -.4px; }
+    header.xhs-top .title-group p { font-size: 11px; margin-top: 0; opacity: .55; }
+    .xhs-search-wrap { flex: 1 1 auto; min-width: 0; display: flex; justify-content: center; }
+    .xhs-search {
+      width: 100%; max-width: 420px; height: 36px;
+      border: none; border-radius: 18px;
+      background: #f4f4f5; padding: 0 16px;
+      font-size: 13px; color: #1f1f1f;
+      transition: background .15s ease;
+    }
+    .xhs-search::placeholder { color: #a1a1a1; }
+    .xhs-search:focus { outline: none; background: #ececee; }
+    header.xhs-top .btn-group { flex-shrink: 0; }
+
+    .toolbar {
+      background: transparent;
+      border: none;
+      padding: 12px 0 6px;
+      margin-bottom: 4px;
+      gap: 8px;
+    }
+    .filter-btn {
+      border: none;
+      background: #f4f4f5;
+      color: #444;
+      border-radius: 999px;
+      padding: 6px 15px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .filter-btn.active { background: #1f1f1f; color: #fff; }
+    .select-control {
+      border-radius: 999px;
+      border: none;
+      background: #f4f4f5;
+      font-size: 12.5px;
+      padding: 6px 10px;
+    }
+    @media (max-width: 720px) {
+      #floatWrap { left: auto !important; right: 12px; bottom: 92px; align-items: flex-end; }
+      #wechatFloat, #floatGroup { width: 44px; height: 44px; padding: 0; border-radius: 50%; justify-content: center; }
+      #wechatFloat span, #floatGroup span { display: none; }
+      #floatCollapseBtn { display: none; }
+      header.xhs-top { flex-wrap: wrap; padding: 8px 0 10px; }
+      header.xhs-top .title-group p { display: none; }
+      .xhs-search-wrap { order: 3; flex-basis: 100%; }
+      .xhs-search { max-width: none; }
+      .toolbar { padding-top: 10px; }
+    }
+
+    /* ===== 详情（笔记页，v6.9.71） ===== */
+    #detailModal .modal { max-width: 700px; padding: 0 0 26px; overflow-x: hidden; overflow-y: auto; max-height: 92vh; }
+    #detailModal .media-viewer { height: min(52vh, 560px); background: #f4f4f5; }
+    #detailModal .close-btn { position: absolute; right: 12px; top: 12px; z-index: 30; width: 30px; height: 30px; border-radius: 50%; background: rgba(0,0,0,.42); color: #fff; display: flex; align-items: center; justify-content: center; }
+    #detailModal .media-gallery { margin: 0 0 12px; }
+    #detailModal .media-viewer { border-radius: 0; overflow: hidden; background: #f2f2f2; border: none; }
+    #detailModal .thumbnail-bar { padding: 10px 18px 0; }
+    #detailModal .thumb-item { border-radius: 8px; overflow: hidden; }
+
+    .note-head { padding: 14px 18px 0; }
+    .note-title { font-size: 19px; font-weight: 800; letter-spacing: -.2px; line-height: 1.3; margin: 0; color: #1a1a1a; }
+    .note-title .note-sub { font-size: 13px; font-weight: 500; color: #8f8f8f; margin-left: 6px; }
+    .note-tags { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 9px; }
+    .note-chip { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #f4f4f5; color: #666; }
+    .note-chip.chip-pin { background: #fdf3e3; color: #a16207; }
+    .note-time { font-size: 11px; color: #b3b3b3; margin-left: auto; }
+    .note-facts { display: flex; gap: 8px; flex-wrap: wrap; padding: 12px 18px 0; }
+    .note-facts span { font-size: 12px; color: #555; background: #f7f7f8; border-radius: 8px; padding: 5px 10px; max-width: 100%; }
+    .note-body { padding: 2px 18px 0; }
+    .note-body section { margin-top: 16px; }
+    .note-body h3 { font-size: 13px; font-weight: 700; color: #1a1a1a; margin: 0 0 5px; }
+    .note-body h3::before { content: ''; display: inline-block; width: 3px; height: 12px; background: #ff2e4d; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+    .note-body p { font-size: 14px; line-height: 1.72; color: #333; margin: 0; white-space: pre-wrap; word-break: break-word; }
+    .note-body .note-quote { font-size: 14.5px; color: #444; font-style: italic; }
+    @media (max-width: 720px) {
+      #detailModal .modal { max-width: none; border-radius: 18px 18px 0 0; max-height: 94vh; }
+      .note-title { font-size: 18px; }
+      .note-body p { font-size: 14.5px; }
+    }
+</style>
 </head>
 <body>
 
@@ -1855,17 +2050,20 @@ window.__glassBootDone = function () {
 
 <main id="tab-home" class="tab-page">
 <div class="container">
-  <header>
+  <header class="xhs-top">
     <div class="title-group">
       <h1 id="secretTitle" onclick="handleSecretClick()">全球找对象</h1>
       <p>快速找到心目中的伴侣</p>
+    </div>
+    <div class="xhs-search-wrap">
+      <input type="text" id="searchInput" class="xhs-search" placeholder="搜索姓名 / 城市 / 职业" oninput="renderCards()">
     </div>
     <div class="btn-group">
       <button class="btn btn-wechat" onclick="openWechatModal()">
         <svg class="wechat-icon" viewBox="0 0 24 24">
           <path d="M9.5 4C4.8 4 1 7.4 1 11.5c0 2.4 1.3 4.5 3.4 5.9l-.9 2.6 3.1-1.6c.9.3 2 .5 2.9.5.3 0 .7 0 1-.1-.3-.7-.4-1.5-.4-2.3 0-4.1 3.8-7.5 8.5-7.5.3 0 .7 0 1 .1C19.1 6.8 14.8 4 9.5 4zm-2.2 4.2c.7 0 1.2.6 1.2 1.2s-.6 1.2-1.2 1.2c-.7 0-1.2-.6-1.2-1.2s.5-1.2 1.2-1.2zm4.8 0c.7 0 1.2.6 1.2 1.2s-.6 1.2-1.2 1.2c-.7 0-1.2-.6-1.2-1.2s.5-1.2 1.2-1.2zm6.9 3.8c-3.9 0-7 2.7-7 6 0 3.3 3.1 6 7 6 .8 0 1.6-.1 2.4-.4l2.5 1.3-.7-2.1c1.7-1.1 2.8-2.8 2.8-4.8 0-3.3-3.1-6-7-6zm-2.5 3.5c.5 0 .9.4.9.9s-.4.9-.9.9-.9-.4-.9-.9.4-.9.9-.9zm4.2 0c.5 0 .9.4.9.9s-.4.9-.9.9-.9-.4-.9-.9.4-.9.9-.9z"/>
         </svg>
-        <span>上传后请添加微信完成审核</span>
+        <span>加微信</span>
       </button>
 
       <span id="userArea" style="display:inline-flex; gap:6px; align-items:center; flex-wrap:wrap;">
@@ -1890,10 +2088,6 @@ window.__glassBootDone = function () {
         <option value="age_asc">年龄：从小到大</option>
         <option value="age_desc">年龄：从大到小</option>
       </select>
-    </div>
-
-    <div class="toolbar-right">
-      <input type="text" id="searchInput" class="search-input" placeholder="搜索姓名/城市/职业/日期..." oninput="renderCards()">
     </div>
   </div>
 
@@ -2322,8 +2516,8 @@ window.__glassBootDone = function () {
   <div class="modal" style="max-width:340px; padding: 20px;">
     <button class="close-btn" onclick="toggleModal('wechatModal', false)">×</button>
     <div class="wechat-modal-content">
-      <h2 style="font-size:17px; margin-bottom:2px;">上传后请添加微信完成审核</h2>
-      <p style="font-size:12px; color:var(--text-muted);">请扫码或复制微信号，添加后完成资料审核</p>
+      <h2 style="font-size:17px; margin-bottom:2px;">联系我们</h2>
+      <p style="font-size:12px; color:var(--text-muted);">扫码或复制微信号，有问题随时联系</p>
       <img id="wechatQrDisplay" src="" alt="微信名片" class="original-qr-img">
       <div class="wechat-id-box">
         <span>微信号：<strong id="wechatIdText"></strong></span>
@@ -3261,8 +3455,9 @@ window.__glassBootDone = function () {
   //   ✨ 一般新功能       → +0.1.0
   //   🔥 超大改动         → +1.0.0
   //   🔥🔥 超级大改动     → +1.0.0.0（四位版本号，整站级重构）
-  const APP_VERSION = '6.9.70';
+  const APP_VERSION = '6.9.71';
   const CHANGELOG = [
+    { v: '6.9.71', d: '2026-12-01', note: '首页换成图文信息流。<br>大图卡片：手机两列、电脑四列，图片统一 3:4 竖版，标题下面是头像、昵称和点赞数；顶部搜索框固定在顶上，性别和排序改成胶囊按钮。<br>详情页重做成笔记样式：整幅大图、标签胶囊、分段正文。<br>后台「资料」页支持<b>多选</b>：勾一行或全选，再一次性隐藏、显示、置顶、删除。<br>去掉「上传后请添加微信完成审核」这句已经过时的提示。', type: 'feat' },
     { v: '6.9.70', d: '2026-12-01', note: '内部管理员可以改<b>任意一份档案</b>了。<br>以前点「编辑档案」能打开表单，填完却提示「这份资料不是你上传的」—— 服务端只认上传者本人。现在服务端会核对内部管理员身份：<b>CP001、CP002 这类账号</b>可以改任何人提交的资料，普通用户仍然只能改自己那一份。', type: 'fix' },
     { v: '6.9.69', d: '2026-12-01', note: '内部管理员可以直接把档案设为<b>隐藏 / 恢复显示</b>了。<br>以前在前台点「隐藏档案」没反应 —— 因为这一步要整份写回数据库，而内部管理员登录时并不会拿到写密钥，请求直接被拒。现在改走服务端：只改这一条的显示状态，并记入操作日志，不需要密钥。<br>位置不变：点开任意嘉宾详情，底部「🙈 隐藏档案 / 👁️ 取消隐藏」。', type: 'fix' },
     { v: '6.9.68', d: '2026-12-01', note: '点赞、收藏、留言、举报恢复正常。<br>这几个操作以前都要「把整份数据写回数据库」，而写回需要管理员密钥 —— 普通账号没有，所以一点就报<b>写入密钥未配置</b>。现在改成服务端只改这一条记录，不需要密钥；通知也由服务端一并写，重复点赞不会反复提醒对方。', type: 'fix' },
@@ -13175,7 +13370,7 @@ window.__glassBootDone = function () {
     // 按页切片
     const pageItems = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
-    container.innerHTML = pageItems.map(buildCardHTML).join('');
+    container.innerHTML = pageItems.map(function (it) { return buildCardHTML(it, false); }).join('');
     // 媒体懒加载：新渲染的元素注册进 IntersectionObserver
     if (window.__lazyMediaScan) window.__lazyMediaScan();
 
@@ -13250,17 +13445,15 @@ window.__glassBootDone = function () {
           ${inAdminView ? `<button class="copy-link-btn" title="复制该嘉宾的直达链接（任何状态均可）" onclick="copyProfileLink(${item.id}); event.stopPropagation();">复制</button>` : ''}
         </div>
         <div class="card-body">
-          <div class="card-title">
-            <span>${pf(item, '姓名', '未填')} <small style="font-weight:normal; font-size:13px; color:var(--text-muted);">(${pf(item, '性别', '-')})</small></span>
-            <span class="card-loc">${pf(item, '国家/城市')}</span>
+          <div class="card-title">${pf(item, '姓名', '未填')}<small> (${pf(item, '性别', '-')})</small></div>
+          <div class="card-meta">${[pf(item, '性别'), (pf(item, '年龄') ? pf(item, '年龄') + '岁' : ''), pf(item, '国家/城市'), pf(item, '职业/学生')].filter(Boolean).join(' · ')}</div>
+          ${pf(item, '一句话介绍') ? `<div class="card-quote">${pf(item, '一句话介绍')}</div>` : ''}
+          ${(canSeeInternalTags() && (item.guestNo || item.profileNo)) || uploaderTag(item) ? `<div class="xhs-tags">${canSeeInternalTags() && (item.guestNo || item.profileNo) ? `<span class="uploader-tag">编号 ${escapeHtml(item.guestNo || item.profileNo)}</span>` : ''}${canSeeInternalTags() && typeof item.sortOrder === 'number' ? `<span class="uploader-tag">${posText(item.sortOrder)}</span>` : ''}</div>` : ''}
+          <div class="xhs-foot">
+            <span class="xhs-ava">${escapeHtml(String(item['姓名'] || '?').slice(0, 1))}</span>
+            <span class="xhs-name">${escapeHtml(item.uploaderName || '匿名用户')}</span>
+            <span class="xhs-like">♡ ${(item.likes || []).length}</span>
           </div>
-          <div class="card-meta">${pf(item, '年龄') ? pf(item, '年龄') + '岁 · ' : ''}${pf(item, '身高')} · ${pf(item, '职业/学生')}</div>
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
-            ${canSeeInternalTags() && (item.guestNo || item.profileNo) ? `<span class="uploader-tag">编号 ${escapeHtml(item.guestNo || item.profileNo)}</span>` : '<span></span>'}
-            ${canSeeInternalTags() && typeof item.sortOrder === 'number' ? `<span class="uploader-tag">${posText(item.sortOrder)}</span>` : ''}
-            ${uploaderTag(item)}
-          </div>
-          <div class="card-quote">“${pf(item, '一句话介绍', '暂无一句话介绍')}”</div>
         </div>
       </div>
     `;
@@ -13992,39 +14185,37 @@ window.__glassBootDone = function () {
         <div class="thumbnail-bar" id="thumbBar"></div>
       </div>
 
-      <div class="modal-title" style="margin-bottom:14px;">
-        <h2>
-          ${item.isPinned ? '<span style="color:var(--pin-gold); font-size:16px;">[已置顶] </span>' : ''}
-          ${pf(item, '姓名', '未填')}
-          <span style="font-size:14px; color:var(--text-muted); font-weight:normal;">(${pf(item, '性别', '-')} · ${pf(item, '性取向', '未填')})</span>
+      <div class="note-head">
+        <h2 class="note-title">${pf(item, '姓名', '未填')}
+          <span class="note-sub">${[pf(item, '性别'), (pf(item, '年龄') ? pf(item, '年龄') + '岁' : ''), pf(item, '国家/城市')].filter(Boolean).join(' · ')}</span>
         </h2>
-        <div style="display:flex; justify-content:space-between; align-items:center; color:var(--text-muted); font-size:12px; margin-top:4px;">
-          <span>${pf(item, '国家/城市', '未填')}</span>
-          <span>⏰ 提交时间：${escapeHtml(fmtDateTime(item.createdAt) || (item.uploadDate || '近期'))}</span>
-        </div>
-        <div style="display:flex; gap:6px; margin-top:6px; flex-wrap:wrap;">
-          ${canSeeInternalTags() && (item.guestNo || item.profileNo) ? `<span class="uploader-tag">编号 ${escapeHtml(item.guestNo || item.profileNo)}</span>` : ''}
-          ${canSeeInternalTags() && typeof item.sortOrder === 'number' ? `<span class="uploader-tag">${posText(item.sortOrder)}</span>` : ''}
+        <div class="note-tags">
+          ${item.isPinned ? '<span class="note-chip chip-pin">置顶</span>' : ''}
+          ${canSeeInternalTags() && (item.guestNo || item.profileNo) ? `<span class="note-chip">编号 ${escapeHtml(item.guestNo || item.profileNo)}</span>` : ''}
+          ${canSeeInternalTags() && typeof item.sortOrder === 'number' ? `<span class="note-chip">${posText(item.sortOrder)}</span>` : ''}
           ${uploaderTag(item)}
+          <span class="note-time">${escapeHtml(fmtDateTime(item.createdAt) || (item.uploadDate || '近期'))}</span>
         </div>
       </div>
 
-      <div class="modal-grid">
-        <div><strong>生日：</strong>${pf(item, '生日', '-')}</div>
-        <div><strong>年龄：</strong>${pf(item, '年龄', '-')} 岁</div>
-        <div><strong>身高：</strong>${pf(item, '身高', '-')}</div>
-        <div><strong>体重：</strong>${pf(item, '体重', '-')}</div>
-        <div><strong>星座：</strong>${pf(item, '星座', '-')}</div>
-        <div><strong>职业/学生：</strong>${pf(item, '职业/学生', '-')}</div>
+      <div class="note-facts">
+        ${pf(item, '身高') ? `<span>身高 ${pf(item, '身高')}</span>` : ''}
+        ${pf(item, '体重') ? `<span>体重 ${pf(item, '体重')}</span>` : ''}
+        ${pf(item, '星座') ? `<span>${pf(item, '星座')}</span>` : ''}
+        ${pf(item, '生日') ? `<span>生日 ${pf(item, '生日')}</span>` : ''}
+        ${pf(item, '职业/学生') ? `<span>${pf(item, '职业/学生')}</span>` : ''}
+        ${pf(item, '性取向') ? `<span>${pf(item, '性取向')}</span>` : ''}
       </div>
 
-      <div class="action-bar" id="actionBar" style="display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap;"></div>
+      <div class="action-bar" id="actionBar" style="display:flex; gap:8px; margin:14px 0 4px; flex-wrap:wrap;"></div>
 
-      <div class="modal-row"><div class="modal-label">【性格】</div><div class="modal-box">${pf(item, '性格', '-')}</div></div>
-      <div class="modal-row"><div class="modal-label">【兴趣爱好】</div><div class="modal-box">${pf(item, '兴趣爱好', '-')}</div></div>
-      <div class="modal-row"><div class="modal-label">【生活习惯】</div><div class="modal-box">${pf(item, '生活习惯', '-')}</div></div>
-      <div class="modal-row"><div class="modal-label">【要求】</div><div class="modal-box">${pf(item, '要求', '-')}</div></div>
-      <div class="modal-row"><div class="modal-label">【一句话介绍】</div><div class="modal-box" style="font-style:italic;">“${pf(item, '一句话介绍', '-')}”</div></div>
+      <div class="note-body">
+        <section><h3>性格</h3><p>${pf(item, '性格', '-')}</p></section>
+        <section><h3>兴趣爱好</h3><p>${pf(item, '兴趣爱好', '-')}</p></section>
+        <section><h3>生活习惯</h3><p>${pf(item, '生活习惯', '-')}</p></section>
+        <section><h3>择偶要求</h3><p>${pf(item, '要求', '-')}</p></section>
+        <section><h3>一句话介绍</h3><p class="note-quote">“${pf(item, '一句话介绍', '-')}”</p></section>
+      </div>
 
       ${item.status === 'pending' && (isSuper() || isStaff()) ? `
       <div class="notice" style="margin-bottom:10px;">${item.isApplyModify ? '📝 这是<b>修改申请</b>：通过后将用申请内容覆盖原档案。' : '📮 这是新提交的档案，审核通过后展示给所有人。'}${(() => { const a = parseInt((item['年龄']||'').toString().replace(/岁/g,'')); return (!isNaN(a) && a < 18) ? '<br><span style="color:#dc2626;font-weight:800;">申请人填写年龄未满 18 周岁，请谨慎审核，勿对未成年人公开。</span>' : ''; })()}</div>
@@ -14085,7 +14276,7 @@ window.__glassBootDone = function () {
       return;
     }
 
-    thumbBar.style.display = 'flex';
+    thumbBar.style.display = currentDetailMediaList.length > 1 ? 'flex' : 'none';
     const mainIdx = getMainMediaIdx(currentDetailMediaList);
     thumbBar.innerHTML = currentDetailMediaList.map((m, idx) => `
       <div class="thumb-item ${idx === mainIdx ? 'active' : ''}" onclick="switchMedia(${idx})" title="点击切换，再点大图放大全屏">
