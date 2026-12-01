@@ -27,7 +27,7 @@
 
   <!-- 数据同步层：优先 Supabase 实时，未配置或不可达时自动降级为 GitHub 轮询。
        单独成文件而不是内联，是为了让 admin.html 也能复用同一套读写逻辑。 -->
-  <script src="sync.js?v=6.9.72" onerror="window.__SYNC_MISSING__=true"></script>
+  <script src="sync.js?v=6.9.80" onerror="window.__SYNC_MISSING__=true"></script>
 
   <!-- 搜索与分享信息 -->
   <meta name="description" content="全球找对象 —— 面向全球华人的公开交友资料展示平台。真人照片视频、城市筛选、条件说清、人工审核，加微信或进群直接联系。">
@@ -2023,24 +2023,81 @@
     .up-cmt-t { font-size: 11.5px; color: #9a9a9a; }
     .up-cmt-x { font-size: 13px; color: #333; margin-top: 3px; word-break: break-word; }
     .up-empty { font-size: 12.5px; color: #9a9a9a; padding: 4px 0 10px; }
+    .up-grid .up-empty { grid-column: 1 / -1; }
     .up-foot { padding: 20px; }
     .note-author { display: flex; align-items: center; gap: 9px; padding: 12px 18px 0; cursor: pointer; }
     .note-author .na-ava { width: 32px; height: 32px; border-radius: 50%; overflow: hidden; flex-shrink: 0; }
     .note-author .na-name { font-size: 13px; font-weight: 700; color: #1a1a1a; }
     .note-author .na-sub { font-size: 11px; color: #9a9a9a; margin-top: 1px; }
     .note-author .na-go { margin-left: auto; font-size: 11.5px; color: #b0b0b0; flex-shrink: 0; }
+    /* v6.9.80：手机端用户主页＝整屏（不再是底部长出来的半屏卡片） */
     @media (max-width: 720px) {
-      #userPageModal .modal.userpage { max-width: none; border-radius: 18px 18px 0 0; max-height: 94vh; }
-      .up-hero { height: 72px; }
+      #userPageModal { padding: 0; align-items: stretch; }
+      #userPageModal .modal.userpage {
+        position: fixed; inset: 0; width: 100%; max-width: none;
+        height: 100%; max-height: 100vh; border-radius: 0; margin: 0;
+        -webkit-overflow-scrolling: touch;
+      }
+      #userPageModal .close-btn { position: fixed; top: 10px; right: 10px; z-index: 3;
+        background: rgba(0,0,0,.28); color: #fff; border-radius: 50%; width: 32px; height: 32px; line-height: 30px; }
+      .up-hero { height: 132px; }
       .up-head { padding: 0 16px; flex-wrap: wrap; align-items: flex-end; }
-      .up-ava { width: 68px; height: 68px; }
-      .up-id h1 { font-size: 17px; }
+      .up-ava { width: 76px; height: 76px; }
+      .up-id h1 { font-size: 18px; }
       .up-id { flex: 1 1 auto; padding-bottom: 0; }
-      .up-actions { flex: 0 0 100%; margin-top: 10px; }
+      .up-actions { flex: 0 0 100%; margin-top: 12px; }
       .up-actions .btn { flex: 1; }
+      .up-actions .btn:only-child { flex: 0 0 auto; }
       .up-bio, .up-stats, .up-sec { padding-left: 16px; padding-right: 16px; }
       .up-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
     }
+
+    /* ===== 「我的」页内嵌主页（v6.9.80）：不再弹窗，直接就是自己的主页 ===== */
+    .up-inline { background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; margin-bottom: 12px;
+      max-width: 760px; margin-left: auto; margin-right: auto; }
+    .up-inline .up-hero { height: 104px; }
+    .up-inline .up-head { padding: 0 18px; margin-top: -34px; }
+    .up-inline .up-ava { width: 74px; height: 74px; }
+    .up-inline .up-bio, .up-inline .up-stats, .up-inline .up-sec { padding-left: 18px; padding-right: 18px; }
+    .up-inline .up-foot { padding: 18px; }
+    .mt-tools { max-width: 760px; margin-left: auto; margin-right: auto; }
+    @media (max-width: 720px) {
+      .up-inline, .mt-tools { max-width: none; }
+      .up-inline { border-radius: 0; border: none; background: transparent; margin: -16px -12px 10px; }
+      .up-inline .up-hero { height: 148px; }
+      .up-inline .up-head { padding: 0 16px; flex-wrap: wrap; align-items: flex-end; }
+      .up-inline .up-actions { flex: 0 0 100%; margin-top: 12px; }
+      .up-inline .up-actions .btn { flex: 1; }
+      .up-inline .up-actions .btn:only-child { flex: 0 0 auto; }
+      .up-inline .up-bio, .up-inline .up-stats, .up-inline .up-sec { padding-left: 16px; padding-right: 16px; }
+      .up-inline .up-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    }
+    /* 「更多」折叠区：把以前堆在「我的」页的一堆区块收起来 */
+    .mt-tools { border: 1px solid var(--border); border-radius: 14px; background: var(--card-bg); overflow: hidden; }
+    .mt-tools-head { display: flex; align-items: center; gap: 8px; padding: 13px 16px; cursor: pointer; user-select: none; }
+    .mt-tools-head b { font-size: 13.5px; }
+    .mt-tools-head .mt-chev { margin-left: auto; font-size: 16px; color: var(--text-muted); transition: transform .22s; }
+    .mt-tools.open .mt-tools-head .mt-chev { transform: rotate(90deg); }
+    .mt-tools-body { display: none; padding: 0 14px 14px; }
+    .mt-tools.open .mt-tools-body { display: block; }
+    .mt-row { display: flex; align-items: center; gap: 10px; padding: 11px 2px; border-bottom: 1px solid var(--border); cursor: pointer; }
+    .mt-row:last-child { border-bottom: none; }
+    .mt-row .mt-ico { width: 26px; text-align: center; font-size: 16px; flex-shrink: 0; }
+    .mt-row .mt-txt { flex: 1; min-width: 0; }
+    .mt-row .mt-txt b { display: block; font-size: 13px; font-weight: 600; }
+    .mt-row .mt-txt span { display: block; font-size: 11.5px; color: var(--text-muted); line-height: 1.5; }
+    .mt-row .mt-go { color: var(--text-muted); font-size: 15px; flex-shrink: 0; }
+    .mt-sub { padding: 12px 2px 4px; border-bottom: 1px solid var(--border); }
+    .mt-sub-h { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    .mt-sub-tip { font-size: 11px; color: var(--text-muted); margin-top: 4px; line-height: 1.5; }
+
+    /* ===== 首页无限滚动（v6.9.80）：跟小红书一样往下滑自动加载，不再点「下一页」 ===== */
+    #loadMoreWrap { display: flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 22px 0 8px; font-size: 12px; color: var(--text-muted); min-height: 42px; }
+    #loadMoreWrap .lm-spin { width: 15px; height: 15px; border-radius: 50%;
+      border: 2px solid var(--border); border-top-color: var(--primary); animation: lmSpin .7s linear infinite; }
+    @keyframes lmSpin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { #loadMoreWrap .lm-spin { animation-duration: 2.4s; } }
 </style>
 </head>
 <body>
@@ -2149,13 +2206,8 @@ window.__glassBootDone = function () {
 
   <div class="grid" id="cardsContainer"></div>
 
-  <!-- 分页控件 -->
-  <div class="pagination" id="pagination" style="display:none; justify-content:center; align-items:center; gap:8px; margin-top:24px; flex-wrap:wrap;">
-    <button class="btn btn-outline" id="pagePrev" style="font-size:13px; padding:6px 14px;" onclick="changePage(currentPage - 1)">← 上一页</button>
-    <div id="pageNumbers" style="display:flex; gap:6px; align-items:center;"></div>
-    <button class="btn btn-outline" id="pageNext" style="font-size:13px; padding:6px 14px;" onclick="changePage(currentPage + 1)">下一页 →</button>
-    <span id="pageInfo" style="font-size:12px; color:var(--text-muted);"></span>
-  </div>
+  <!-- 无限滚动（v6.9.80）：滚到底部自动加载下一批，跟小红书一样，不再有「上一页/下一页」 -->
+  <div id="loadMoreWrap"><span class="lm-spin"></span><span id="loadMoreText">正在加载…</span></div>
 
   <!-- 首页页脚。
        v6.9.58：原先这里写了两行说明（平台性质 + 访问记录告知），现已<b>移入「使用条款」第十章</b>，
@@ -2235,7 +2287,7 @@ window.__glassBootDone = function () {
 
 <!-- ===== 我的主页 Tab ===== -->
 <main id="tab-profile" class="tab-page" style="display:none;">
-  <h2>我的</h2>
+  <!-- v6.9.80：这一页直接就是自己的主页，顶部不再重复「我的」标题 -->
   <div id="profileNeedLogin" style="display:none;">
     <div class="login-prompt">
       <div class="login-prompt-icon">👤</div>
@@ -2248,40 +2300,59 @@ window.__glassBootDone = function () {
     </div>
   </div>
   <div id="profileLoggedIn" style="display:none;">
-    <div id="profileHeader"></div>
-    <!-- 通知中心入口：让用户随时能找到「谁注册了/谁投稿了/什么被改了」 -->
-    <div class="profile-section" style="display:flex; align-items:center; justify-content:space-between; gap:10px; cursor:pointer;" onclick="switchTab('inbox'); switchInboxTab('notice');">
-      <div style="display:flex; align-items:center; gap:10px; min-width:0;">
-        <span style="font-size:20px;">🔔</span>
-        <div style="min-width:0;">
-          <div style="font-weight:700; font-size:13px;">通知中心</div>
-          <div id="profileNoticeHint" style="font-size:11.5px; color:var(--text-muted); line-height:1.5;">谁注册了、谁投稿了、什么被改了</div>
+    <!-- v6.9.80：「我的」直接就是自己的主页（不再是一堆列表 + 「我的主页」按钮） -->
+    <div id="profileHomeInline"></div>
+
+    <!-- 以前的那些区块（我发布的资料 / 收藏 / 留言 / 回收站 / 通知中心）在这里统一收进「更多」，
+         主页本身已经把「资料」和「留言」展示出来了，避免同一份内容在页面上出现两遍。 -->
+    <div class="mt-tools" id="mtTools">
+      <div class="mt-tools-head" onclick="toggleMtTools()">
+        <span style="font-size:16px;">🧰</span>
+        <b>更多</b>
+        <span style="font-size:11.5px; color:var(--text-muted);">通知 · 收藏 · 回收站 · 设置</span>
+        <span class="mt-chev">›</span>
+      </div>
+      <div class="mt-tools-body">
+        <div class="mt-row" onclick="switchTab('inbox'); switchInboxTab('notice');">
+          <span class="mt-ico">🔔</span>
+          <div class="mt-txt">
+            <b>通知中心 <span id="profileNoticeBadge" style="display:none; background:#ef4444; color:#fff; font-size:10px; padding:1px 7px; border-radius:9px;">0</span></b>
+            <span id="profileNoticeHint">谁注册了、谁投稿了、什么被改了</span>
+          </div>
+          <span class="mt-go">›</span>
+        </div>
+        <div class="mt-row" onclick="openMyFavorites()">
+          <span class="mt-ico">⭐</span>
+          <div class="mt-txt"><b>我的收藏</b><span>收藏过的嘉宾资料</span></div>
+          <span class="mt-go">›</span>
+        </div>
+        <div class="mt-sub">
+          <div class="mt-sub-h">🗑 回收站 <span id="trashCount"></span></div>
+          <div id="trashSection"></div>
+          <div class="mt-sub-tip">删除的留言会先放在这里，30 天内可恢复，到期自动清掉。</div>
+        </div>
+        <div class="mt-row" onclick="showTerms()">
+          <span class="mt-ico">📄</span>
+          <div class="mt-txt"><b>使用条款</b><span>平台性质与隐私说明</span></div>
+          <span class="mt-go">›</span>
+        </div>
+        <div class="mt-row" onclick="showBrandIntro()">
+          <span class="mt-ico">🌟</span>
+          <div class="mt-txt"><b>品牌介绍</b><span>关于「全球找对象」</span></div>
+          <span class="mt-go">›</span>
+        </div>
+        <div class="mt-row" id="mtAdminRow" style="display:none;" onclick="location.href='./admin.html'">
+          <span class="mt-ico">🛠</span>
+          <div class="mt-txt"><b>进入管理后台</b><span>资料审核、举报、统计、外观设置</span></div>
+          <span class="mt-go">›</span>
+        </div>
+        <div class="mt-row" onclick="logoutUser()">
+          <span class="mt-ico">🚪</span>
+          <div class="mt-txt"><b style="color:var(--danger);">退出登录</b><span>只是退出这台设备，资料不会被删除</span></div>
+          <span class="mt-go">›</span>
         </div>
       </div>
-      <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
-        <span id="profileNoticeBadge" style="display:none; background:#ef4444; color:#fff; font-size:10px; padding:1px 7px; border-radius:9px;">0</span>
-        <span style="color:var(--text-muted); font-size:16px;">›</span>
-      </div>
     </div>
-    <!-- v6.9.62：金币、签到、红包整块移除 -->
-    <div class="profile-section">
-      <h3>我发布的资料</h3>
-      <div id="myPublishedSection"></div>
-    </div>
-    <div class="profile-section">
-      <h3>我的收藏</h3>
-      <button class="btn btn-outline" onclick="openMyFavorites()">查看全部收藏</button>
-    </div>
-    <div class="profile-section">
-      <h3>我的留言</h3>
-      <div id="myCommentsSection"></div>
-    </div>
-    <div class="profile-section">
-      <h3>回收站 <span id="trashCount" style="font-size:13px; color:var(--text-muted); font-weight:400;"></span></h3>
-      <div id="trashSection"></div>
-      <div style="font-size:11px; color:var(--text-muted); margin-top:6px; line-height:1.5;">删除的留言会先放在这里，30 天内可在回收站恢复，到期自动消失。</div>
-    </div>
-    <button class="btn btn-outline" style="color:var(--danger); border-color:#fca5a5; width:100%;" onclick="logoutUser()">退出登录</button>
   </div>
 
   <!-- ⚡ 性能设置（v6.9.54）：帧率上限 + 性能自检。
@@ -2385,7 +2456,8 @@ window.__glassBootDone = function () {
   <!-- 我的页底部：版本 + 更新记录 / 使用条款 / 品牌介绍 -->
   <div id="versionWidget" style="margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap;">
     <span class="ver-text" id="versionText"></span>
-    <button class="btn btn-outline" style="font-size:11px; padding:2px 8px;" onclick="showChangelog()">更新记录</button>
+    <!-- v6.9.80：更新记录按钮已隐藏（UPDATE_UI_VISIBLE=false 时由脚本兜底再加 display:none） -->
+    <button class="btn btn-outline" id="changelogBtn" style="display:none; font-size:11px; padding:2px 8px;" onclick="showChangelog()">更新记录</button>
     <button class="btn btn-outline" style="font-size:11px; padding:2px 8px;" onclick="showTerms()">使用条款</button>
     <button class="btn btn-outline" style="font-size:11px; padding:2px 8px;" onclick="showBrandIntro()">品牌介绍</button>
   </div>
@@ -2855,30 +2927,13 @@ window.__glassBootDone = function () {
 </div>
 
 
-<!-- 用户主页（v6.9.72）：点任意头像 / 昵称进入，看自己或别人的主页 -->
+<!-- 用户主页（v6.9.72 / v6.9.80）：点任意头像 / 昵称进入，看自己或别人的主页。
+     v6.9.80：内部改成一个 #upBody 容器，与「我的」页内嵌主页共用同一份渲染代码；
+     手机端本弹窗改为整屏显示（CSS 里 position:fixed; inset:0）。 -->
 <div class="modal-overlay" id="userPageModal" onclick="handleOverlayClick(event, 'userPageModal')">
   <div class="modal userpage">
     <button class="close-btn" onclick="toggleModal('userPageModal', false)">×</button>
-    <div class="up-hero"></div>
-    <div class="up-head">
-      <div class="up-ava" id="upAva"></div>
-      <div class="up-id">
-        <h1 id="upName"></h1>
-        <div class="up-sub" id="upSub"></div>
-      </div>
-      <div class="up-actions" id="upActions"></div>
-    </div>
-    <div class="up-bio" id="upBio" style="display:none;"></div>
-    <div class="up-stats" id="upStats"></div>
-    <div class="up-sec">
-      <h3 id="upSecProfiles">Ta 的资料</h3>
-      <div class="up-grid" id="upGrid"></div>
-    </div>
-    <div class="up-sec">
-      <h3 id="upSecComments">Ta 的留言</h3>
-      <div id="upComments"></div>
-    </div>
-    <div class="up-foot" id="upFoot"></div>
+    <div id="upBody"></div>
   </div>
 </div>
 
@@ -3548,8 +3603,9 @@ window.__glassBootDone = function () {
   //   ✨ 一般新功能       → +0.1.0
   //   🔥 超大改动         → +1.0.0
   //   🔥🔥 超级大改动     → +1.0.0.0（四位版本号，整站级重构）
-  const APP_VERSION = '6.9.72';
+  const APP_VERSION = '6.9.80';
   const CHANGELOG = [
+    { v: '6.9.80', d: '2026-12-02', note: '首页改成<b>刷不完的信息流</b>：不再有「上一页 / 下一页」，往下滑快到底就自动续上下一批，跟小红书一样。<br>「我的」页<b>直接就是自己的主页</b>：头像、昵称、简介、资料、收到的赞和留言一次看全，手机上整屏铺满，不再弹出半张卡片；原来那一堆「我发布的资料 / 收藏 / 留言 / 回收站」收进了底部的「更多」，不再重复占地方。<br>主页新增<b>分享主页</b>按钮，一键把主页链接发给朋友（手机调系统分享面板，电脑自动复制链接）。<br>更新通知与「更新记录」入口已隐藏，站点不再每次进来弹版本提示。', type: 'feat' },
     { v: '6.9.72', d: '2026-12-01', note: '每个用户都有了<b>独立主页</b>。<br>点任意头像或昵称（首页卡片底部、资料详情里的作者行、留言区）就能进对方主页，看到 Ta 公开的资料和留言。<br>「我的」页顶部的头像也能点，进去是自己的主页：资料、收到的赞、留言一目了然，右上角直接<b>编辑资料</b>（昵称、群名、城市、简介、头像）。<br>改名后会同步更新你发布资料的落款和留言里的昵称。', type: 'feat' },
     { v: '6.9.71', d: '2026-12-01', note: '首页换成图文信息流。<br>大图卡片：手机两列、电脑四列，图片统一 3:4 竖版，标题下面是头像、昵称和点赞数；顶部搜索框固定在顶上，性别和排序改成胶囊按钮。<br>详情页重做成笔记样式：整幅大图、标签胶囊、分段正文。<br>后台「资料」页支持<b>多选</b>：勾一行或全选，再一次性隐藏、显示、置顶、删除。<br>去掉「上传后请添加微信完成审核」这句已经过时的提示。', type: 'feat' },
     { v: '6.9.70', d: '2026-12-01', note: '内部管理员可以改<b>任意一份档案</b>了。<br>以前点「编辑档案」能打开表单，填完却提示「这份资料不是你上传的」—— 服务端只认上传者本人。现在服务端会核对内部管理员身份：<b>CP001、CP002 这类账号</b>可以改任何人提交的资料，普通用户仍然只能改自己那一份。', type: 'fix' },
@@ -4054,7 +4110,11 @@ window.__glassBootDone = function () {
   }
 
   // 页面加载：更新提示每个浏览器只显示一次（记录在本机；版本升级后再次显示）
+  // v6.9.80：按用户要求，更新通知与更新记录都不再露出（站点已稳定，弹窗对使用者只是打扰）。
+  // 代码保留，把 UPDATE_UI_VISIBLE 改成 true 就能恢复。
+  const UPDATE_UI_VISIBLE = false;
   (function () {
+    if (!UPDATE_UI_VISIBLE) return;
     const KEY = 'seen_app_version';
     let prev = '';
     try { prev = localStorage.getItem(KEY) || ''; } catch (e) {}
@@ -6053,6 +6113,7 @@ window.__glassBootDone = function () {
         tab: window.__currentTab || 'home',
         adminMode: (typeof adminMode !== 'undefined') ? adminMode : 'pending',
         page: currentPage,
+        loaded: displayedCount,
         keyword: (document.getElementById('searchInput').value || '').trim(),
         gender: currentGender,
         sortBy: document.getElementById('sortSelect').value
@@ -6084,6 +6145,8 @@ window.__glassBootDone = function () {
     let st = null;
     try { st = JSON.parse(sessionStorage.getItem('pageState') || 'null'); } catch (e) {}
     if (!st) return;
+    // 上次已经滑出来的卡片数量，交给 renderCards 补渲染（否则恢复滚动位置会因为内容太短而失败）
+    window.__restoreLoaded = Number(st.loaded) || 0;
     const si = document.getElementById('searchInput');
     if (st.keyword && si) si.value = st.keyword;
     currentGender = (st.gender === '男' || st.gender === '女') ? st.gender : '全部';
@@ -6241,6 +6304,9 @@ window.__glassBootDone = function () {
         );
         if (target) setTimeout(function() { openDetail(target.id); }, 120);
       }
+      // 主页分享链接：?u=用户id → 直接打开该用户主页（v6.9.80）
+      const uParam = new URLSearchParams(location.search).get('u');
+      if (uParam) setTimeout(function () { if (typeof openUserPage === 'function') openUserPage(uParam); }, 200);
     } catch (e) {}
   }
 
@@ -6792,13 +6858,13 @@ window.__glassBootDone = function () {
       area.innerHTML = '<button class="btn btn-outline" style="font-size:12px; padding:6px 12px;" onclick="toggleModal(\'userModal\', true)">登录 / 注册</button>';
       return;
     }
+    // v6.9.80：顶栏瘦身 —— 「我的收藏」已收进「我的 → 更多」，头像昵称直接进自己的主页
+    // （主页里就有「编辑资料」），少两个按钮，手机上一行也放得下。
     area.innerHTML =
-      '<button class="btn btn-outline" style="font-size:12px; padding:6px 10px;" onclick="openMyFavorites()">我的收藏</button>' +
-      '<button class="btn btn-outline" title="点这里修改头像 / 昵称 / 群名" style="font-size:12px; padding:4px 10px; display:flex; align-items:center; gap:6px; border-radius:999px; max-width:200px;" onclick="openEditProfileModal()">' +
+      '<button class="btn btn-outline" title="进入我的主页" style="font-size:12px; padding:4px 10px; display:flex; align-items:center; gap:6px; border-radius:999px; max-width:190px;" onclick="switchTab(\'profile\')">' +
       '<span style="width:22px; height:22px; border-radius:50%; overflow:hidden; flex-shrink:0;">' + avatarHtml(user, 22, 11) + '</span>' +
       '<span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' + escapeHtml(user.name) + (user.groupName ? ' · ' + escapeHtml(user.groupName) : '') + '</span>' +
-      '<span style="font-size:10px; opacity:.55; flex-shrink:0;">✏️</span></button>' +
-      '<button class="btn btn-outline" style="font-size:12px; padding:6px 10px;" onclick="logoutUser()">退出</button>';
+      '<span style="font-size:10px; opacity:.55; flex-shrink:0;">›</span></button>';
     if (typeof updateInboxBadge === 'function') updateInboxBadge();
     if (typeof refreshPublishAccess === 'function') refreshPublishAccess();
   }
@@ -12847,6 +12913,8 @@ window.__glassBootDone = function () {
     if (uid === undefined || uid === null || String(uid) === '') return;
     window.__userPageUid = String(uid);
     renderUserPage();
+    const box = document.querySelector('#userPageModal .modal.userpage');
+    if (box) box.scrollTop = 0;   // 换人看的时候从头开始，别停在上一份的滚动位置
     toggleModal('userPageModal', true);
   }
   function closeUserPage() { toggleModal('userPageModal', false); }
@@ -12858,125 +12926,180 @@ window.__glassBootDone = function () {
     setTimeout(function () { openDetail(id); }, 260);
   }
 
-  function renderUserPage() {
-    const uid = window.__userPageUid || '';
+  // 主页数据（弹窗与「我的」内嵌页共用）
+  function userPageData(uid) {
     const me = getCurrentUser();
-    const isMe = !!(me && String(me.id) === uid);
+    const isMe = !!(me && String(me.id) === String(uid));
     const u = findUserById(uid) || (isMe ? me : null) || {};
+    const allMine = (appState.profiles || []).filter(function (p) { return String(p.uploaderUid) === String(uid); });
+    const shown = (isMe ? allMine : allMine.filter(function (p) { return p.status === 'approved' && !p.isHidden; }))
+      .slice().sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+    let likeTotal = 0;
+    shown.forEach(function (p) { likeTotal += (p.likes || []).length; });
+    const myComments = [];
+    (appState.profiles || []).forEach(function (p) {
+      (p.comments || []).forEach(function (c) {
+        if (String(c.uid) === String(uid)) myComments.push({ c: c, p: p });
+      });
+    });
+    myComments.sort(function (a, b) { return (b.c.time || 0) - (a.c.time || 0); });
+    return { uid: String(uid), u: u, me: me, isMe: isMe, shown: shown, likeTotal: likeTotal, myComments: myComments, allMine: allMine };
+  }
+
+  // 生成主页手稿（v6.9.80：弹窗与「我的」页内嵌共用同一份 HTML，避免两处样式与字段走偏）
+  function buildUserPageHTML(uid, opts) {
+    opts = opts || {};
+    const d = userPageData(uid);
+    const u = d.u, isMe = d.isMe;
     const name = u.name || '未知用户';
-
-    const ava = document.getElementById('upAva');
-    if (ava) ava.innerHTML = avatarHtml({ name: name, avatar: u.avatar || '' }, 80, 32);
-
     const isOfficial = !!u._key || String(u.id || '').indexOf('staff-') === 0 || String(u.id || '') === 'super';
-    const nameEl = document.getElementById('upName');
-    if (nameEl) {
-      nameEl.innerHTML = escapeHtml(name) +
-        (isMe ? '<span class="up-badge">我自己</span>' : '') +
-        (isOfficial ? '<span class="up-badge">官方</span>' : '');
-    }
 
     const subParts = [];
     if (u.groupName) subParts.push('群名 ' + u.groupName);
     if (u.city) subParts.push(u.city);
     const joined = upDateText(u.createdAt);
     if (joined) subParts.push('加入于 ' + joined);
-    const subEl = document.getElementById('upSub');
-    if (subEl) subEl.textContent = subParts.join(' · ') || (isMe ? '还没填群名和城市，点右边「编辑」补上' : '这个人很懒，什么都没写');
+    const subText = subParts.join(' · ') || (isMe ? '还没填群名和城市，点下面「编辑资料」补上' : '这个人很懒，什么都没写');
 
-    const bioEl = document.getElementById('upBio');
-    if (bioEl) {
-      bioEl.textContent = u.bio || '';
-      bioEl.style.display = u.bio ? 'block' : 'none';
+    // 按钮：自己 → 编辑 + 分享 + 发资料；别人 → 分享
+    let actions = '';
+    if (isMe) {
+      actions = '<button class="btn btn-primary" onclick="userPageEdit()">编辑资料</button>' +
+        '<button class="btn btn-outline" onclick="shareUserPage(\'' + escapeHtml(d.uid) + '\')">分享主页</button>';
+    } else {
+      actions = '<button class="btn btn-outline" onclick="shareUserPage(\'' + escapeHtml(d.uid) + '\')">分享主页</button>';
     }
 
-    // 资料：自己看全部（含待审核、隐藏），别人只看公开的
-    const allMine = (appState.profiles || []).filter(function (p) { return String(p.uploaderUid) === uid; });
-    const shown = (isMe ? allMine : allMine.filter(function (p) { return p.status === 'approved' && !p.isHidden; }))
-      .slice().sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+    const head =
+      '<div class="up-hero"></div>' +
+      '<div class="up-head">' +
+        '<div class="up-ava">' + avatarHtml({ name: name, avatar: u.avatar || '' }, 80, 32) + '</div>' +
+        '<div class="up-id">' +
+          '<h1>' + escapeHtml(name) +
+            (isMe ? '<span class="up-badge">我自己</span>' : '') +
+            (isOfficial ? '<span class="up-badge">官方</span>' : '') +
+          '</h1>' +
+          '<div class="up-sub">' + escapeHtml(subText) + '</div>' +
+        '</div>' +
+        '<div class="up-actions">' + actions + '</div>' +
+      '</div>';
 
-    let likeTotal = 0;
-    shown.forEach(function (p) { likeTotal += (p.likes || []).length; });
+    const bio = u.bio ? '<div class="up-bio">' + escapeHtml(u.bio) + '</div>' : '';
 
-    const myComments = [];
-    (appState.profiles || []).forEach(function (p) {
-      (p.comments || []).forEach(function (c) {
-        if (String(c.uid) === uid) myComments.push({ c: c, p: p });
-      });
-    });
-    myComments.sort(function (a, b) { return (b.c.time || 0) - (a.c.time || 0); });
+    const stats = '<div class="up-stats">' +
+      '<div><b>' + d.shown.length + '</b>' + (isMe ? '我发布的' : '资料') + '</div>' +
+      '<div><b>' + d.likeTotal + '</b>收到的赞</div>' +
+      '<div><b>' + d.myComments.length + '</b>留言</div>' +
+      '</div>';
 
-    const statsEl = document.getElementById('upStats');
-    if (statsEl) {
-      statsEl.innerHTML =
-        '<div><b>' + shown.length + '</b>' + (isMe ? '我发布的' : '资料') + '</div>' +
-        '<div><b>' + likeTotal + '</b>收到的赞</div>' +
-        '<div><b>' + myComments.length + '</b>留言</div>';
+    // 资料网格
+    let gridHtml = '';
+    if (!d.shown.length) {
+      gridHtml = '<div class="up-empty">' + (isMe ? '你还没有发布资料，点底部「＋」发一条吧' : '还没有公开的资料') + '</div>';
+    } else {
+      gridHtml = d.shown.slice(0, 30).map(function (p) {
+        const ml = Array.isArray(p.mediaList) ? p.mediaList : [];
+        const first = ml[0] || null;
+        let cover = '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#c8c8c8;font-size:22px;">🖼</div>';
+        if (first && first.url) {
+          const isVid = String(first.type || '').indexOf('video') === 0;
+          cover = isVid
+            ? '<video src="' + safeMediaUrl(first.url) + '" muted playsinline preload="metadata"></video>'
+            : '<img src="' + safeMediaUrl(first.url) + '" alt="" loading="lazy" decoding="async">';
+        }
+        const metaBits = [pf(p, '国家/城市'), (pf(p, '年龄') ? pf(p, '年龄') + '岁' : '')].filter(Boolean).join(' · ');
+        const hiddenTag = p.isHidden ? ' · 已隐藏' : (p.status === 'pending' ? ' · 待审核' : '');
+        return '<div class="up-item" onclick="openProfileFromUserPage(\'' + String(p.id).replace(/'/g, '') + '\')">' +
+          '<div class="up-thumb">' + cover + '</div>' +
+          '<div class="up-item-t">' + escapeHtml(pf(p, '姓名', '未填')) + '</div>' +
+          '<div class="up-item-m">' + escapeHtml(metaBits + hiddenTag) + ' · ♡ ' + (p.likes || []).length + '</div>' +
+          '</div>';
+      }).join('');
     }
 
-    const actEl = document.getElementById('upActions');
-    if (actEl) {
-      actEl.innerHTML = isMe
-        ? '<button class="btn btn-primary" onclick="userPageEdit()">编辑资料</button>' +
-          '<button class="btn btn-outline" onclick="userPagePublish()">发资料</button>'
-        : '';
+    let cmtHtml = '';
+    if (!d.myComments.length) {
+      cmtHtml = '<div class="up-empty">' + (isMe ? '你还没给别人留过言' : '还没有留言') + '</div>';
+    } else {
+      cmtHtml = d.myComments.slice(0, 20).map(function (x) {
+        const t = new Date(x.c.time || 0);
+        const ts = (t.getMonth() + 1) + '/' + t.getDate() + ' ' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
+        return '<div class="up-cmt" onclick="openProfileFromUserPage(\'' + String(x.p.id).replace(/'/g, '') + '\')">' +
+          '<div class="up-cmt-t">在《' + escapeHtml(pf(x.p, '姓名', '未填')) + '》的留言 · ' + ts + '</div>' +
+          '<div class="up-cmt-x">' + escapeHtml(x.c.text || '') + '</div></div>';
+      }).join('');
     }
 
-    const secP = document.getElementById('upSecProfiles');
-    if (secP) secP.innerHTML = (isMe ? '我的资料' : 'Ta 的资料') +
-      (shown.length ? ' <small>' + shown.length + ' 份</small>' : '');
+    const foot = isMe
+      ? '<div style="font-size:11.5px; color:#a1a1a1; line-height:1.7;">头像、昵称、群名、简介只影响你的账号展示，不会改动你发布的嘉宾资料内容。</div>'
+      : '';
 
-    const gridEl = document.getElementById('upGrid');
-    if (gridEl) {
-      if (!shown.length) {
-        gridEl.innerHTML = '<div class="up-empty">' + (isMe ? '你还没有发布资料，点底部「＋」发一条吧' : '还没有公开的资料') + '</div>';
-      } else {
-        gridEl.innerHTML = shown.slice(0, 30).map(function (p) {
-          const ml = Array.isArray(p.mediaList) ? p.mediaList : [];
-          const first = ml[0] || null;
-          let cover = '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#c8c8c8;font-size:22px;">🖼</div>';
-          if (first && first.url) {
-            const isVid = String(first.type || '').indexOf('video') === 0;
-            cover = isVid
-              ? '<video src="' + safeMediaUrl(first.url) + '" muted playsinline preload="metadata"></video>'
-              : '<img src="' + safeMediaUrl(first.url) + '" alt="" loading="lazy" decoding="async">';
-          }
-          const metaBits = [pf(p, '国家/城市'), (pf(p, '年龄') ? pf(p, '年龄') + '岁' : '')].filter(Boolean).join(' · ');
-          const hiddenTag = p.isHidden ? ' · 已隐藏' : (p.status === 'pending' ? ' · 待审核' : '');
-          return '<div class="up-item" onclick="openProfileFromUserPage(\'' + String(p.id).replace(/'/g, '') + '\')">' +
-            '<div class="up-thumb">' + cover + '</div>' +
-            '<div class="up-item-t">' + escapeHtml(pf(p, '姓名', '未填')) + '</div>' +
-            '<div class="up-item-m">' + escapeHtml(metaBits + hiddenTag) + ' · ♡ ' + (p.likes || []).length + '</div>' +
-            '</div>';
-        }).join('');
-      }
+    return head + bio + stats +
+      '<div class="up-sec"><h3>' + (isMe ? '我的资料' : 'Ta 的资料') +
+        (d.shown.length ? ' <small>' + d.shown.length + ' 份</small>' : '') + '</h3>' +
+        '<div class="up-grid">' + gridHtml + '</div></div>' +
+      '<div class="up-sec"><h3>' + (isMe ? '我的留言' : 'Ta 的留言') +
+        (d.myComments.length ? ' <small>' + d.myComments.length + ' 条</small>' : '') + '</h3>' +
+        '<div>' + cmtHtml + '</div></div>' +
+      (foot ? '<div class="up-foot">' + foot + '</div>' : '');
+  }
+
+  function renderUserPage() {
+    const body = document.getElementById('upBody');
+    if (body) body.innerHTML = buildUserPageHTML(window.__userPageUid || '');
+  }
+
+  // 「我的」页内嵌主页（v6.9.80）：不再弹窗，进「我的」直接看到自己的主页全貌
+  function renderProfileHomeInline() {
+    const box = document.getElementById('profileHomeInline');
+    if (!box) return;
+    const u = getCurrentUser();
+    if (!u) { box.innerHTML = ''; return; }
+    box.className = 'up-inline';
+    box.innerHTML = buildUserPageHTML(u.id, { inline: true });
+    // 内嵌页里「发资料」按钮复用底部 ＋ 的逻辑
+    const act = box.querySelector('.up-actions');
+    if (act && !act.querySelector('[data-pub]')) {
+      const b = document.createElement('button');
+      b.className = 'btn btn-outline';
+      b.setAttribute('data-pub', '1');
+      b.textContent = '发资料';
+      b.onclick = function () { switchTab('publish'); };
+      act.appendChild(b);
     }
+  }
 
-    const secC = document.getElementById('upSecComments');
-    if (secC) secC.innerHTML = (isMe ? '我的留言' : 'Ta 的留言') +
-      (myComments.length ? ' <small>' + myComments.length + ' 条</small>' : '');
+  // 分享主页（v6.9.80）：手机走系统分享面板，桌面复制链接
+  function shareUserPage(uid) {
+    uid = uid != null ? String(uid) : (window.__userPageUid || '');
+    if (!uid) return;
+    const u = findUserById(uid) || {};
+    const url = location.origin + location.pathname + '?u=' + encodeURIComponent(uid);
+    const name = u.name || 'Ta';
+    const title = name + ' 的主页 · 全球找对象';
+    const text = '来看看 ' + name + ' 的主页';
+    const done = function () { showToast('🔗 主页链接已复制，去发给朋友吧'); };
+    const copy = function () {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(done).catch(function () { fallbackCopyText(url, done); });
+      } else { fallbackCopyText(url, done); }
+    };
+    if (navigator.share) {
+      navigator.share({ title: title, text: text, url: url }).catch(function () { copy(); });
+    } else { copy(); }
+  }
 
-    const cmtEl = document.getElementById('upComments');
-    if (cmtEl) {
-      if (!myComments.length) {
-        cmtEl.innerHTML = '<div class="up-empty">' + (isMe ? '你还没给别人留过言' : '还没有留言') + '</div>';
-      } else {
-        cmtEl.innerHTML = myComments.slice(0, 20).map(function (x) {
-          const t = new Date(x.c.time || 0);
-          const ts = (t.getMonth() + 1) + '/' + t.getDate() + ' ' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
-          return '<div class="up-cmt" onclick="openProfileFromUserPage(\'' + String(x.p.id).replace(/'/g, '') + '\')">' +
-            '<div class="up-cmt-t">在《' + escapeHtml(pf(x.p, '姓名', '未填')) + '》的留言 · ' + ts + '</div>' +
-            '<div class="up-cmt-x">' + escapeHtml(x.c.text || '') + '</div></div>';
-        }).join('');
-      }
-    }
-
-    const footEl = document.getElementById('upFoot');
-    if (footEl) {
-      footEl.innerHTML = isMe
-        ? '<div style="font-size:11.5px; color:#a1a1a1; line-height:1.7;">头像、昵称、群名、简介只影响你的账号展示，不会改动你发布的嘉宾资料内容。</div>'
-        : '';
-    }
+  // 「更多」折叠
+  function toggleMtTools() {
+    const el = document.getElementById('mtTools');
+    if (!el) return;
+    el.classList.toggle('open');
+  }
+  function openPerfFromTools() {
+    const sec = document.getElementById('perfSection');
+    if (!sec) return;
+    if (!window.__perfPanelOpen && typeof togglePerfPanel === 'function') togglePerfPanel();
+    setTimeout(function () { sec.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60);
   }
 
   // 渲染个人主页
@@ -13001,59 +13124,12 @@ window.__glassBootDone = function () {
     }
     if (needLogin) needLogin.style.display = 'none';
     if (loggedIn) loggedIn.style.display = 'block';
-    // 头部
-    const fresh = (appState.users || []).find(function(x) { return String(x.id) === String(u.id); }) || u;
-    // 头部：头像和昵称都能点进自己的主页（v6.9.72）
-    const myAll = (appState.profiles || []).filter(function(p) { return String(p.uploaderUid) === String(u.id); });
-    const myLikeTotal = myAll.reduce(function(n, p) { return n + (p.likes || []).length; }, 0);
-    let myCmtTotal = 0;
-    (appState.profiles || []).forEach(function(p) {
-      (p.comments || []).forEach(function(c) { if (String(c.uid) === String(u.id)) myCmtTotal++; });
-    });
-    const mySub = [fresh.groupName ? '群名 ' + fresh.groupName : '未填群名', fresh.city || ''].filter(Boolean).join(' · ');
-    document.getElementById('profileHeader').innerHTML =
-      '<div style="display:flex; align-items:center; gap:14px; padding:20px; background:var(--card-bg); border:1px solid var(--border); border-radius:12px; margin-bottom:12px;">' +
-      '<div onclick="openUserPage(\'' + String(u.id) + '\')" style="width:64px; height:64px; border-radius:50%; overflow:hidden; flex-shrink:0; border:2px solid var(--border); cursor:pointer;">' + avatarHtml(fresh, 64, 26) + '</div>' +
-      '<div style="flex:1; min-width:0; cursor:pointer;" onclick="openUserPage(\'' + String(u.id) + '\')">' +
-      '<div style="font-size:18px; font-weight:700;">' + escapeHtml(fresh.name) + '</div>' +
-      '<div style="font-size:12px; color:var(--text-muted);">' + escapeHtml(mySub) + '</div>' +
-      '<div style="font-size:11.5px; color:var(--text-muted); margin-top:4px;">资料 ' + myAll.length + ' · 收到赞 ' + myLikeTotal + ' · 留言 ' + myCmtTotal + '</div>' +
-      '</div>' +
-      '<div style="display:flex; flex-direction:column; gap:6px; flex-shrink:0;">' +
-      '<button class="btn btn-outline" style="font-size:12px; padding:5px 12px; white-space:nowrap;" onclick="openUserPage(\'' + String(u.id) + '\')">我的主页</button>' +
-      '<button class="btn btn-outline" style="font-size:12px; padding:5px 12px; white-space:nowrap;" onclick="openEditProfileModal()">编辑资料</button>' +
-      '</div>' +
-      '</div>';
-    // 我发布的资料
-    const myProfiles = (appState.profiles || []).filter(function(p) { return p.uploaderUid === u.id; })
-      .sort(function(a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
-    document.getElementById('myPublishedSection').innerHTML = myProfiles.length === 0
-      ? '<div style="color:var(--text-muted); font-size:13px; padding:8px 0;">还没有发布过资料。点底部「＋」发一条吧！</div>'
-      : myProfiles.map(function(p) {
-        const statusText = p.status === 'approved' ? '已公开' : p.status === 'pending' ? '⏳ 待审核' : '';
-        return '<div style="display:flex; align-items:center; gap:10px; padding:10px; border:1px solid var(--border); border-radius:8px; margin-bottom:6px; cursor:pointer;" onclick="notifOpenProfile(' + p.id + ')">' +
-          '<div style="flex:1;"><b>' + escapeHtml(p['姓名'] || '未填') + '</b>' +
-          '<span style="font-size:11px; color:var(--text-muted); margin-left:6px;">' + statusText + '</span>' +
-          '<div style="font-size:11px; color:var(--text-muted);">' + escapeHtml(p['国家/城市'] || '') + ' · ' + escapeHtml(String(p['年龄'] || '')) + '岁</div>' +
-          '</div><span style="color:var(--text-muted);">›</span></div>';
-      }).join('');
-    // 我的留言
-    const myComments = [];
-    (appState.profiles || []).forEach(function(p) {
-      (p.comments || []).forEach(function(c) {
-        if (c.uid === u.id) myComments.push({ c: c, p: p });
-      });
-    });
-    myComments.sort(function(a, b) { return b.c.time - a.c.time; });
-    document.getElementById('myCommentsSection').innerHTML = myComments.length === 0
-      ? '<div style="color:var(--text-muted); font-size:13px; padding:8px 0;">还没有留言过</div>'
-      : myComments.slice(0, 30).map(function(x) {
-        const t = new Date(x.c.time);
-        const ts = (t.getMonth() + 1) + '/' + t.getDate() + ' ' + t.getHours() + ':' + String(t.getMinutes()).padStart(2, '0');
-        return '<div style="padding:8px 0; border-bottom:1px dashed var(--border); cursor:pointer;" onclick="notifOpenProfile(' + x.p.id + ')">' +
-          '<div style="font-size:12px; color:var(--text-muted);">在《' + escapeHtml(x.p['姓名'] || '未填') + '》的留言 · ' + ts + '</div>' +
-          '<div style="font-size:13px;">' + escapeHtml(x.c.text) + '</div></div>';
-      }).join('');
+    // v6.9.80：「我的」＝自己的主页。头部、资料、留言全部由内嵌主页渲染，
+    // 原来那套「我发布的资料 / 我的留言」列表已并入主页，不再重复渲染。
+    renderProfileHomeInline();
+    // 管理员入口行（收在「更多」里）
+    const mtAdmin = document.getElementById('mtAdminRow');
+    if (mtAdmin) mtAdmin.style.display = isAdmin ? 'flex' : 'none';
     renderCheckin();
     renderCoinBalance();   // 刷新「我的金币」余额，避免兑换/签到后卡在旧金额
     renderTrashSection();  // 刷新回收站（仅登录用户可见该区块，未登录时区块不显示）
@@ -13570,10 +13646,96 @@ window.__glassBootDone = function () {
     updateReportBadge();   // 管理员面板刷新时同步更新举报角标
   }
 
-  // ===== 分页 =====
-  const PAGE_SIZE = 8;         // 每页 8 个嘉宾
+  // ===== 无限滚动（v6.9.80）=====
+  // 原先是「上一页/下一页」+ 页码，每页 8 位；现在跟小红书一样：首屏一批，往下滑到底自动续上。
+  // PAGE_SIZE 保留名字，语义变成「每次塞进列表的卡片数」。
+  const PAGE_SIZE = 12;
+  let currentPage = 1;          // 兼容旧的状态保存逻辑（滚动加载后不再真正使用页码）
+  let filteredTotal = 0;        // 当前过滤后的档案总数
+  let displayedCount = 0;       // 当前已渲染到页面上的卡片数
+  let __lmFilterSig = '';       // 筛选/排序/搜索指纹：变了才重置回第一批
+  let __lmItems = [];           // 当前过滤结果缓存（追加时复用，不必重新过滤）
+  let __lmBusy = false;
+  let __lmObserver = null;
 
-  // ===== 主照片（封面）=====
+  function lmHint(mode) {
+    const wrap = document.getElementById('loadMoreWrap');
+    const txt = document.getElementById('loadMoreText');
+    if (!wrap || !txt) return;
+    const spin = wrap.querySelector('.lm-spin');
+    if (mode === 'end') {
+      // 一屏就放完（总数不超过一批）时不用出提示，免得只有 8 条还写「已经到底啦」
+      wrap.style.display = (filteredTotal <= PAGE_SIZE) ? 'none' : 'flex';
+      if (spin) spin.style.display = 'none';
+      txt.textContent = '— 已经到底啦 —';
+    } else if (mode === 'empty') {
+      wrap.style.display = 'none';
+    } else {
+      wrap.style.display = 'flex';
+      if (spin) spin.style.display = '';
+      txt.textContent = '正在加载…';
+    }
+  }
+
+  // 给新插入的卡片加入场动画（错峰 0.05s，一屏 12 张也不会拖太久）
+  function lmAnimateCards(nodes) {
+    nodes.forEach(function (c, i) {
+      c.style.animationDelay = (i * 0.05) + 's';
+      c.classList.add('card-enter');
+      c.addEventListener('animationend', function onEnd() {
+        c.classList.remove('card-enter');
+        c.style.animationDelay = '';
+        c.removeEventListener('animationend', onEnd);
+      });
+    });
+  }
+
+  // 滚动到底部时追加下一批
+  function loadMoreCards() {
+    if (__lmBusy) return;
+    if (displayedCount >= __lmItems.length) { lmHint('end'); return; }
+    __lmBusy = true;
+    lmHint('loading');
+    const container = document.getElementById('cardsContainer');
+    const next = __lmItems.slice(displayedCount, displayedCount + PAGE_SIZE);
+    if (!container || !next.length) { __lmBusy = false; lmHint('end'); return; }
+    const before = container.querySelectorAll('.card').length;
+    container.insertAdjacentHTML('beforeend', next.map(function (it) { return buildCardHTML(it, false); }).join(''));
+    displayedCount += next.length;
+    if (window.__lazyMediaScan) window.__lazyMediaScan();
+    const all = container.querySelectorAll('.card');
+    lmAnimateCards(Array.prototype.slice.call(all, before));
+    __lmBusy = false;
+    if (displayedCount >= __lmItems.length) lmHint('end'); else lmHint('loading');
+  }
+  window.loadMoreCards = loadMoreCards;
+
+  // 哨兵：提前 800px 预取，滑到底时下一批已经在路上，几乎无等待感
+  function lmObserve() {
+    const wrap = document.getElementById('loadMoreWrap');
+    if (!wrap) return;
+    if (!('IntersectionObserver' in window)) {
+      // 老浏览器兜底：直接全部渲染
+      if (displayedCount < __lmItems.length) {
+        const rest = __lmItems.slice(displayedCount);
+        displayedCount = __lmItems.length;
+        const container = document.getElementById('cardsContainer');
+        if (container) container.insertAdjacentHTML('beforeend', rest.map(function (it) { return buildCardHTML(it, false); }).join(''));
+        if (window.__lazyMediaScan) window.__lazyMediaScan();
+      }
+      lmHint('end');
+      return;
+    }
+    if (!__lmObserver) {
+      __lmObserver = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) { if (e.isIntersecting) loadMoreCards(); });
+      }, { rootMargin: '800px 0px' });
+    }
+    __lmObserver.disconnect();
+    __lmObserver.observe(wrap);
+  }
+
+  // 主照片（封面）=====
   // 主照片 = mediaList 中 isMain:true 的那张；旧数据无标记时第一张即主照片
   function getMainMediaIdx(list) {
     list = list || [];
@@ -13584,52 +13746,16 @@ window.__glassBootDone = function () {
     list = list || [];
     return list[getMainMediaIdx(list)] || null;
   }
-  let currentPage = 1;          // 当前页码（从 1 开始）
-  let filteredTotal = 0;        // 当前过滤后的档案总数（分页用）
 
+  // 旧的翻页入口保留成空壳：外部若还有 changePage(n) 调用，直接滑到对应位置而不是报错
   function changePage(page) {
-    const total = filteredTotal;  // 过滤后的总数（由 renderCards 记录）
-    const maxPage = Math.max(1, Math.ceil(total / PAGE_SIZE));
-    if (page < 1 || page > maxPage) return;
-    currentPage = page;
-    renderCards();
-    // 翻页后直接跳回列表顶部（无动画，立即显示新一页最上面）
+    const target = Math.max(1, parseInt(page, 10) || 1);
+    const need = target * PAGE_SIZE;
+    while (displayedCount < __lmItems.length && displayedCount < need) loadMoreCards();
     const topEl = document.querySelector('.toolbar') || document.getElementById('cardsContainer');
-    if (topEl) {
-      const y = topEl.getBoundingClientRect().top + window.pageYOffset - 8;
-      window.scrollTo(0, Math.max(0, y));
-    }
+    if (topEl) window.scrollTo(0, Math.max(0, topEl.getBoundingClientRect().top + window.pageYOffset - 8));
   }
-
-  function renderPagination(total) {
-    const pag = document.getElementById('pagination');
-    const maxPage = Math.max(1, Math.ceil(total / PAGE_SIZE));
-    if (total <= PAGE_SIZE) {
-      pag.style.display = 'none';
-      return;
-    }
-    pag.style.display = 'flex';
-
-    // 页码数字：显示当前页附近最多 7 个
-    const nums = document.getElementById('pageNumbers');
-    let pages = [];
-    const start = Math.max(1, currentPage - 3);
-    const end = Math.min(maxPage, start + 6);
-    for (let i = start; i <= end; i++) pages.push(i);
-    if (start > 1) pages.unshift('...');
-    if (end < maxPage) pages.push('...');
-
-    nums.innerHTML = pages.map(p =>
-      p === '...'
-        ? `<span style="color:var(--text-muted); padding:0 4px;">…</span>`
-        : `<button class="page-num ${p === currentPage ? 'active' : ''}" onclick="changePage(${p})">${p}</button>`
-    ).join('');
-
-    document.getElementById('pagePrev').disabled = currentPage <= 1;
-    document.getElementById('pageNext').disabled = currentPage >= maxPage;
-    document.getElementById('pageInfo').textContent = `共 ${total} 位 · 第 ${currentPage}/${maxPage} 页`;
-  }
-
+  function renderPagination() { /* v6.9.80 起没有分页控件了 */ }
   function renderCards() {
     const keyword = document.getElementById('searchInput').value.toLowerCase().trim();
     const sortBy = document.getElementById('sortSelect').value;
@@ -13648,38 +13774,41 @@ window.__glassBootDone = function () {
     if (filtered.length === 0) {
       container.innerHTML = `<p style="grid-column: 1/-1; text-align:center; color: var(--text-muted); padding: 40px;">暂无匹配的嘉宾档案</p>`;
       filteredTotal = 0;
-      renderPagination(0);
+      __lmItems = [];
+      displayedCount = 0;
+      lmHint('empty');
       updatePendingCount();
       return;
     }
 
-    // 记录过滤后总数（供分页用）
     filteredTotal = filtered.length;
-    // 页码越界保护（如删除数据后当前页超出范围）
-    const maxPage = Math.max(1, Math.ceil(filteredTotal / PAGE_SIZE));
-    if (currentPage > maxPage) currentPage = maxPage;
-    // 按页切片
-    const pageItems = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+    __lmItems = filtered;
 
-    container.innerHTML = pageItems.map(function (it) { return buildCardHTML(it, false); }).join('');
+    // 筛选指纹变了（换性别/改排序/改搜索词）才回到第一批；数据轮询刷新等场景保留已滑出的内容，
+    // 否则用户滑到第 40 张时被后台同步一冲，列表会突然缩回 12 张。
+    const sig = currentGender + '|' + sortBy + '|' + keyword;
+    const reset = (sig !== __lmFilterSig);
+    if (reset) { __lmFilterSig = sig; displayedCount = 0; }
+    if (displayedCount <= 0) {
+      // 刷新页面时尽量把上次已经滑出来的批次补回来，否则 scrollTo 恢复会因为内容太短而回不到原位
+      const restore = window.__restoreLoaded || 0;
+      window.__restoreLoaded = 0;
+      displayedCount = Math.max(PAGE_SIZE, restore);
+    }
+    if (displayedCount > filtered.length) displayedCount = filtered.length;
+
+    const firstBatch = filtered.slice(0, displayedCount);
+    container.innerHTML = firstBatch.map(function (it) { return buildCardHTML(it, false); }).join('');
     // 媒体懒加载：新渲染的元素注册进 IntersectionObserver
     if (window.__lazyMediaScan) window.__lazyMediaScan();
 
-    // 卡片依次淡入（staggered entrance），翻页/搜索都有动画
-    container.querySelectorAll('.card').forEach(function(c, i) {
-      c.style.animationDelay = (i * 0.06) + 's';
-      c.classList.add('card-enter');
-      c.addEventListener('animationend', function onEnterEnd() {
-        c.classList.remove('card-enter');
-        c.style.animationDelay = '';
-        c.removeEventListener('animationend', onEnterEnd);
-      });
-    });
+    // 卡片依次淡入（staggered entrance）
+    lmAnimateCards(Array.prototype.slice.call(container.querySelectorAll('.card')));
 
-    // 渲染分页控件 + 更新待审核计数
-    renderPagination(filteredTotal);
+    // 到底了就不挂哨兵，否则继续监听触发下一批
+    if (displayedCount >= filteredTotal) lmHint('end'); else { lmHint('loading'); lmObserve(); }
     updatePendingCount();
-    // 记录当前页码/搜索/筛选/排序（滚动位置由 scroll 监听保存）
+    // 记录搜索/筛选/排序（滚动位置由 scroll 监听保存）
     savePageState();
   }
 
