@@ -492,6 +492,41 @@
     });
   }
 
+  // 修改自己的账号资料（昵称 / 群名 / 头像 / 简介 / 城市）。
+  // 和 update_profile 同理：服务端只改自己这一条，顺带把发过的资料落款、
+  // 留过的言里的昵称一起同步，不需要管理员写入密钥。
+  function updateUser(uid, patch) {
+    if (!CFG.enabled) return Promise.reject(new Error('supabase_disabled'));
+    return fetch(CFG.url + '/rest/v1/rpc/update_user', {
+      method: 'POST',
+      headers: baseHeaders(),
+      body: JSON.stringify({ p_uid: String(uid || ''), p_patch: patch || {} })
+    }).then(function (r) {
+      return r.text().then(function (txt) {
+        var j = null;
+        try { j = txt ? JSON.parse(txt) : null; } catch (e) {}
+        if (!r.ok) {
+          var raw = (j && (j.message || j.hint)) || ('HTTP ' + r.status);
+          var msg = raw;
+          if (raw.indexOf('name taken') >= 0) msg = '这个昵称已经被别人用了，换一个吧';
+          else if (raw.indexOf('name required') >= 0) msg = '昵称不能为空';
+          else if (raw.indexOf('name too long') >= 0) msg = '昵称最多 16 个字';
+          else if (raw.indexOf('group name too long') >= 0) msg = '群名最多 20 个字';
+          else if (raw.indexOf('bio too long') >= 0) msg = '简介最多 120 个字';
+          else if (raw.indexOf('city too long') >= 0) msg = '城市最多 30 个字';
+          else if (raw.indexOf('avatar too large') >= 0) msg = '头像图片太大了，换一张小一点的';
+          else if (raw.indexOf('login required') >= 0) msg = '登录状态已失效，请重新登录';
+          else if (raw.indexOf('user not found') >= 0) msg = '账号不存在，请重新登录';
+          else if (raw.indexOf('nothing to update') >= 0) msg = '没有需要保存的改动';
+          else if (r.status === 404 || raw.indexOf('Could not find the function') >= 0)
+            msg = '账号资料通道还没建好，请先跑一遍 update-user.sql';
+          throw new Error(msg);
+        }
+        return j || {};
+      });
+    });
+  }
+
   // 互动操作（点赞 / 收藏 / 留言 / 删自己的留言 / 举报）。
   // 这些以前都靠「读整份 state → 改 → 写回」，而写回需要管理员密钥，
   // 普通登录用户没有，于是点赞一律报「写入密钥未配置」。
@@ -659,6 +694,7 @@
     addVisit: addVisit,
     submitProfile: submitProfile,
     updateProfile: updateProfile,
+    updateUser: updateUser,
     interact: interact,
     staffSetHidden: staffSetHidden,
     uploadFile: uploadFile,
