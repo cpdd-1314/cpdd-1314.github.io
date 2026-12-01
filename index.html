@@ -27,7 +27,7 @@
 
   <!-- 数据同步层：优先 Supabase 实时，未配置或不可达时自动降级为 GitHub 轮询。
        单独成文件而不是内联，是为了让 admin.html 也能复用同一套读写逻辑。 -->
-  <script src="sync.js?v=6.9.80" onerror="window.__SYNC_MISSING__=true"></script>
+  <script src="sync.js?v=6.9.81" onerror="window.__SYNC_MISSING__=true"></script>
 
   <!-- 搜索与分享信息 -->
   <meta name="description" content="全球找对象 —— 面向全球华人的公开交友资料展示平台。真人照片视频、城市筛选、条件说清、人工审核，加微信或进群直接联系。">
@@ -70,7 +70,7 @@
     body.glass-boot { visibility: hidden; }
     body.glass-boot-ready { visibility: visible; animation: glassBootIn .28s ease both; }
     @keyframes glassBootIn { from { opacity: .35; } to { opacity: 1; } }
-    @media (max-width: 768px) { body { padding: 16px 12px 72px; } }
+    @media (max-width: 768px) { body { padding: 16px 12px calc(94px + env(safe-area-inset-bottom, 0px)); } }
     .container { max-width: 1100px; margin: 0 auto; }
 
     header {
@@ -1966,6 +1966,16 @@
     #detailModal .media-viewer { border-radius: 0; overflow: hidden; background: #f2f2f2; border: none; }
     #detailModal .thumbnail-bar { padding: 10px 18px 0; }
     #detailModal .thumb-item { border-radius: 8px; overflow: hidden; }
+    /* v6.9.81：竖图两侧不再留一大片死灰 —— 用同一张图做模糊背景铺满，前景完整不裁切 */
+    .mv-stage { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .mv-blur { position: absolute; inset: -48px; background-size: cover; background-position: center;
+      filter: blur(64px) saturate(1.3) brightness(.72); opacity: .95; pointer-events: none; transform: scale(1.12); }
+    .mv-stage > img, .mv-stage > video { position: relative; z-index: 1; width: auto; height: auto;
+      max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 4px;
+      box-shadow: 0 8px 28px rgba(0,0,0,.22); }
+    .mv-hint { position: absolute; bottom: 8px; right: 8px; z-index: 2; background: rgba(0,0,0,.55); color: #fff;
+      font-size: 11px; padding: 3px 10px; border-radius: 8px; pointer-events: none; }
+    .mv-play { position: absolute; z-index: 2; }
 
     .note-head { padding: 14px 18px 0; }
     .note-title { font-size: 19px; font-weight: 800; letter-spacing: -.2px; line-height: 1.3; margin: 0; color: #1a1a1a; }
@@ -1982,10 +1992,25 @@
     .note-body h3::before { content: ''; display: inline-block; width: 3px; height: 12px; background: #ff2e4d; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
     .note-body p { font-size: 14px; line-height: 1.72; color: #333; margin: 0; white-space: pre-wrap; word-break: break-word; }
     .note-body .note-quote { font-size: 14.5px; color: #444; font-style: italic; }
+    /* 操作条（v6.9.81）：5 个按钮等宽整齐排列，不再因为文字长短参差不齐 */
+    .action-bar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 14px 0 4px; }
+    .action-bar .act-btn { padding: 9px 4px; font-size: 12.5px; font-weight: 600; gap: 4px;
+      justify-content: center; white-space: nowrap; min-width: 0; overflow: hidden; }
+    .action-bar .act-btn .act-n { font-weight: 700; opacity: .75; font-size: 11.5px; }
     @media (max-width: 720px) {
-      #detailModal .modal { max-width: none; border-radius: 18px 18px 0 0; max-height: 94vh; }
+      /* v6.9.81：手机端嘉宾资料也整屏显示，不再是从底部升起的半张卡片 */
+      #detailModal { padding: 0; align-items: stretch; }
+      #detailModal .modal {
+        position: fixed; inset: 0; width: 100%; max-width: none;
+        height: 100%; max-height: 100vh; border-radius: 0; margin: 0;
+        padding-bottom: 34px; -webkit-overflow-scrolling: touch;
+      }
+      #detailModal .media-viewer { height: min(46vh, 480px); }
       .note-title { font-size: 18px; }
       .note-body p { font-size: 14.5px; }
+      .action-bar { gap: 5px; margin: 12px 0 2px; }
+      .action-bar .act-btn { padding: 8px 2px; font-size: 11px; gap: 2px; }
+      .action-bar .act-btn .act-n { font-size: 10.5px; }
     }
 
     /* ===== 用户主页（v6.9.72） ===== */
@@ -3603,8 +3628,9 @@ window.__glassBootDone = function () {
   //   ✨ 一般新功能       → +0.1.0
   //   🔥 超大改动         → +1.0.0
   //   🔥🔥 超级大改动     → +1.0.0.0（四位版本号，整站级重构）
-  const APP_VERSION = '6.9.80';
+  const APP_VERSION = '6.9.81';
   const CHANGELOG = [
+    { v: '6.9.81', d: '2026-12-02', note: '手机版细节收拾干净：① <b>嘉宾资料整屏显示</b>——不再是从底部升起的半张卡片，图片、正文、按钮一次看全；② 竖图两侧的灰边换成<b>同一张图的模糊背景</b>，不再是两条死灰带；③ 底部五个操作按钮改成<b>等宽一行</b>（点赞 / 收藏 / 留言 / 名片 / 举报），高度压到 38px、字号按屏幕自动收，320 的小屏也排得整整齐齐、字不被裁；④ 留言区和输入框补上左右留白，不再贴着屏幕边；⑤ 页面底部多留 22px，最后一行内容不再被底部导航栏压住。', type: 'fix' },
     { v: '6.9.80', d: '2026-12-02', note: '首页改成<b>刷不完的信息流</b>：不再有「上一页 / 下一页」，往下滑快到底就自动续上下一批，跟小红书一样。<br>「我的」页<b>直接就是自己的主页</b>：头像、昵称、简介、资料、收到的赞和留言一次看全，手机上整屏铺满，不再弹出半张卡片；原来那一堆「我发布的资料 / 收藏 / 留言 / 回收站」收进了底部的「更多」，不再重复占地方。<br>主页新增<b>分享主页</b>按钮，一键把主页链接发给朋友（手机调系统分享面板，电脑自动复制链接）。<br>更新通知与「更新记录」入口已隐藏，站点不再每次进来弹版本提示。', type: 'feat' },
     { v: '6.9.72', d: '2026-12-01', note: '每个用户都有了<b>独立主页</b>。<br>点任意头像或昵称（首页卡片底部、资料详情里的作者行、留言区）就能进对方主页，看到 Ta 公开的资料和留言。<br>「我的」页顶部的头像也能点，进去是自己的主页：资料、收到的赞、留言一目了然，右上角直接<b>编辑资料</b>（昵称、群名、城市、简介、头像）。<br>改名后会同步更新你发布资料的落款和留言里的昵称。', type: 'feat' },
     { v: '6.9.71', d: '2026-12-01', note: '首页换成图文信息流。<br>大图卡片：手机两列、电脑四列，图片统一 3:4 竖版，标题下面是头像、昵称和点赞数；顶部搜索框固定在顶上，性别和排序改成胶囊按钮。<br>详情页重做成笔记样式：整幅大图、标签胶囊、分段正文。<br>后台「资料」页支持<b>多选</b>：勾一行或全选，再一次性隐藏、显示、置顶、删除。<br>去掉「上传后请添加微信完成审核」这句已经过时的提示。', type: 'feat' },
@@ -8185,12 +8211,13 @@ window.__glassBootDone = function () {
     const faved = isFavoritedByMe(item);
     const likeCount = (item.likes || []).length;
     const commentCount = visibleComments(item).length;
+    // v6.9.81：等宽网格 + 统一的 act-btn 尺寸，5 个按钮一行排齐（手机上文字略小，不挤不裁）
     bar.innerHTML =
-      '<button class="btn ' + (liked ? 'btn-primary' : 'btn-outline') + '" style="flex:1; font-size:13px;" onclick="toggleLike(' + item.id + ')">' + (liked ? '👍 已赞' : '👍 点赞') + ' <span id="likeCount">' + likeCount + '</span></button>' +
-      '<button class="btn ' + (faved ? 'btn-primary' : 'btn-outline') + '" style="flex:1; font-size:13px;" onclick="toggleFavorite(' + item.id + ')">' + (faved ? '⭐ 已收藏' : '⭐ 收藏') + '</button>' +
-      '<button class="btn btn-outline" style="flex:1; font-size:13px;" onclick="scrollToComments()">留言 ' + commentCount + '</button>' +
-      '<button class="btn btn-outline" style="flex:1; font-size:13px; color:#7c3aed; border-color:#c4b5fd;" onclick="generateCardImage(' + item.id + ')">生成名片</button>' +
-      '<button class="btn btn-outline" style="flex:1; font-size:13px; color:#dc2626; border-color:#fca5a5;" onclick="openReportModal(' + item.id + ')">举报</button>';
+      '<button class="btn act-btn ' + (liked ? 'btn-primary' : 'btn-outline') + '" onclick="toggleLike(' + item.id + ')">' + (liked ? '👍 已赞' : '👍 点赞') + '<span class="act-n" id="likeCount">' + likeCount + '</span></button>' +
+      '<button class="btn act-btn ' + (faved ? 'btn-primary' : 'btn-outline') + '" onclick="toggleFavorite(' + item.id + ')">' + (faved ? '⭐ 已藏' : '⭐ 收藏') + '</button>' +
+      '<button class="btn act-btn btn-outline" onclick="scrollToComments()">💬 留言<span class="act-n">' + commentCount + '</span></button>' +
+      '<button class="btn act-btn btn-outline" style="color:#7c3aed; border-color:#c4b5fd;" onclick="generateCardImage(' + item.id + ')">🪪 名片</button>' +
+      '<button class="btn act-btn btn-outline" style="color:#dc2626; border-color:#fca5a5;" onclick="openReportModal(' + item.id + ')">举报</button>';
   }
 
   // ===== 举报嘉宾资料 =====
@@ -14639,7 +14666,7 @@ window.__glassBootDone = function () {
         ${pf(item, '性取向') ? `<span>${pf(item, '性取向')}</span>` : ''}
       </div>
 
-      <div class="action-bar" id="actionBar" style="display:flex; gap:8px; margin:14px 0 4px; flex-wrap:wrap;"></div>
+      <div class="action-bar" id="actionBar"></div>
 
       <div class="note-body">
         <section><h3>性格</h3><p>${pf(item, '性格', '-')}</p></section>
@@ -14687,7 +14714,7 @@ window.__glassBootDone = function () {
       ` : ''}
 
       <!-- 留言区 -->
-      <div id="commentsArea" style="margin-top:18px;"></div>
+      <div id="commentsArea" style="margin-top:18px; padding:0 18px;"></div>
     `;
 
     renderGallery();
@@ -14727,15 +14754,17 @@ window.__glassBootDone = function () {
 
     if (media.type && media.type.startsWith('video')) {
       // 视频显示：先展示首帧+播放按钮，点击播放（避免自动播放干扰）
-      viewer.innerHTML = `<div style="position:relative; width:100%; height:100%; display:flex; align-items:center; justify-content:center;">
-        <video id="detailVideo" src="${safeMediaUrl(media.url)}" preload="metadata" muted playsinline style="max-width:100%; max-height:100%; object-fit:contain;"></video>
+      viewer.innerHTML = `<div class="mv-stage">
+        <div class="mv-blur" style="background-image:url('${safeMediaUrl(media.url)}')"></div>
+        <video id="detailVideo" src="${safeMediaUrl(media.url)}" preload="metadata" muted playsinline></video>
         <button class="video-play-btn" onclick="playDetailVideo()">▶</button>
-        <span style="position:absolute; bottom:8px; right:8px; background:rgba(0,0,0,0.55); color:#fff; font-size:11px; padding:3px 10px; border-radius:8px; pointer-events:none;">点击播放视频</span>
+        <span class="mv-hint">点击播放视频</span>
       </div>`;
     } else {
-      viewer.innerHTML = `<div style="position:relative; width:100%; height:100%; display:flex; align-items:center; justify-content:center;">
-        <img src="${safeMediaUrl(media.url)}" alt="大图" loading="lazy" decoding="async" style="max-width:100%; max-height:100%; object-fit:contain; cursor:zoom-in;" onclick="openLightbox(${idx})" title="点击放大全屏">
-        <span style="position:absolute; bottom:8px; right:8px; background:rgba(0,0,0,0.55); color:#fff; font-size:11px; padding:3px 10px; border-radius:8px; pointer-events:none;">点击照片放大全屏</span>
+      viewer.innerHTML = `<div class="mv-stage">
+        <div class="mv-blur" style="background-image:url('${safeMediaUrl(media.url)}')"></div>
+        <img src="${safeMediaUrl(media.url)}" alt="大图" loading="lazy" decoding="async" style="cursor:zoom-in;" onclick="openLightbox(${idx})" title="点击放大全屏">
+        <span class="mv-hint">点击照片放大全屏</span>
       </div>`;
     }
 
