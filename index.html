@@ -7014,7 +7014,7 @@ window.__glassBootDone = function () {
     if (!name) { showAlert('昵称不能为空'); return; }
     if (name.length > 16) { showAlert('昵称最长 16 个字'); return; }
     if (groupName.length > 20) { showAlert('群名最长 20 个字'); return; }
-    if ((appState.users || []).some(function(x) { return x.name === name && x.id !== u.id; })) {
+    if ((appState.users || []).some(function(x) { return x.name === name && String(x.id) !== String(u.id); })) {
       showAlert('昵称「' + name + '」已被别人用了，换一个吧'); return;
     }
     const localUser = (appState.users || []).find(function(x) { return String(x.id) === String(u.id); });
