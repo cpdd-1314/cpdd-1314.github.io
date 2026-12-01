@@ -1594,6 +1594,8 @@ async function bulkProfiles(op) {
   const NAME = { hide: '隐藏', show: '显示', pin: '置顶', unpin: '取消置顶', del: '删除' };
   if (!NAME[op]) return;
   if (op === 'del' && !confirm('把选中的 ' + ids.length + ' 份资料移入回收站？\n' + TRASH_DAYS + ' 天内可以在「回收站」里恢复。')) return;
+  // 一次隐藏很多条时再确认一次：全选点错会让首页直接空掉（2026-12-01 已经发生过一次）
+  if (op === 'hide' && ids.length >= 5 && !confirm('把选中的 ' + ids.length + ' 份资料全部隐藏？\n隐藏后首页就看不到它们了，之后在「已隐藏」里可以恢复。')) return;
 
   const done = await mutate(base => {
     const arr = base.profiles || [];
