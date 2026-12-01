@@ -529,6 +529,39 @@
     });
   }
 
+  // 内部管理员隐藏 / 恢复档案。
+  // 前台 staff 登录只拿到身份，不拿到写密钥，整份写入一定失败（「写入密钥未配置」），
+  // 所以这里也走服务端单条改：函数里校验 p_actor_uid 是否属于 staffs，再只动这一条的 isHidden。
+  function staffSetHidden(profileId, hidden, uid, name) {
+    if (!CFG.enabled) return Promise.reject(new Error('supabase_disabled'));
+    return fetch(CFG.url + '/rest/v1/rpc/staff_set_hidden', {
+      method: 'POST',
+      headers: baseHeaders(),
+      body: JSON.stringify({
+        p_id: String(profileId),
+        p_hidden: !!hidden,
+        p_actor_uid: String(uid || ''),
+        p_actor_name: String(name || '')
+      })
+    }).then(function (r) {
+      return r.text().then(function (txt) {
+        var j = null;
+        try { j = txt ? JSON.parse(txt) : null; } catch (e) {}
+        if (!r.ok) {
+          var raw = (j && (j.message || j.hint)) || ('HTTP ' + r.status);
+          var msg = raw;
+          if (raw.indexOf('not staff') >= 0) msg = '当前账号不是内部管理员，无权隐藏档案';
+          else if (raw.indexOf('login required') >= 0) msg = '登录状态已失效，请重新登录';
+          else if (raw.indexOf('profile not found') >= 0) msg = '这份资料已被删除';
+          else if (r.status === 404 || raw.indexOf('Could not find the function') >= 0)
+            msg = '隐藏通道还没建好，请在 Supabase 里跑一遍 staff-flags.sql';
+          throw new Error(msg);
+        }
+        return j || {};
+      });
+    });
+  }
+
   function bumpStats(pages, daily) {
     if (!CFG.enabled) return Promise.reject(new Error('supabase_disabled'));
     return fetch(CFG.url + '/rest/v1/rpc/bump_stats', {
@@ -627,6 +660,7 @@
     submitProfile: submitProfile,
     updateProfile: updateProfile,
     interact: interact,
+    staffSetHidden: staffSetHidden,
     uploadFile: uploadFile,
     bumpStats: bumpStats,
     uploadToGitHub: uploadToGitHub,
