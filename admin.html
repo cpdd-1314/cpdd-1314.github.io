@@ -349,6 +349,22 @@ td.actions .btn { margin-left: 4px; }
 .toolbar .grow { flex: 1; min-width: 120px; }
 .toolbar input[type=search] { max-width: 260px; }
 
+/* 资料列表：批量勾选 */
+.bulkbar {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 9px 12px; margin: -4px 0 12px;
+  border-radius: 12px;
+  background: rgba(99,102,241,.07);
+  border: 1px solid rgba(99,102,241,.22);
+}
+.bulkbar .bulk-count { font-size: 13px; margin-right: 4px; }
+.bulkbar .bulk-count b { font-size: 14px; color: var(--primary); }
+.bulkbar .grow { flex: 1; min-width: 40px; }
+.selall { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 11.5px; color: var(--muted, #6b7280); }
+.selall input { width: 15px; height: 15px; accent-color: var(--primary); cursor: pointer; margin: 0; }
+.rowpick { display: flex; align-items: center; gap: 8px; }
+.rowpick .rowchk { width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer; margin: 0; flex-shrink: 0; }
+
 /* ---------- 抽屉 ---------- */
 .drawer-mask {
   position: fixed;
@@ -538,7 +554,7 @@ td.actions .btn { margin-left: 4px; }
 <div class="toast-wrap" id="toasts"></div>
 
 <script src="config.js" onerror="window.__CONFIG_MISSING__=true"></script>
-<script src="sync.js?v=6.9.70"></script>
+<script src="sync.js?v=6.9.71"></script>
 <script>
 'use strict';
 
@@ -700,7 +716,8 @@ let STATE = {
   readonly: false,
   mediaFilter: 'all',   // 照片库筛选：all / used / lib / free / video
   mediaQuery: '',
-  mediaShown: []        // 当前照片库列表的地址，供大图查看器左右翻
+  mediaShown: [],       // 当前照片库列表的地址，供大图查看器左右翻
+  sel: new Set()        // 资料列表批量勾选（存 id 字符串）
 };
 
 function getKey() {
@@ -1083,13 +1100,30 @@ function viewProfiles() {
     '<input type="search" id="q" placeholder="搜索姓名、城市、编号、投稿人" value="' + esc(STATE.query) + '">' +
     '<button class="btn btn-primary" id="newProfile">新建资料</button></div>';
 
+  // 批量操作条：勾选后才出现，避免平时占地方
+  const sel = STATE.sel || (STATE.sel = new Set());
+  if (sel.size) {
+    html += '<div class="bulkbar">' +
+      '<span class="bulk-count">已选 <b>' + sel.size + '</b> 份</span>' +
+      '<button class="btn btn-sm btn-quiet" data-bulk="hide">隐藏</button>' +
+      '<button class="btn btn-sm btn-quiet" data-bulk="show">显示</button>' +
+      '<button class="btn btn-sm btn-quiet" data-bulk="pin">置顶</button>' +
+      '<button class="btn btn-sm btn-quiet" data-bulk="unpin">取消置顶</button>' +
+      '<button class="btn btn-sm btn-danger" data-bulk="del">删除</button>' +
+      '<div class="grow"></div>' +
+      '<button class="btn btn-sm" data-bulk="clear">取消选择</button>' +
+      '</div>';
+  }
+
   html += '<div class="panel"><div class="panel-body tight">';
   if (!list.length) {
     html += '<div class="empty"><strong>没有符合条件的资料</strong>' +
       (q || fs !== 'all' ? '换个筛选条件试试' : '点右上角「新建资料」手动添加一条') + '</div>';
   } else {
     html += '<table><thead><tr>' +
-      '<th style="width:34px;"></th><th>资料</th><th style="width:66px;">编号</th>' +
+      '<th style="width:78px;"><label class="selall"><input type="checkbox" id="selAll"' +
+      (list.length && list.every(p => sel.has(String(p.id))) ? ' checked' : '') + '><span>全选</span></label></th>' +
+      '<th>资料</th><th style="width:66px;">编号</th>' +
       '<th style="width:116px;">地区</th><th style="width:74px;">投稿人</th>' +
       '<th style="width:104px;">状态</th><th style="width:92px;">提交时间</th>' +
       '<th style="width:200px;"></th></tr></thead><tbody>';
@@ -1098,7 +1132,9 @@ function viewProfiles() {
       const pinned = isOn(p.isPinned);
       const st = hidden ? 'hidden' : (p.status || 'approved');
       html += '<tr data-prow="' + esc(p.id) + '" title="点这一行看完整资料" style="cursor:pointer;">' +
-        '<td><img class="ava" src="' + esc(mediaUrl(p)) + '" onerror="this.style.visibility=\'hidden\'" alt=""></td>' +
+        '<td><div class="rowpick"><input type="checkbox" class="rowchk" data-id="' + esc(p.id) + '"' +
+        (sel.has(String(p.id)) ? ' checked' : '') + '>' +
+        '<img class="ava" src="' + esc(mediaUrl(p)) + '" onerror="this.style.visibility=\'hidden\'" alt=""></div></td>' +
         '<td><div class="t1">' + (pinned ? '<span class="tag tag-brand">置顶</span> ' : '') +
         esc(p['姓名'] || '未命名') + '</div>' +
         '<div class="t2 muted ellip" style="max-width:240px;">' +
@@ -1541,6 +1577,56 @@ function toggleHide(id) {
     p.updatedAt = Date.now();
     logAction(base, '隐藏', (now ? '隐藏「' : '取消隐藏「') + (p['姓名'] || '') + '」');
   }, '已更新');
+}
+
+// ---------------------------------------------------------------------------
+// 资料列表：批量勾选与批量操作
+// ---------------------------------------------------------------------------
+function toggleBulk(id, on) {
+  if (!STATE.sel) STATE.sel = new Set();
+  const key = String(id);
+  if (on) STATE.sel.add(key); else STATE.sel.delete(key);
+}
+
+async function bulkProfiles(op) {
+  const ids = Array.from(STATE.sel || []);
+  if (!ids.length) { toast('先勾选要处理的资料', 'bad'); return; }
+  const NAME = { hide: '隐藏', show: '显示', pin: '置顶', unpin: '取消置顶', del: '删除' };
+  if (!NAME[op]) return;
+  if (op === 'del' && !confirm('把选中的 ' + ids.length + ' 份资料移入回收站？\n' + TRASH_DAYS + ' 天内可以在「回收站」里恢复。')) return;
+
+  const done = await mutate(base => {
+    const arr = base.profiles || [];
+    base.trash = base.trash || [];
+    const now = Date.now();
+    let n = 0;
+    ids.forEach(id => {
+      const idx = arr.findIndex(x => String(x.id) === String(id));
+      if (idx < 0) return;
+      const p = arr[idx];
+      if (op === 'hide') { p.isHidden = true; p.hiddenAt = now; }
+      else if (op === 'show') { p.isHidden = false; delete p.hiddenAt; delete p.hiddenReason; }
+      else if (op === 'pin') p.isPinned = true;
+      else if (op === 'unpin') p.isPinned = false;
+      else if (op === 'del') {
+        const copy = JSON.parse(JSON.stringify(p));
+        delete copy._deleted;
+        arr.splice(idx, 1);
+        base.trash.push({
+          id: 'tp_' + now + '_' + Math.random().toString(36).slice(2, 8),
+          type: 'profile',
+          profile: copy,
+          deletedAt: now,
+          expireAt: now + TRASH_DAYS * 86400000
+        });
+      }
+      if (op !== 'del') p.updatedAt = now;
+      n++;
+    });
+    logAction(base, '批量' + NAME[op], '批量' + NAME[op] + ' ' + n + ' 份资料');
+  }, '已批量' + NAME[op] + ' ' + ids.length + ' 份');
+
+  if (done) { STATE.sel.clear(); render(); }
 }
 
 function deleteProfileToTrash(id) {
@@ -3267,6 +3353,25 @@ function bindView() {
     });
     document.querySelectorAll('[data-delp]').forEach(b => {
       b.onclick = () => deleteProfileToTrash(b.dataset.delp);
+    });
+
+    // 批量勾选：全选、单行、批量动作
+    const selAll = document.getElementById('selAll');
+    if (selAll) selAll.onchange = () => {
+      const on = selAll.checked;
+      document.querySelectorAll('.rowchk').forEach(c => { c.checked = on; toggleBulk(c.dataset.id, on); });
+      render();
+    };
+    document.querySelectorAll('.rowchk').forEach(c => {
+      c.onclick = e => e.stopPropagation();
+      c.onchange = e => { e.stopPropagation(); toggleBulk(c.dataset.id, c.checked); render(); };
+    });
+    document.querySelectorAll('[data-bulk]').forEach(b => {
+      b.onclick = ev => {
+        ev.stopPropagation();
+        if (b.dataset.bulk === 'clear') { STATE.sel.clear(); render(); }
+        else bulkProfiles(b.dataset.bulk);
+      };
     });
     const np = document.getElementById('newProfile');
     if (np) np.onclick = () => openProfileEditor(null);
