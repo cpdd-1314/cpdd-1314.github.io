@@ -27,7 +27,7 @@
 
   <!-- 数据同步层：优先 Supabase 实时，未配置或不可达时自动降级为 GitHub 轮询。
        单独成文件而不是内联，是为了让 admin.html 也能复用同一套读写逻辑。 -->
-  <script src="sync.js?v=6.9.68" onerror="window.__SYNC_MISSING__=true"></script>
+  <script src="sync.js?v=6.9.69" onerror="window.__SYNC_MISSING__=true"></script>
 
   <!-- 搜索与分享信息 -->
   <meta name="description" content="全球找对象 —— 面向全球华人的公开交友资料展示平台。真人照片视频、城市筛选、条件说清、人工审核，加微信或进群直接联系。">
@@ -3261,8 +3261,9 @@ window.__glassBootDone = function () {
   //   ✨ 一般新功能       → +0.1.0
   //   🔥 超大改动         → +1.0.0
   //   🔥🔥 超级大改动     → +1.0.0.0（四位版本号，整站级重构）
-  const APP_VERSION = '6.9.68';
+  const APP_VERSION = '6.9.69';
   const CHANGELOG = [
+    { v: '6.9.69', d: '2026-12-01', note: '内部管理员可以直接把档案设为<b>隐藏 / 恢复显示</b>了。<br>以前在前台点「隐藏档案」没反应 —— 因为这一步要整份写回数据库，而内部管理员登录时并不会拿到写密钥，请求直接被拒。现在改走服务端：只改这一条的显示状态，并记入操作日志，不需要密钥。<br>位置不变：点开任意嘉宾详情，底部「🙈 隐藏档案 / 👁️ 取消隐藏」。', type: 'fix' },
     { v: '6.9.68', d: '2026-12-01', note: '点赞、收藏、留言、举报恢复正常。<br>这几个操作以前都要「把整份数据写回数据库」，而写回需要管理员密钥 —— 普通账号没有，所以一点就报<b>写入密钥未配置</b>。现在改成服务端只改这一条记录，不需要密钥；通知也由服务端一并写，重复点赞不会反复提醒对方。', type: 'fix' },
     { v: '6.9.67', d: '2026-12-01', note: '修好「提交资料失败」。<br>之前在后台登录过的浏览器，到首页投稿会莫名其妙报<b>保存出错：写入密钥未配置</b> —— 原因是把 GitHub 令牌当成了数据库写入密钥。现在首页会认后台留下的那把钥匙，没钥匙的人自动走<b>免密钥提交通道</b>，投稿不会再卡在这一步。<br>「修改此档案」也一并修好：只有资料本人能改，改的是自己那一份，不再整库重写。', type: 'fix' },
     { v: '6.9.66', d: '2026-12-01', note: '后台可以自己传图了。<br>照片库新增<b>上传图片 / 视频</b>，能一次选多张，传好自动进库；资料编辑里的图片区也多了<b>上传本地文件</b>和<b>从照片库选</b>两个入口，不用再去找图片地址。<br>顺带修好两处：改图后重新打开编辑框，已经填好的内容不会再被清空；同一编号的资料也能正常保存了。' },
@@ -14544,6 +14545,36 @@ window.__glassBootDone = function () {
     const item = appState.profiles.find(p => String(p.id) === String(id));
     if (!item) return;
     const nextHidden = !item.isHidden;
+
+    // 内部管理员在前台登录时没有写密钥，整份写入必然报「写入密钥未配置」，
+    // 所以带身份走服务端单条改；有密钥的管理员仍按原路整份写入（会留下操作日志）。
+    if (!canWriteWholeState() && (isStaff() || isSuper())) {
+      const ident = getCurrentIdentity() || {};
+      const cur = getCurrentUser() || {};
+      const uid = String(cur.id || ('staff-' + (ident.code || '')));
+      try {
+        await SyncLayer.staffSetHidden(id, nextHidden, uid, ident.name || cur.name || '内部管理员');
+      } catch (err) {
+        showAlert('保存失败：' + err.message);
+        return false;
+      }
+      const now = Date.now();
+      item.isHidden = nextHidden;
+      item.updatedAt = now;
+      item.statusUpdatedAt = now;
+      if (nextHidden) {
+        item.hiddenAt = now;
+      } else {
+        delete item.hiddenAt;
+        delete item.hiddenReason;
+        if (item.status === 'removed') item.status = 'approved';
+      }
+      refreshViews();
+      try { openDetail(id); } catch (e) {}
+      toast(nextHidden ? '🙈 已隐藏该档案' : '👁️ 已恢复显示');
+      return true;
+    }
+
     return patchProfileFlag(
       id,
       function (p, now) {
