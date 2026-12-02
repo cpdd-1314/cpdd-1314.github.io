@@ -932,7 +932,7 @@
   // 我加入的群：[{gid, role, last_read}]
   function grpMine(uid) {
     var u = encodeURIComponent(String(uid));
-    return grpReq(GRP_MEMBER + '?select=gid,role,last_read&uid=eq.' + u + '&order=gid.desc&limit=200')
+    return grpReq(GRP_MEMBER + '?select=gid,role,last_read,muted&uid=eq.' + u + '&order=gid.desc&limit=200')
       .then(function (rows) { return Array.isArray(rows) ? rows : []; });
   }
 
@@ -1033,6 +1033,97 @@
     return grpReq(STK_TABLE + '?uid=eq.' + encodeURIComponent(String(uid))
       + '&url=eq.' + encodeURIComponent(String(url)), 'DELETE', undefined, 'return=minimal')
       .then(function () { return true; });
+  }
+
+  // ---------------------------------------------------------------------------
+  // 拉黑 / 免打扰 / 举报（v6.9.96）
+  // ---------------------------------------------------------------------------
+  // 三张表：dm_blocks（拉黑）、dm_mutes（私聊免打扰）、dm_reports（举报）；
+  // 群免打扰没单独开表，直接是 dm_group_members 上的一列 muted。
+  // 建表脚本见 supabase/10-私聊与群聊增强.sql。
+  //
+  // 为什么免打扰和拉黑要分成两张表：
+  //   免打扰是「我看见，但别吵我」——关系还在，消息照收；
+  //   拉黑是「我不收」——对方的私信不再进未读，也找不到我的会话。
+  //   搅在一起的话，用户想「安静一点」就得先承受一次「断交」。
+  var BLK_TABLE = 'dm_blocks';
+  var MUTE_TABLE = 'dm_mutes';
+  var REP_TABLE = 'dm_reports';
+  var SOC_HINT = '10-私聊与群聊增强.sql';
+
+  // 和 grpReq 一样，只是错误提示指向 10 号脚本 —— 用户看到「跑哪一份」才不会懵
+  function socReq(path, method, body, prefer) {
+    return grpReq(path, method, body, prefer).catch(function (e) {
+      var s = String((e && e.message) || e);
+      if (s.indexOf('10-') >= 0) throw e;
+      if (s.indexOf('9-') >= 0) throw new Error('免打扰 / 拉黑还没开通，请在 Supabase 里跑一遍「' + SOC_HINT + '」');
+      throw e;
+    });
+  }
+
+  // 我拉黑的人 + 拉黑我的人。两个方向都要，前者用于过滤，后者用于提示「对方拒收」。
+  function blockList(uid) {
+    var u = encodeURIComponent(String(uid));
+    return socReq(BLK_TABLE + '?select=blocker,blocked,created_at&or=(blocker.eq.' + u
+      + ',blocked.eq.' + u + ')&limit=500')
+      .then(function (rows) { return Array.isArray(rows) ? rows : []; });
+  }
+
+  function blockAdd(blocker, blocked) {
+    return socReq(BLK_TABLE, 'POST',
+      [{ blocker: String(blocker), blocked: String(blocked) }],
+      'resolution=merge-duplicates,return=minimal')
+      .then(function () { return true; });
+  }
+
+  function blockRemove(blocker, blocked) {
+    return socReq(BLK_TABLE + '?blocker=eq.' + encodeURIComponent(String(blocker))
+      + '&blocked=eq.' + encodeURIComponent(String(blocked)), 'DELETE', undefined, 'return=minimal')
+      .then(function () { return true; });
+  }
+
+  function muteList(uid) {
+    var u = encodeURIComponent(String(uid));
+    return socReq(MUTE_TABLE + '?select=peer,created_at&uid=eq.' + u + '&limit=500')
+      .then(function (rows) { return Array.isArray(rows) ? rows : []; });
+  }
+
+  function muteAdd(uid, peer) {
+    return socReq(MUTE_TABLE, 'POST',
+      [{ uid: String(uid), peer: String(peer) }],
+      'resolution=merge-duplicates,return=minimal')
+      .then(function () { return true; });
+  }
+
+  function muteRemove(uid, peer) {
+    return socReq(MUTE_TABLE + '?uid=eq.' + encodeURIComponent(String(uid))
+      + '&peer=eq.' + encodeURIComponent(String(peer)), 'DELETE', undefined, 'return=minimal')
+      .then(function () { return true; });
+  }
+
+  // 群免打扰：改的是成员行上的一列，所以只要这个人还在群里就一定能改到
+  function grpMute(gid, uid, muted) {
+    return socReq(GRP_MEMBER + '?gid=eq.' + encodeURIComponent(String(gid))
+      + '&uid=eq.' + encodeURIComponent(String(uid)),
+      'PATCH', { muted: !!muted }, 'return=minimal')
+      .then(function () { return true; });
+  }
+
+  // 举报。target_kind: user / group / msg
+  function reportAdd(row) {
+    var body = {
+      reporter: String(row.reporter || ''),
+      reporter_name: String(row.reporterName || '').slice(0, 40),
+      target_kind: String(row.kind || 'user'),
+      target_id: String(row.targetId || '').slice(0, 80),
+      peer: String(row.peer || '').slice(0, 80),
+      gid: row.gid == null ? null : Number(row.gid),
+      reason: String(row.reason || '').slice(0, 40),
+      detail: String(row.detail || '').slice(0, 500),
+      excerpt: String(row.excerpt || '').slice(0, 300)
+    };
+    return socReq(REP_TABLE, 'POST', [body], 'return=representation')
+      .then(function (rows) { return (rows && rows[0]) || body; });
   }
 
   // ---------------------------------------------------------------------------
@@ -1224,6 +1315,14 @@
     grpLeave: grpLeave,
     grpDisband: grpDisband,
     grpRead: grpRead,
+    grpMute: grpMute,
+    blockList: blockList,
+    blockAdd: blockAdd,
+    blockRemove: blockRemove,
+    muteList: muteList,
+    muteAdd: muteAdd,
+    muteRemove: muteRemove,
+    reportAdd: reportAdd,
     stkList: stkList,
     stkAdd: stkAdd,
     stkDel: stkDel,
