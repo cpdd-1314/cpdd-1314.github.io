@@ -564,6 +564,72 @@
     });
   }
 
+  // 个人账号操作（注册 / 签到 / 兑换码 / 改密 / 兑红包 / 送金币）。
+  //
+  // 这六件事以前是同一个写法：读整份 site_state → 改一个字段 → 整份写回。
+  // 整份写回要管理员写入密钥，普通访客手里只有公开密钥，于是：
+  //   · 注册   → 「注册失败：保存失败：写入密钥未配置」  ← 新用户根本进不来
+  //   · 签到 / 兑换 / 兑红包 / 送金币 / 改密码 → 同样的错
+  // 现在交给服务端 user_action：一次事务只动 users 数组里的自己那一条，
+  // 金币金额、连签天数都由数据库算，客户端改不了别人的、也刷不出钱。
+  var USER_ACTION_MSG = [
+    ['name taken',       '这个昵称已经被别人用了，换一个吧'],
+    ['name required',    '请填写昵称'],
+    ['name too long',    '昵称最长 16 个字'],
+    ['group required',   '请填写「群名」（你在群里的名字）'],
+    ['group name too long', '群名最长 20 个字'],
+    ['password too short',  '密码至少 4 位'],
+    ['avatar too large', '头像图片太大了，换一张小一点的'],
+    ['user not found',   '账号不存在，请重新登录'],
+    ['banned',           '账号处于封号状态，暂时无法操作'],
+    ['already checked in', '今天已经签到过啦'],
+    ['old password wrong', '当前密码不正确'],
+    ['code not found',   '兑换码不存在'],
+    ['code expired',     '兑换码已过期（生成后 7 天有效）'],
+    ['code used',        '这个兑换码已经被领完了'],
+    ['code self used',   '你已经领过这个兑换码了'],
+    ['recipient not found', '对方账号不存在'],
+    ['recipient banned', '对方账号处于封号状态，暂时无法接收赠送'],
+    ['cannot gift self', '不能送给自己'],
+    ['not enough coins', '金币不足'],
+    ['login required',   '登录状态已失效，请重新登录'],
+    ['bad amount',       '金额不正确'],
+    ['state missing',    '站点数据还没初始化，请联系站长']
+  ];
+
+  function userAction(op, uid, extra) {
+    if (!CFG.enabled) return Promise.reject(new Error('supabase_disabled'));
+    return fetch(CFG.url + '/rest/v1/rpc/user_action', {
+      method: 'POST',
+      headers: baseHeaders(),
+      body: JSON.stringify({
+        p_op: op,
+        p_uid: String(uid || ''),
+        p_extra: extra || {}
+      })
+    }).then(function (r) {
+      return r.text().then(function (txt) {
+        var j = null;
+        try { j = txt ? JSON.parse(txt) : null; } catch (e) {}
+        if (!r.ok) {
+          var raw = (j && (j.message || j.hint)) || ('HTTP ' + r.status);
+          var msg = raw;
+          if (r.status === 404 || raw.indexOf('Could not find the function') >= 0) {
+            msg = '账号功能还没开通，请在 Supabase 里跑一遍 5-注册与金币.sql';
+          } else {
+            for (var i = 0; i < USER_ACTION_MSG.length; i++) {
+              if (raw.indexOf(USER_ACTION_MSG[i][0]) >= 0) { msg = USER_ACTION_MSG[i][1]; break; }
+            }
+          }
+          var e = new Error(msg);
+          e.raw = raw;          // 调用方偶尔要按原始错误码分流（兑换码的已用/过期）
+          throw e;
+        }
+        return j || {};
+      });
+    });
+  }
+
   // 内部管理员隐藏 / 恢复档案。
   // 前台 staff 登录只拿到身份，不拿到写密钥，整份写入一定失败（「写入密钥未配置」），
   // 所以这里也走服务端单条改：函数里校验 p_actor_uid 是否属于 staffs，再只动这一条的 isHidden。
@@ -876,6 +942,7 @@
     updateProfile: updateProfile,
     updateUser: updateUser,
     interact: interact,
+    userAction: userAction,
     staffSetHidden: staffSetHidden,
     uploadFile: uploadFile,
     bumpStats: bumpStats,
