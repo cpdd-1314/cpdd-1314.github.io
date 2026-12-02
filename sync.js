@@ -745,6 +745,24 @@
       .then(function (rows) { return Array.isArray(rows) ? rows.reverse() : []; });
   }
 
+  // 撤回：把 body 换成固定标记（软撤回），只动自己发的那条。
+  // 不删行：删了之后对方轮询只会发现「少了一条」，界面不会告诉你发生了什么。
+  function dmRevoke(conv, uid, id) {
+    var bad = dmGuard(); if (bad) return bad;
+    var url = CFG.url + '/rest/v1/' + DM_TABLE +
+      '?id=eq.' + encodeURIComponent(String(id)) +
+      '&sender=eq.' + encodeURIComponent(String(uid)) +
+      '&conv=eq.' + encodeURIComponent(String(conv));
+    return fetch(url, {
+      method: 'PATCH',
+      headers: dmHeaders({ 'Prefer': 'return=minimal' }),
+      body: JSON.stringify({ body: '::revoke::' })
+    }).then(function (r) {
+      if (!r.ok) throw new Error('撤回失败 HTTP ' + r.status);
+      return true;
+    });
+  }
+
   function dmSend(from, to, body) {
     var bad = dmGuard(); if (bad) return bad;
     var txt = String(body == null ? '' : body).trim().slice(0, 1000);
@@ -1017,6 +1035,17 @@
     return grpReq(GRP_MEMBER + '?select=uid,role,joined_at&gid=eq.' + encodeURIComponent(String(gid))
       + '&order=joined_at.asc&limit=300')
       .then(function (rows) { return Array.isArray(rows) ? rows : []; });
+  }
+
+  // 撤回群消息：和私信一样是「软撤回」，把 body 换成固定标记，不删行。
+  // 条件里带 gid + sender，防止改到别人群里同 id 的消息（群消息 id 是全局自增，
+  // 但多一道 sender 校验不花什么钱）。
+  function grpRevoke(gid, uid, id) {
+    var url = GRP_MSG + '?id=eq.' + encodeURIComponent(String(id)) +
+      '&sender=eq.' + encodeURIComponent(String(uid)) +
+      '&gid=eq.' + encodeURIComponent(String(gid));
+    return grpReq(url, 'PATCH', { body: '::revoke::' }, 'return=minimal')
+      .then(function () { return true; });
   }
 
   // 改群名 / 公告 / 简介 / 是否发布到广场（只有群主会调，权限判断在前端，见下方说明）
@@ -1347,6 +1376,7 @@
     dmList: dmList,
     dmThread: dmThread,
     dmSend: dmSend,
+    dmRevoke: dmRevoke,
     dmMarkRead: dmMarkRead,
     dmUnread: dmUnread,
     follow: follow,
@@ -1363,6 +1393,7 @@
     grpThread: grpThread,
     grpRecent: grpRecent,
     grpSend: grpSend,
+    grpRevoke: grpRevoke,
     grpMembers: grpMembers,
     grpPatch: grpPatch,
     grpAddMembers: grpAddMembers,
