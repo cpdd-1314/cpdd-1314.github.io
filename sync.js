@@ -610,6 +610,186 @@
   }
 
   // ---------------------------------------------------------------------------
+  // 私信 / 关注（v6.9.83）
+  // ---------------------------------------------------------------------------
+  // 走独立的两张表 dm_messages / dm_follows，不经过 site_state。
+  // 理由：site_state 是「整份读 → 整份写」的 jsonb，每发一条私信都要把
+  // 全部资料和全部用户重写一遍，还要给所有在线的人推一次全量数据。
+  // 聊天是高频写入，塞进去会把整站拖慢。
+  //
+  // ⚠️ 权限边界（不藏着）：本站没有后端，浏览器手里只有公开密钥，
+  //    所以这两张表对匿名是「可读可写」。任何人只要知道会话的两个 uid，
+  //    就能读到里面的消息 —— 这是「纯前端 + 公开密钥」这个架构的硬限制，
+  //    不是哪里配置漏了。真要密到端到端，必须上 Supabase Auth 让
+  //    RLS 按 auth.uid() 授权，那是另一次改造，这里不假装做到了。
+  var DM_TABLE = 'dm_messages';
+  var FOLLOW_TABLE = 'dm_follows';
+
+  function dmHeaders(extra) {
+    var h = baseHeaders();
+    if (extra) for (var k in extra) h[k] = extra[k];
+    return h;
+  }
+
+  // 会话 id：两个 uid 排序后拼起来。A 找 B 和 B 找 A 必须落到同一个会话。
+  function dmConv(a, b) {
+    return [String(a), String(b)].sort().join('|');
+  }
+
+  function dmGuard() {
+    if (!CFG.enabled) return Promise.reject(new Error('supabase_disabled'));
+    return null;
+  }
+
+  // 拉「跟我有关」的最近消息。会话列表、未读数、火花都从这一份里算出来，
+  // 所以只发一次请求 —— 聊天页只多拉一次全量会话。
+  function dmList(uid, limit) {
+    var bad = dmGuard(); if (bad) return bad;
+    var n = Math.min(Math.max(parseInt(limit, 10) || 300, 1), 1000);
+    var u = encodeURIComponent(String(uid));
+    var url = CFG.url + '/rest/v1/' + DM_TABLE +
+      '?select=id,conv,sender,receiver,body,created_at,read_at' +
+      '&or=(sender.eq.' + u + ',receiver.eq.' + u + ')' +
+      '&order=id.desc&limit=' + n;
+    return fetch(url, { headers: baseHeaders(), cache: 'no-store' })
+      .then(function (r) {
+        if (!r.ok) {
+          return r.text().then(function (t) {
+            throw new Error('读取私信失败 HTTP ' + r.status + ' ' + String(t).slice(0, 120));
+          });
+        }
+        return r.json();
+      })
+      .then(function (rows) { return Array.isArray(rows) ? rows.reverse() : []; });
+  }
+
+  // 拉某一个会话的完整往来（聊天页用），按时间正序返回
+  function dmThread(conv, limit) {
+    var bad = dmGuard(); if (bad) return bad;
+    var n = Math.min(Math.max(parseInt(limit, 10) || 200, 1), 500);
+    var url = CFG.url + '/rest/v1/' + DM_TABLE +
+      '?select=id,conv,sender,receiver,body,created_at,read_at' +
+      '&conv=eq.' + encodeURIComponent(conv) +
+      '&order=id.desc&limit=' + n;
+    return fetch(url, { headers: baseHeaders(), cache: 'no-store' })
+      .then(function (r) {
+        if (!r.ok) throw new Error('读取会话失败 HTTP ' + r.status);
+        return r.json();
+      })
+      .then(function (rows) { return Array.isArray(rows) ? rows.reverse() : []; });
+  }
+
+  function dmSend(from, to, body) {
+    var bad = dmGuard(); if (bad) return bad;
+    var txt = String(body == null ? '' : body).trim().slice(0, 1000);
+    if (!txt) return Promise.reject(new Error('消息不能为空'));
+    var payload = [{
+      conv: dmConv(from, to),
+      sender: String(from),
+      receiver: String(to),
+      body: txt
+    }];
+    return fetch(CFG.url + '/rest/v1/' + DM_TABLE, {
+      method: 'POST',
+      headers: dmHeaders({ 'Prefer': 'return=representation' }),
+      body: JSON.stringify(payload)
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        if (!r.ok) {
+          var msg = t;
+          try { var j = JSON.parse(t); msg = j.message || j.hint || t; } catch (e) {}
+          if (r.status === 404 || String(msg).indexOf('does not exist') >= 0) {
+            throw new Error('私信通道还没开通，请在 Supabase 里跑一遍 4-私信与关注.sql');
+          }
+          throw new Error(msg || ('发送失败 HTTP ' + r.status));
+        }
+        var arr = null;
+        try { arr = JSON.parse(t); } catch (e) {}
+        return Array.isArray(arr) && arr[0] ? arr[0] : null;
+      });
+    });
+  }
+
+  // 把「我收到的、还没读的」标成已读。只动 receiver=我 且 read_at 为空的行，
+  // 不会误改别人发给别人的消息。
+  function dmMarkRead(conv, uid) {
+    var bad = dmGuard(); if (bad) return bad;
+    var url = CFG.url + '/rest/v1/' + DM_TABLE +
+      '?conv=eq.' + encodeURIComponent(String(conv)) +
+      '&receiver=eq.' + encodeURIComponent(String(uid)) +
+      '&read_at=is.null';
+    return fetch(url, {
+      method: 'PATCH',
+      headers: dmHeaders({ 'Prefer': 'return=minimal' }),
+      body: JSON.stringify({ read_at: new Date().toISOString() })
+    }).then(function (r) {
+      if (!r.ok) throw new Error('标记已读失败 HTTP ' + r.status);
+      return true;
+    });
+  }
+
+  function dmUnread(uid) {
+    var bad = dmGuard(); if (bad) return bad;
+    var url = CFG.url + '/rest/v1/' + DM_TABLE +
+      '?select=conv&receiver=eq.' + encodeURIComponent(String(uid)) + '&read_at=is.null';
+    return fetch(url, { headers: dmHeaders({ 'Prefer': 'count=exact' }), cache: 'no-store' })
+      .then(function (r) {
+        if (!r.ok) return [];
+        var cr = r.headers.get('content-range') || '';
+        var m = /\/(\d+)/.exec(cr);
+        return m ? parseInt(m[1], 10) : 0;
+      });
+  }
+
+  // ---- 关注 ----
+  function follow(me, target) {
+    var bad = dmGuard(); if (bad) return bad;
+    return fetch(CFG.url + '/rest/v1/' + FOLLOW_TABLE, {
+      method: 'POST',
+      headers: dmHeaders({ 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
+      body: JSON.stringify([{ follower: String(me), followee: String(target) }])
+    }).then(function (r) {
+      if (!r.ok) {
+        return r.text().then(function (t) {
+          if (r.status === 404) throw new Error('关注功能还没开通，请跑 4-私信与关注.sql');
+          throw new Error(String(t).slice(0, 120) || ('关注失败 HTTP ' + r.status));
+        });
+      }
+      return true;
+    });
+  }
+
+  function unfollow(me, target) {
+    var bad = dmGuard(); if (bad) return bad;
+    var url = CFG.url + '/rest/v1/' + FOLLOW_TABLE +
+      '?follower=eq.' + encodeURIComponent(String(me)) +
+      '&followee=eq.' + encodeURIComponent(String(target));
+    return fetch(url, { method: 'DELETE', headers: dmHeaders({ 'Prefer': 'return=minimal' }) })
+      .then(function (r) {
+        if (!r.ok) throw new Error('取消关注失败 HTTP ' + r.status);
+        return true;
+      });
+  }
+
+  // 一次拿齐「我关注的」和「关注我的」，主页两个数字都靠它
+  function followGraph(uid) {
+    var bad = dmGuard(); if (bad) return bad;
+    var u = encodeURIComponent(String(uid));
+    var base = CFG.url + '/rest/v1/' + FOLLOW_TABLE +
+      '?select=follower,followee&or=(follower.eq.' + u + ',followee.eq.' + u + ')&limit=2000';
+    return fetch(base, { headers: baseHeaders(), cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : []; })
+      .then(function (rows) {
+        var following = [], followers = [];
+        (rows || []).forEach(function (x) {
+          if (String(x.follower) === String(uid)) following.push(String(x.followee));
+          if (String(x.followee) === String(uid)) followers.push(String(x.follower));
+        });
+        return { following: following, followers: followers, rows: rows || [] };
+      });
+  }
+
+  // ---------------------------------------------------------------------------
   // 文件存储：GitHub 当硬盘
   // ---------------------------------------------------------------------------
   // 数据库存结构化数据（小、要查、要实时），
@@ -699,6 +879,15 @@
     staffSetHidden: staffSetHidden,
     uploadFile: uploadFile,
     bumpStats: bumpStats,
+    dmConv: dmConv,
+    dmList: dmList,
+    dmThread: dmThread,
+    dmSend: dmSend,
+    dmMarkRead: dmMarkRead,
+    dmUnread: dmUnread,
+    follow: follow,
+    unfollow: unfollow,
+    followGraph: followGraph,
     uploadToGitHub: uploadToGitHub,
     setWriteKey: setWriteKey,
     canWrite: canWrite,
