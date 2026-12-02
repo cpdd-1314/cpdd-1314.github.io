@@ -936,12 +936,42 @@
       .then(function (rows) { return Array.isArray(rows) ? rows : []; });
   }
 
-  // 群资料（名字 / 群主 / 公告）
+  // 群资料（名字 / 群主 / 公告 / 是否上广场 / 简介）
   function grpMeta(ids) {
     var list = idList(ids);
     if (!list.length) return Promise.resolve([]);
-    return grpReq(GRP_TABLE + '?select=id,name,owner,avatar,notice,created_at&id=in.(' + list.join(',') + ')')
+    return grpReq(GRP_TABLE + '?select=id,name,owner,avatar,notice,intro,kind,listed,created_at&id=in.(' + list.join(',') + ')')
       .then(function (rows) { return Array.isArray(rows) ? rows : []; });
+  }
+
+  // 官方群：全站只有一个，用 kind 认，不用把 id 写死在代码里
+  function grpOfficial() {
+    return grpReq(GRP_TABLE + '?select=id,name,owner,avatar,notice,intro,kind,listed,created_at&kind=eq.official&limit=1')
+      .then(function (rows) { return (Array.isArray(rows) && rows[0]) || null; });
+  }
+
+  // 群广场：群主公开发布出来的群 + 官方群（官方群永远在列表里）
+  function grpList(limit) {
+    var n = Math.min(Math.max(parseInt(limit, 10) || 60, 1), 100);
+    return grpReq(GRP_TABLE + '?select=id,name,owner,avatar,notice,intro,kind,listed,created_at'
+      + '&or=(listed.eq.true,kind.eq.official)&order=created_at.desc&limit=' + n)
+      .then(function (rows) { return Array.isArray(rows) ? rows : []; });
+  }
+
+  // 一次把一批群的人数数出来（广场卡片用）。
+  // 只 select gid 一列，比「每个群发一个 count 请求」省得多。
+  function grpMemberCounts(ids) {
+    var list = idList(ids);
+    if (!list.length) return Promise.resolve({});
+    return grpReq(GRP_MEMBER + '?select=gid&gid=in.(' + list.join(',') + ')&limit=5000')
+      .then(function (rows) {
+        var m = {};
+        (rows || []).forEach(function (r) {
+          var k = String(r.gid);
+          m[k] = (m[k] || 0) + 1;
+        });
+        return m;
+      });
   }
 
   // 我这些群里 id 大于 since 的消息（轮询用，正序）
@@ -963,6 +993,18 @@
       .then(function (rows) { return Array.isArray(rows) ? rows.reverse() : []; });
   }
 
+  // 我这些群里「最近的」N 条（跨群，按 id 倒序取完再翻正）。
+  // 和 grpMsgs 的区别：那个是 since 之后的正序增量（轮询用），这个是首屏用。
+  // 官方群消息一多，如果还用 asc + limit，拿到的会是最早的几百条，列表预览全错。
+  function grpRecent(ids, limit) {
+    var list = idList(ids);
+    if (!list.length) return Promise.resolve([]);
+    var n = Math.min(Math.max(parseInt(limit, 10) || 400, 1), 800);
+    return grpReq(GRP_MSG + '?select=id,gid,sender,body,created_at&gid=in.(' + list.join(',') + ')'
+      + '&order=id.desc&limit=' + n)
+      .then(function (rows) { return Array.isArray(rows) ? rows.reverse() : []; });
+  }
+
   function grpSend(gid, sender, body) {
     var txt = String(body == null ? '' : body).trim().slice(0, 1200);
     if (!txt) return Promise.reject(new Error('消息不能为空'));
@@ -977,12 +1019,14 @@
       .then(function (rows) { return Array.isArray(rows) ? rows : []; });
   }
 
-  // 改群名 / 公告（只有群主会调，权限判断在前端，见下方说明）
+  // 改群名 / 公告 / 简介 / 是否发布到广场（只有群主会调，权限判断在前端，见下方说明）
   function grpPatch(gid, patch) {
     var body = {};
     if (patch && patch.name != null) body.name = String(patch.name).trim().slice(0, 40);
     if (patch && patch.notice != null) body.notice = String(patch.notice).trim().slice(0, 300);
     if (patch && patch.avatar != null) body.avatar = String(patch.avatar).slice(0, 500);
+    if (patch && patch.intro != null) body.intro = String(patch.intro).trim().slice(0, 120);
+    if (patch && patch.listed != null) body.listed = !!patch.listed;
     if (!Object.keys(body).length) return Promise.resolve(true);
     return grpReq(GRP_TABLE + '?id=eq.' + encodeURIComponent(String(gid)), 'PATCH', body, 'return=minimal')
       .then(function () { return true; });
@@ -994,6 +1038,11 @@
     var rows = list.map(function (u) { return { gid: Number(gid), uid: u, role: 'member' }; });
     return grpReq(GRP_MEMBER, 'POST', rows, 'resolution=merge-duplicates,return=minimal')
       .then(function () { return true; });
+  }
+
+  // 从广场加入：本质就是给自己插一行成员，但语义上单独命名，方便以后加审核
+  function grpJoin(gid, uid) {
+    return grpAddMembers(gid, [uid]);
   }
 
   function grpLeave(gid, uid) {
@@ -1306,8 +1355,13 @@
     grpCreate: grpCreate,
     grpMine: grpMine,
     grpMeta: grpMeta,
+    grpOfficial: grpOfficial,
+    grpList: grpList,
+    grpMemberCounts: grpMemberCounts,
+    grpJoin: grpJoin,
     grpMsgs: grpMsgs,
     grpThread: grpThread,
+    grpRecent: grpRecent,
     grpSend: grpSend,
     grpMembers: grpMembers,
     grpPatch: grpPatch,
