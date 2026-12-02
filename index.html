@@ -1844,14 +1844,14 @@
       box-shadow: 0 1px 2px rgba(0,0,0,.04);
       transition: aspect-ratio .18s ease;
     }
-    /* 图片没到位时铺一层静态浅灰（小红书就是纯灰块）。
-       之前做的流光动画在网络慢时一直闪，反而像卡死了，去掉。 */
-    #cardsContainer .card-media-wrap::after {
-      content: ''; position: absolute; inset: 0; pointer-events: none;
-      background: #f4f4f5;
-      opacity: 1; transition: opacity .3s ease;
+    /* 图片没到位时，用同一套渐变 + 姓名首字垫着 —— 网络慢的时候首页也不会是一排灰板，
+       图片到了它自己淡出。之前是纯灰流光块，看着像卡死。 */
+    #cardsContainer .card-ph-skel {
+      position: absolute; inset: 0; z-index: 2;
+      transition: opacity .35s ease;
     }
-    #cardsContainer .card-media-wrap.is-loaded::after { opacity: 0; }
+    #cardsContainer .card-media-wrap.is-loaded .card-ph-skel { opacity: 0; pointer-events: none; }
+    #cardsContainer .card-media-wrap.is-broken > img { opacity: 0; }
     #cardsContainer .card-media-wrap > img,
     #cardsContainer .card-media-wrap > video,
     #cardsContainer .card-media-wrap > div > video {
@@ -13886,7 +13886,8 @@ window.__glassBootDone = function () {
     };
     if (media.complete && media.naturalWidth) { apply(); return; }
     media.addEventListener('load', after, { once: true });
-    media.addEventListener('error', function () { wrap.classList.add('is-loaded'); }, { once: true });
+    // 加载失败别露出浏览器的破图标，把 img 藏掉、占位留着
+    media.addEventListener('error', function () { wrap.classList.add('is-broken'); }, { once: true });
     // 图片很大时 complete 会一直是 false（数据没下完但尺寸已解析），
     // 这时先把比例回填上，瀑布流该错落的地方先错落，别等整张图。
     let tries = 0;
@@ -14175,7 +14176,8 @@ window.__glassBootDone = function () {
         </div>`;
       } else {
         // 首屏第一张图并行加载（避免 LCP 变慢），其余交给懒加载
-        coverHtml = `<img ${inAdminView ? '' : ''}src="${safeMediaUrl(mainMedia.url)}" alt="${pf(item, '姓名')}" loading="lazy" decoding="async">`;
+        coverHtml = `<img ${inAdminView ? '' : ''}src="${safeMediaUrl(mainMedia.url)}" alt="${pf(item, '姓名')}" loading="lazy" decoding="async">` +
+          `<div class="card-ph card-ph-skel ${phTone}"><span class="card-ph-ava">${escapeHtml(phName.slice(0, 1) || '?')}</span></div>`;
       }
     }
 
