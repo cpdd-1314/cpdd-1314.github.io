@@ -30,7 +30,7 @@
 
   <!-- 数据同步层：优先 Supabase 实时，未配置或不可达时自动降级为 GitHub 轮询。
        单独成文件而不是内联，是为了让 admin.html 也能复用同一套读写逻辑。 -->
-  <script src="sync.js?v=6.9.96" onerror="window.__SYNC_MISSING__=true"></script>
+  <script src="sync.js?v=6.9.97" onerror="window.__SYNC_MISSING__=true"></script>
 
   <!-- 搜索与分享信息 -->
   <meta name="description" content="全球找对象 —— 面向全球华人的公开交友资料展示平台。真人照片视频、城市筛选、条件说清、人工审核，加微信或进群直接联系。">
@@ -1803,6 +1803,40 @@
     .grp-mem-row { display: flex; align-items: center; gap: 9px; padding: 7px 2px;
       border-bottom: 1px solid var(--border); }
     .grp-mem-row:last-child { border-bottom: none; }
+    /* 群广场入口：会话列表上方的一条横幅，比塞进标题栏更不挤 */
+    .grp-sq-entry { display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+      margin-bottom: 10px; background: #fff; border: 1px solid var(--border);
+      border-radius: 14px; cursor: pointer; }
+    .grp-sq-entry:active { background: #FAF9FE; }
+    .grp-sq-ico { width: 34px; height: 34px; border-radius: 11px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--brand-grad); color: #fff; }
+    .grp-sq-ico svg { width: 18px; height: 18px; }
+    .grp-sq-t { flex: 1; min-width: 0; }
+    .grp-sq-t b { display: block; font-size: 13.5px; }
+    .grp-sq-t span { display: block; font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+    .grp-sq-go { flex-shrink: 0; color: #B9B4C9; font-size: 17px; }
+    /* 群广场卡片 */
+    .sq-list { max-height: 56vh; overflow-y: auto; margin-top: 12px; }
+    .sq-card { padding: 12px; background: #fff; border: 1px solid var(--border);
+      border-radius: 14px; margin-bottom: 8px; }
+    .sq-card:last-child { margin-bottom: 0; }
+    .sq-top { display: flex; gap: 10px; align-items: center; }
+    .sq-main { flex: 1; min-width: 0; }
+    .sq-name { display: flex; align-items: center; gap: 6px; font-size: 14px;
+      font-weight: 700; overflow: hidden; }
+    .sq-name em { font-style: normal; overflow: hidden; text-overflow: ellipsis;
+      white-space: nowrap; }
+    .sq-badge { flex-shrink: 0; font-size: 9.5px; font-weight: 700; padding: 1px 6px;
+      border-radius: 6px; background: rgba(110,91,255,.12); color: var(--brand); }
+    .sq-meta { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
+    .sq-intro { font-size: 12px; color: var(--text); margin-top: 9px; line-height: 1.55;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .sq-btn { flex-shrink: 0; border: none; font-family: inherit;
+      font-size: 12px; font-weight: 700; padding: 7px 14px; border-radius: 999px;
+      background: var(--brand-grad); color: #fff; cursor: pointer; }
+    .sq-btn.on { background: #F1EEFB; color: #8B84A8; }
+    .sq-btn:disabled { opacity: .6; }
     .grp-mem-row .nm { flex: 1; min-width: 0; font-size: 13px; font-weight: 600;
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .grp-role { font-size: 10px; font-weight: 700; color: var(--brand);
@@ -2213,6 +2247,11 @@
         <button class="sec-add" onclick="openGrpCreate()">＋ 建群</button>
       </span>
     </div>
+    <div class="grp-sq-entry" onclick="openGrpSquare()">
+      <span class="grp-sq-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><path d="M16 5.6a2.6 2.6 0 010 5"/><path d="M17.2 14.5c1.9.5 3.3 2 3.3 4"/></svg></span>
+      <div class="grp-sq-t"><b>群广场</b><span>看看大家在聊什么，点一下就进</span></div>
+      <span class="grp-sq-go">›</span>
+    </div>
     <div id="dmConvList"><div class="dm-empty">正在加载…</div></div>
   </div>
 
@@ -2553,6 +2592,20 @@
     <button class="dm-send" id="dmSendBtn" onclick="dmSendNow()" disabled>发送</button>
   </div>
   <input type="file" id="stkFile" accept="image/*" multiple style="display:none;" onchange="stkFiles(event)">
+</div>
+
+<!-- ===== 群广场（v6.9.97）：群主发布、所有人加入 ===== -->
+<div class="modal-overlay" id="grpSquareModal" onclick="handleOverlayClick(event, 'grpSquareModal')">
+  <div class="modal" style="max-width:460px;">
+    <button class="close-btn" onclick="toggleModal('grpSquareModal', false)">×</button>
+    <h2 style="font-size:18px; margin-bottom:4px;">群广场</h2>
+    <p style="font-size:12px; color:var(--text-muted); margin:0; line-height:1.7;">
+      群主发布出来的群，点「加入」就能进。想把自己的群放上来，在群信息里打开「发布到群广场」。
+    </p>
+    <div class="sq-list" id="grpSquareList">
+      <div class="dm-empty" style="padding:22px 10px; font-size:12px;">正在读群…</div>
+    </div>
+  </div>
 </div>
 
 <!-- ===== 建群 / 邀请成员（v6.9.95）===== -->
@@ -3656,8 +3709,9 @@
   //   ✨ 一般新功能       → +0.1.0
   //   🔥 超大改动         → +1.0.0
   //   🔥🔥 超级大改动     → +1.0.0.0（四位版本号，整站级重构）
-  const APP_VERSION = '6.9.96';
+  const APP_VERSION = '6.9.97';
   const CHANGELOG = [
+    { v: '6.9.97', d: '2026-12-04', note: '<b>加了「官方群」和「群广场」，建群也改成只能拉互相关注的人。</b><br><br>① <b>官方群。</b>消息页最上面常驻一个「官方群」，全站用户都在里面，带「官方」标签。它不会因为你没说话就沉到列表底下，也不占未读数之外的任何东西 —— 想安静就点进去设「消息免打扰」，和别的群一样。<b>所有人都是自动加入的</b>：老账号、换手机、清过缓存，下次打开消息页会自动补进去，不用找邀请。官方群不能改名、不能解散、也不能退出 —— 公告、活动、重要通知都会发在这里，留一个所有人都能找到的地方。<br>② <b>建群只能拉互相关注的人。</b>以前选人列表里是「聊过的、我关注的、关注我的、全部用户」，现在只留<b>双向关注</b>的那些人：你关注他、他也关注你，才算数。单向关注不算 —— 把不认识的人硬拽进群是骚扰的高发场景。名单里聊过的人还是排前面，方便找。建群和「邀请成员」都按这条走。<br>③ <b>群广场。</b>会话列表上方多了一个入口。群主在群信息里打开「发布到群广场」，写一句群简介，这个群就会出现在广场里；别人点「加入」直接进群，不用等谁去拉。发出去之后随时能撤下，撤下只是从列表里消失，已经在群里的人不受影响。<b>这是唯一一条「陌生人能进群」的路</b>，而且是他自己点的加入 —— 和第②条正好互补：熟人靠拉，陌生人靠公开招募。<br>④ <b>广场卡片上有什么。</b>群名、人数、群主、一句简介，官方群永远排第一张。人数是一次批量数出来的，不是每个群发一个请求 —— 广场里有几十个群也不会卡。<br><br><span style="font-size:11px;">数据库这边已经配好了：群表加了三列（类型 / 是否公开 / 简介），官方群已经建好并锁住关键字段（能改公告，不能改名和删群），不用你动手。说清楚一点：<b>「所有人都在」是靠打开消息页时自动补一条成员记录实现的</b>，从没登录过的账号不会出现在成员表里，但他本来也看不到群；界面上的人数用的是全站账号数，不是成员表行数，所以不会越看越少。另外群广场只能看到群资料，<b>看不到进群之前的历史消息</b>。</span>', type: 'major' },
     { v: '6.9.96', d: '2026-12-04', note: '<b>免打扰、拉黑、举报都齐了，消息通知也改成「一落库就发」。</b><br><br>① <b>免打扰。</b>私聊和群聊都能设。设了之后：新消息照收、红点照记，但<b>不弹提示、不计进底栏那个红点、不推系统通知</b>。会话列表里名字旁边会多一个小铃铛（带斜杠），未读数从红色变灰 —— 一眼能看出「这个会话是静音的」。开关在聊天页右上角「⋯」里，群的话在群信息里也有一行。<br>② <b>拉黑。</b>拉黑之后对方发来的私信不再进你的未读、不通知你，这段会话也从列表里消失。聊天页顶部会有一条提示带，写清楚「你已把对方加入黑名单」，想放出来点一下就行。拉黑是单向的：你拉黑对方，不影响对方拉黑你；<b>对方拉黑你的时候，你发消息会被告知「对方收不到」</b>，而不是让你以为发出去了。名单在「设置 → 黑名单」里，随时能解除。<br>③ <b>举报。</b>私聊里的人、群、都可以报。六类理由（骚扰辱骂 / 色情低俗 / 诈骗骗钱 / 广告刷屏 / 未成年相关 / 其他）加一段补充说明，提交时会把你看到的那条消息原文一起带上，站长不用来问你要截图。同一个对象 24 小时内只能报一次，避免手滑连点。后台「举报」页多了「私聊 / 群聊举报」一张表，能看到内容摘录、举报人，并标记已处理，侧栏红点也会算上这部分。<br>④ <b>通知改成即时。</b>以前只有每分钟跑一次的服务端任务，一条私信最多等 60 秒才响。现在消息一进库就戳一下推送服务，正常网络下 1~3 秒到手机；<b>群消息也终于进系统通知了</b>（之前只在打开网页时收得到）。同一个群一轮只推最后一条 —— 群里刷十条，通知栏不会弹十条。免打扰和拉黑在<b>服务端再过滤一次</b>：关掉网页之后，没人替你把关，所以这一步不能只做在前端。<br>⑤ <b>主页背景图。</b>编辑资料里多了一项「主页背景图」，选一张横图，会居中裁成 1080×480 再上传到图床，不塞进 data.json（一张图 base64 进去会让整份站点数据涨几百 KB，之后每次读写都要搬它）。不传就还是原来那层品牌渐变。<br>⑥ <b>顺手的两处。</b>群信息里的操作多了「消息免打扰」和「举报这个群」两行，开关样式跟手机设置页一样；群主解散、成员退群还是原来的位置，没动。<br><br><span style=\"font-size:11px;\">数据库这边已经配好了：拉黑、免打扰、举报三张表，群成员表加了一列静音标记，外加「消息落库即推送」的两个触发器（2 秒内只触发一次，防止群里连发把函数打爆）。你不用动手。<br>说清楚两点：<b>拉黑只能拦住「打扰」，拦不住「读数据库」</b> —— 这套是无后端架构，知道表结构的人仍然能直接查消息，和私信本身的限制是同一层；真正的按人授权要上 Supabase Auth，那是另一次改造。<b>免打扰和拉黑都存在账号上</b>，换设备一样生效，不用重设。</span>', type: 'major' },
     { v: '6.9.95', d: '2026-12-03', note: '<b>能建群了，聊天里也能发表情和表情包了。</b><br><br>① <b>建群。</b>消息页「私信与群聊」右边多了「＋ 建群」：勾几个人、起个名字（不起也行，会按勾的人自动拼一个），建完直接进群。选人列表按「聊过的人 → 我关注的 → 关注我的 → 全部用户」排，上面有搜索框，熟的人排在前面。<br>② <b>群聊怎么用。</b>会话列表里群和私信混在一列，谁刚说话谁在上面；群那一行左边是方形群头像、群名和人数，右边是最后一条（带「谁说的」）和未读数。进去以后别人的消息头顶标昵称、左边带头像，自己的靠右 —— 跟微信的读法一样。群里没有「火花」这一说，顶部换成人数和群主。<br>③ <b>群信息和群管理。</b>点群名进去：成员名单、谁是群主、群公告。群主能改群名、改公告、邀请人、解散群；成员能邀请人、能退出。解散会把群里的消息一起删掉，事后找不回来，所以点之前会再问一次。<br>④ <b>表情。</b>输入框左边多了一个笑脸，点开是五组常用表情（常用 / 爱心 / 动作 / 搞怪 / 日常），点一下插到输入框，按发送就走。这里刻意没收那些太新的字符 —— 近两年才加进 Unicode 的那批，不少安卓机和微信内置浏览器里还没有字形，会显示成空心方框。<br>⑤ <b>表情包。</b>面板切到「表情包」就是自己的收藏：点「＋ 添加」从相册选图（能一次选好几张），自动压到 720 边长再上传，透明底的 PNG 原样传、不会刷成白底。点一下直接发出去，和微信一样。看到别人发的好玩表情，点那张图可以「添加到表情包」；自己的在「管理」里能删。换手机、换浏览器都还在，因为存的是账号，不是这台机器。<br>⑥ <b>顺手修掉一个隐患。</b>以前私信轮询里有一句「没有私信就直接返回」—— 意思是一个私信都没有的人，<b>压根不会去拉群消息</b>，新号进群会一直看不到新内容。现在两件事各跑各的，互不牵连。<br><br><span style="font-size:11px;">数据库这边已经配好了：群、成员、群消息、表情包四张表，外加每人最多 120 张表情的上限（防止有人拿它当相册刷爆空间），不用你动手。两点说在前面：<b>群消息暂时不会推送到系统通知栏</b>，只在你打开网页时收得到 —— 推送要改服务端那个每分钟跑的任务，留到下一版；另外这套还是无后端架构，知道群号的人理论上能读到那个群的消息，和私信是同一层级的限制，不假装做到了点对点加密。</span>', type: 'major' },
     { v: '6.9.94', d: '2026-12-04', note: '<b>修掉「关掉一份资料、再开另一份，画面会停在上一份正在关掉的样子」，再加四样小红书式的东西。</b><br><br>① <b>那个 bug 怎么来的。</b>弹窗关闭不是立刻消失，而是先播 0.22 秒的收回动画，再等一个 340 毫秒的兜底定时器把元素藏起来。问题就在这个定时器：<b>它不认人</b>。你在 0.3 秒内关掉 A 又打开 B，它照样会把「详情」元素整个藏掉 —— 于是刚打开的 B 凭空消失，屏幕上留下的是 A 收到一半的样子。现在每次打开、关闭都会发一个递增令牌，关闭回调只在自己那一轮还有效时才动手，过期了就什么都不做。<br>② <b>顺带把残影清干净。</b>以前从主页点开一份资料，代码要硬等 260 毫秒「让主页先收完」。那段空档里主页正在往外滑，你看到的就是「上一张关到一半」。现在打开新弹窗时会立刻把正在收的旧弹窗收干净，不用等，也不会两张叠着。<br>③ <b>首页多了「关注」筛选。</b>和小红书的关注页签一个意思：点一下只看你关注的人发的资料，再点一下回到全部。名单还没读到时它会先拉一次，拉不到就老老实实回到全部，不会给你一片空白。<br>④ <b>「我的」页多了「看过」。</b>点开过谁的资料都会记一笔，显示「5 分钟前看过 / 2 小时前看过」。这份记录<b>只存在你这台设备上</b>，不上传、不告诉对方，清浏览器数据就没了，也可以随时点「清空」。<br>⑤ <b>资料完善度。</b>「我的」页顶上一条进度：填了哪些、还差哪几项，点一下直接跳进编辑。满 100% 就不再显示，不占地方。<br>⑥ <b>双击图片点赞。</b>小红书、抖音的招牌手势：在资料大图上双击，画面中间弹一颗心，同时点上赞。单击还是看大图 —— 为了区分两者，单击会压 250 毫秒（微信朋友圈也是这么做的），这点延迟换来不用在图上多加一个按钮。已经赞过的再双击只出心形，不会取消、也不会弹提示打断你。', type: 'major' },
@@ -10557,6 +10611,10 @@
   let __grpLoading = null;
   let __grpPick = { mode: 'create', gid: null, sel: [] };
   let __grpPool = [];         // 选人面板的候选名单
+  let __grpMutual = [];       // 互相关注的 uid 集合：建群 / 邀请只允许拉这些人
+  let __grpOfficial = null;   // 官方群（全站唯一，所有人都在）
+  let __grpSquare = null;     // 群广场列表缓存
+  let __grpSquareAt = 0;
   let __stkList = [];         // 我的表情包 [{url, name, local}]
   let __stkLoadedAt = 0;
   let __stkLoading = null;
@@ -17536,6 +17594,7 @@
   }
 
   function dmUserName(uid) {
+    if (String(uid) === 'official') return '官方';
     const u = findUserById(uid);
     if (u && u.name) return u.name;
     // 嘉宾资料的上传者不一定绑定了账号，退回去用资料的落款
@@ -17686,7 +17745,12 @@
         rows.push({ kind: 'grp', at: r.at, r: r });
       });
     }
-    rows.sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
+    rows.sort(function (a, b) {
+      const pa = (a.kind === 'grp' && a.r.pinned) ? 1 : 0;
+      const pb = (b.kind === 'grp' && b.r.pinned) ? 1 : 0;
+      if (pa !== pb) return pb - pa;          // 官方群常驻最上面
+      return (b.at || 0) - (a.at || 0);
+    });
 
     if (hint) hint.textContent = rows.length ? (rows.length + ' 个会话') : '';
     if (!rows.length) {
@@ -17709,12 +17773,13 @@
           '<div class="dm-main">' +
             '<div class="dm-line1"><span class="dm-name">' + escapeHtml(r.name) + '</span>' +
               (r.muted ? DM_MUTE_SVG : '') +
-              '<span class="grp-tag" style="background:rgba(110,91,255,.1); color:var(--brand);">群 ' + r.count + '</span>' +
+              '<span class="grp-tag" style="background:rgba(110,91,255,.1); color:var(--brand);">'
+              + (r.official ? '官方' : '群') + ' ' + r.count + '</span>' +
             '</div>' +
             '<div class="dm-line2">' + escapeHtml(preview) + '</div>' +
           '</div>' +
           '<div class="dm-right">' +
-            '<span class="dm-time">' + dmTimeText(last.created_at) + '</span>' +
+            '<span class="dm-time">' + dmTimeText(last.created_at || (__grpMeta[r.gid] || {}).created_at) + '</span>' +
             (r.unread ? '<span class="dm-unread' + (r.muted ? ' silent' : '') + '">' + (r.unread > 99 ? '99+' : r.unread) + '</span>' : '') +
           '</div></div>';
       }
@@ -17838,8 +17903,15 @@
     });
 
     if (!list.length) {
+      const gidNow = (__dmChat && __dmChat.gid) || '';
+      const gnotice = isGrp ? String(((__grpMeta[String(gidNow)] || {}).notice) || '') : '';
+      // 群里一条消息都没有时，把群公告顶上来 —— 比「说句话」有用，
+      // 尤其是官方群，公告就是它存在的理由。
       body.innerHTML = isGrp
-        ? '<div class="dm-chat-tip">群里还很安静<br>说句话，让大家知道你在</div>'
+        ? (gnotice
+          ? '<div class="dm-chat-tip" style="max-width:300px; line-height:1.9;"><b style="color:var(--text);">群公告</b><br>'
+            + escapeHtml(gnotice).replace(/\n/g, '<br>') + '</div>'
+          : '<div class="dm-chat-tip">群里还很安静<br>说句话，让大家知道你在</div>')
         : '<div class="dm-chat-tip">还没有聊过<br>打个招呼吧，火花从今天开始算 🔥</div>';
       updateFireBar(0);
       return;
@@ -17891,7 +17963,9 @@
       if (gsub) {
         const meta = __grpMeta[__dmChat.gid] || {};
         const n = (__grpMembers[__dmChat.gid] || []).length || __dmChat.count || 0;
-        gsub.textContent = (n ? n + ' 人' : '群聊') + (meta.owner ? ' · 群主 ' + dmUserName(meta.owner) : '');
+        gsub.textContent = grpIsOfficial(__dmChat.gid)
+          ? '全部用户 ' + grpCount(__dmChat.gid) + ' 人 · 官方群'
+          : ((n ? n + ' 人' : '群聊') + (meta.owner ? ' · 群主 ' + dmUserName(meta.owner) : ''));
       }
       return;
     }
@@ -18355,17 +18429,32 @@
     }).length;
   }
 
+  function grpIsOfficial(gid) {
+    return String(((__grpMeta[String(gid)] || {}).kind) || '') === 'official';
+  }
+
+  // 官方群是全站用户都在，人数用账号数算，不用成员表行数 ——
+  // 成员行只会在「这个人打开过消息页」之后才补上，拿它当人数会越看越少。
+  function grpCount(gid) {
+    const mem = (__grpMembers[String(gid)] || []).length;
+    if (grpIsOfficial(gid)) {
+      return Math.max((appState.users || []).length, mem, 1);
+    }
+    return mem || 1;
+  }
+
   // 会话列表用：每个群拼成一行（名字 / 人数 / 最后一条 / 未读 / 时间）
   function myGroupRows() {
     return __grpMine.map(function (m) {
       const gid = String(m.gid);
       const meta = __grpMeta[gid] || {};
       const last = grpLast(gid);
-      const mem = __grpMembers[gid] || [];
       return {
         gid: gid,
         name: meta.name || '群聊',
-        count: mem.length || 1,
+        count: grpCount(gid),
+        official: grpIsOfficial(gid),
+        pinned: grpIsOfficial(gid),   // 官方群常驻列表最上面，不然没人说话就沉底找不到了
         last: last,
         lastText: last ? dmPreviewText(last.body)
           : (meta.notice ? '群公告：' + String(meta.notice).slice(0, 28) : '还没有人说话'),
@@ -18391,8 +18480,20 @@
     if (!force && __grpLoadedAt && Date.now() - __grpLoadedAt < 8000) { renderDmConvList(); return; }
     if (__grpLoading) return __grpLoading;
     __grpLoading = (async function () {
-      const mine = await SyncLayer.grpMine(u.id);
-      __grpMine = mine || [];
+      const mine = (await SyncLayer.grpMine(u.id)) || [];
+      // 官方群：全站所有人都应该在，谁缺了成员行就静默补一行。
+      // 放在这里而不是注册流程里 —— 老账号、换设备、清过缓存的，下次打开都能补上；
+      // 写失败也不影响别的群，静默跳过。
+      try {
+        if (!__grpOfficial && typeof SyncLayer.grpOfficial === 'function') {
+          __grpOfficial = await SyncLayer.grpOfficial();
+        }
+        if (__grpOfficial && !mine.some(function (x) { return String(x.gid) === String(__grpOfficial.id); })) {
+          await SyncLayer.grpJoin(__grpOfficial.id, u.id);
+          mine.unshift({ gid: __grpOfficial.id, role: 'member', last_read: 0, muted: false });
+        }
+      } catch (e) { /* 表还没建 / 网络抖一下都不影响下面 */ }
+      __grpMine = mine;
       const ids = __grpMine.map(function (g) { return String(g.gid); });
       if (!ids.length) { __grpMeta = {}; __grpMsgs = []; __grpMembers = {}; __grpLoadedAt = Date.now(); return; }
       const metas = await SyncLayer.grpMeta(ids);
@@ -18410,7 +18511,7 @@
         __grpMembers = {};
         live.forEach(function (id, i) { __grpMembers[id] = arrs[i] || []; });
       }
-      const msgs = await SyncLayer.grpMsgs(live, 0, 500);
+      const msgs = await SyncLayer.grpRecent(live, 400);
       __grpMsgs = msgs || [];
       __grpLoadedAt = Date.now();
     })();
@@ -18476,6 +18577,13 @@
       } catch (e) { }
     }
     const meta = __grpMeta[gid] || {};
+    // 不是成员也能进（比如从广场直接打开），补一行成员，免得刷新后又不见了
+    if (gid && !__grpMine.some(function (x) { return String(x.gid) === gid; })) {
+      try {
+        await SyncLayer.grpJoin(gid, me.id);
+        __grpMine.unshift({ gid: Number(gid), role: 'member', last_read: 0, muted: false });
+      } catch (e) { }
+    }
     __dmChat = {
       kind: 'group', gid: gid, peer: '',
       msgs: grpMsgsOf(gid).slice(),
@@ -18503,6 +18611,19 @@
     loadDmThread();
     markDmRead();
     startDmTick();
+
+    // 首屏只缓存了最近一批跨群消息，进具体某个群时再单独拉一次它的历史。
+    // 官方群消息多的时候，这一步是必须的，不然点进去只有最近几十条。
+    if (typeof SyncLayer.grpThread === 'function') {
+      SyncLayer.grpThread(gid, 200).then(function (rows) {
+        if (!__dmChat || __dmChat.kind !== 'group' || String(__dmChat.gid) !== gid) return;
+        if (!rows || !rows.length) return;
+        grpMergeMsgs(rows);
+        __dmChat.msgs = grpMsgsOf(gid).slice();
+        renderDmThread(__dmChat.msgs);
+        markDmRead();
+      }).catch(function () { });
+    }
 
     if (!__grpMembers[gid] || !__grpMembers[gid].length) {
       SyncLayer.grpMembers(gid).then(function (rows) {
@@ -18534,12 +18655,17 @@
     const meta = __grpMeta[gid] || {};
     const mem = __grpMembers[gid] || [];
     const isOwner = String(meta.owner) === String(me && me.id);
+    const isOfficial = String(meta.kind || '') === 'official';
     const ava = document.getElementById('grpInfoAva');
     if (ava) ava.innerHTML = grpAvatarHtml(gid, 46, 'big');
     const nm = document.getElementById('grpInfoName');
     if (nm) nm.textContent = meta.name || '群聊';
     const sub = document.getElementById('grpInfoSub');
-    if (sub) sub.textContent = (mem.length || 1) + ' 人' + (meta.owner ? ' · 群主 ' + dmUserName(meta.owner) : '');
+    if (sub) {
+      sub.textContent = isOfficial
+        ? '全部用户 ' + grpCount(gid) + ' 人 · 官方群'
+        : ((mem.length || 1) + ' 人' + (meta.owner ? ' · 群主 ' + dmUserName(meta.owner) : ''));
+    }
     const nt = document.getElementById('grpInfoNotice');
     if (nt) {
       nt.innerHTML = meta.notice
@@ -18548,7 +18674,8 @@
     }
     const acts = document.getElementById('grpInfoActions');
     if (acts) {
-      acts.innerHTML =
+      // 官方群不给这些按钮：不能改名、不能拉人（本来全员都在）、不能退也不能散
+      acts.innerHTML = isOfficial ? '' :
         '<button class="btn btn-outline" style="flex:1; min-width:96px; font-size:12.5px; padding:8px 10px;" onclick="grpInvite()">邀请成员</button>'
         + (isOwner ? '<button class="btn btn-outline" style="flex:1; min-width:96px; font-size:12.5px; padding:8px 10px;" onclick="grpRename()">改群名</button>' : '')
         + (isOwner ? '<button class="btn btn-outline" style="flex:1; min-width:96px; font-size:12.5px; padding:8px 10px;" onclick="grpEditNotice()">改公告</button>' : '')
@@ -18558,23 +18685,42 @@
     const opts = document.getElementById('grpInfoOpts');
     if (opts) {
       const muted = grpMuted(gid);
-      opts.innerHTML =
-        '<div class="grp-opt" onclick="grpToggleMute(\'' + escapeHtml(gid) + '\')">'
+      // 群主多两行：发布到广场、写简介。官方群不出现（它本来就在广场里）。
+      const ownerRows = (isOwner && !isOfficial)
+        ? '<div class="grp-opt" onclick="grpToggleListed(\'' + escapeHtml(gid) + '\')">'
+            + '<span>发布到群广场</span><i class="sw' + (meta.listed ? ' on' : '') + '"></i></div>'
+          + '<div class="grp-opt" onclick="grpEditIntro(\'' + escapeHtml(gid) + '\')">'
+            + '<span>群简介</span>'
+            + '<span style="flex:0 0 auto; max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11.5px; color:var(--text-muted);">'
+            + (meta.intro ? escapeHtml(meta.intro) : '未填写') + ' ›</span></div>'
+        : '';
+      opts.innerHTML = ownerRows
+        + '<div class="grp-opt" onclick="grpToggleMute(\'' + escapeHtml(gid) + '\')">'
         + '<span>消息免打扰</span><i class="sw' + (muted ? ' on' : '') + '"></i></div>'
-        + '<div class="grp-opt danger" onclick="toggleModal(\'grpInfoModal\', false); dmReportGroup()">'
-        + '<span>举报这个群</span><span style="flex:0 0 auto; color:var(--text-muted);">›</span></div>';
+        + (isOfficial ? '' :
+          '<div class="grp-opt danger" onclick="toggleModal(\'grpInfoModal\', false); dmReportGroup()">'
+          + '<span>举报这个群</span><span style="flex:0 0 auto; color:var(--text-muted);">›</span></div>');
     }
     const mt = document.getElementById('grpInfoMemTitle');
-    if (mt) mt.textContent = '群成员 ' + (mem.length || '…');
+    const shown = isOfficial ? mem.slice(0, 30) : mem;
+    if (mt) {
+      mt.textContent = isOfficial
+        ? '群成员 · 全站用户'
+        : '群成员 ' + (mem.length || '…');
+    }
     const box = document.getElementById('grpInfoMembers');
     if (box) {
-      box.innerHTML = mem.length ? mem.map(function (x) {
+      box.innerHTML = shown.length ? shown.map(function (x) {
         return '<div class="grp-mem-row">' +
           '<span class="dm-msg-ava" style="width:30px; height:30px;">' + dmAvatar(x.uid, 30) + '</span>' +
           '<span class="nm">' + escapeHtml(dmUserName(x.uid)) + (String(x.uid) === String(me && me.id) ? '（我）' : '') + '</span>' +
           (x.role === 'owner' ? '<span class="grp-role">群主</span>' : '') +
           '</div>';
       }).join('') : '<div class="dm-empty" style="padding:16px 0; font-size:12px;">成员名单还没读出来</div>';
+      if (isOfficial) {
+        box.innerHTML += '<div style="font-size:11px; color:var(--text-muted); padding:8px 2px 2px; line-height:1.6;">'
+          + '官方群对全站用户开放，这里列出的是已经打开过消息页的账号。</div>';
+      }
     }
   }
 
@@ -18654,30 +18800,173 @@
     updateInboxBadge();
   }
 
+  // ---- 群广场（v6.9.97）：群主发布，任何人点一下就加入 ----
+  async function openGrpSquare() {
+    const me = getCurrentUser();
+    if (!me) { toggleModal('userModal', true); return; }
+    if (!dmReady() || typeof SyncLayer.grpList !== 'function') {
+      showAlert('群广场还没接通：\n\n请在 Supabase → SQL Editor 里跑一遍「11-官方群与群广场.sql」，跑完刷新页面就能用。');
+      return;
+    }
+    toggleModal('grpSquareModal', true);
+    await grpSquareLoad();
+  }
+
+  async function grpSquareLoad(force) {
+    const box = document.getElementById('grpSquareList');
+    if (!box) return;
+    if (!force && __grpSquare && Date.now() - __grpSquareAt < 15000) { renderGrpSquare(); return; }
+    box.innerHTML = '<div class="dm-empty" style="padding:22px 10px; font-size:12px;">正在读群…</div>';
+    try {
+      const list = await SyncLayer.grpList(60);
+      const counts = await SyncLayer.grpMemberCounts(list.map(function (g) { return g.id; }))
+        .catch(function () { return {}; });
+      __grpSquare = (list || []).map(function (g) {
+        return Object.assign({}, g, { count: counts[String(g.id)] || 0 });
+      });
+      __grpSquareAt = Date.now();
+      renderGrpSquare();
+    } catch (e) {
+      box.innerHTML = '<div class="dm-empty" style="padding:22px 10px; font-size:12px;">'
+        + escapeHtml(dmErrText(e)) + '</div>';
+    }
+  }
+
+  function renderGrpSquare() {
+    const box = document.getElementById('grpSquareList');
+    if (!box) return;
+    const joined = {};
+    __grpMine.forEach(function (g) { joined[String(g.gid)] = 1; });
+    // 头像取群名首字，需要把广场群的资料先塞进 __grpMeta（加入后也用得上）
+    (__grpSquare || []).forEach(function (g) { if (!__grpMeta[String(g.id)]) __grpMeta[String(g.id)] = g; });
+    const list = (__grpSquare || []).slice().sort(function (a, b) {
+      const oa = String(a.kind) === 'official' ? 1 : 0;
+      const ob = String(b.kind) === 'official' ? 1 : 0;
+      return ob - oa;   // 官方群永远第一张
+    });
+    if (!list.length) {
+      box.innerHTML = '<div class="dm-empty" style="padding:22px 10px; font-size:12px;">还没有群发布出来'
+        + '<br><span style="font-size:11.5px; color:#b8b8b8;">自己建一个，在群信息里点「发布到群广场」</span></div>';
+      return;
+    }
+    box.innerHTML = list.map(function (g) {
+      const gid = String(g.id);
+      const isOff = String(g.kind) === 'official';
+      const isIn = !!joined[gid];
+      const cnt = isOff ? Math.max((appState.users || []).length, g.count || 0) : (g.count || 0);
+      const intro = g.intro || (g.notice ? String(g.notice).slice(0, 60) : '');
+      return '<div class="sq-card">' +
+        '<div class="sq-top">' +
+          '<div style="flex-shrink:0;">' + grpAvatarHtml(gid, 44, 'big') + '</div>' +
+          '<div class="sq-main">' +
+            '<div class="sq-name"><em>' + escapeHtml(g.name || '群聊') + '</em>'
+              + (isOff ? '<span class="sq-badge">官方</span>' : '') + '</div>' +
+            '<div class="sq-meta">' + cnt + ' 人'
+              + (g.owner && !isOff ? ' · 群主 ' + escapeHtml(dmUserName(g.owner)) : '') + '</div>' +
+          '</div>' +
+          '<button class="sq-btn' + (isIn ? ' on' : '') + '" onclick="grpSquareTap(this, \'' + escapeHtml(gid) + '\')">'
+            + (isIn ? '进入' : '加入') + '</button>' +
+        '</div>' +
+        (intro ? '<div class="sq-intro">' + escapeHtml(intro) + '</div>' : '') +
+        '</div>';
+    }).join('');
+    refreshMsgIcons();
+  }
+
+  async function grpSquareTap(btn, gid) {
+    const me = getCurrentUser();
+    if (!me) { toggleModal('userModal', true); return; }
+    gid = String(gid || '');
+    if (!gid) return;
+    const g = (__grpSquare || []).find(function (x) { return String(x.id) === gid; });
+    const joined = __grpMine.some(function (x) { return String(x.gid) === gid; });
+    if (joined) { toggleModal('grpSquareModal', false); openGrpChat(gid); return; }
+    if (btn) { btn.disabled = true; btn.textContent = '加入中…'; }
+    try {
+      await SyncLayer.grpJoin(gid, me.id);
+      __grpMine.unshift({ gid: Number(gid), role: 'member', last_read: 0, muted: false });
+      if (g) __grpMeta[gid] = Object.assign({}, g, { id: g.id });
+      __grpLoadedAt = 0;
+      renderDmConvList();
+      updateInboxBadge();
+      showToast('已加入「' + ((g && g.name) || '群聊') + '」');
+      toggleModal('grpSquareModal', false);
+      openGrpChat(gid);
+    } catch (e) {
+      showAlert('加入失败：' + dmErrText(e));
+      if (btn) { btn.disabled = false; btn.textContent = '加入'; }
+    }
+  }
+
+  // 群主把群发布 / 撤下广场
+  async function grpToggleListed(gid) {
+    gid = String(gid || '');
+    const me = getCurrentUser();
+    const meta = __grpMeta[gid] || {};
+    if (!gid || String(meta.owner) !== String(me && me.id)) return;
+    if (meta.listed) {
+      try {
+        await SyncLayer.grpPatch(gid, { listed: false });
+        __grpMeta[gid] = Object.assign({}, meta, { listed: false });
+        __grpSquareAt = 0;
+        renderGrpInfo(gid);
+        showToast('已从群广场撤下');
+      } catch (e) { showAlert('操作失败：' + dmErrText(e)); }
+      return;
+    }
+    showPrompt('写一句群简介，广场上会显示（最多 120 字）', meta.intro || '', async function (v) {
+      const intro = String(v || '').trim().slice(0, 120);
+      if (!intro) { showToast('写一句介绍，别人才知道这个群聊什么'); return; }
+      try {
+        await SyncLayer.grpPatch(gid, { listed: true, intro: intro });
+        __grpMeta[gid] = Object.assign({}, meta, { listed: true, intro: intro });
+        __grpSquareAt = 0;
+        renderGrpInfo(gid);
+        showToast('已发布到群广场');
+      } catch (e) { showAlert('发布失败：' + dmErrText(e)); }
+    }, '发布群');
+  }
+
+  function grpEditIntro(gid) {
+    gid = String(gid || (__dmChat && __dmChat.gid) || '');
+    const me = getCurrentUser();
+    const meta = __grpMeta[gid] || {};
+    if (!gid || String(meta.owner) !== String(me && me.id)) return;
+    showPrompt('群简介（最多 120 字，广场卡片上显示）', meta.intro || '', async function (v) {
+      const intro = String(v || '').trim().slice(0, 120);
+      try {
+        await SyncLayer.grpPatch(gid, { intro: intro });
+        __grpMeta[gid] = Object.assign({}, meta, { intro: intro });
+        __grpSquareAt = 0;
+        renderGrpInfo(gid);
+        showToast(intro ? '简介已更新' : '简介已清除');
+      } catch (e) { showAlert('保存失败：' + dmErrText(e)); }
+    }, '群简介');
+  }
+
   // ---- 建群 / 邀请：同一块选人面板，靠 mode 区分 ----
   async function buildGrpPool() {
     const me = getCurrentUser();
-    const ids = [];
-    const push = function (u) {
-      const s = String(u == null ? '' : u);
-      if (!s || s === String(me.id) || ids.indexOf(s) >= 0) return;
-      ids.push(s);
-    };
-    const recent = dmGroups(__dmRows, me.id).map(function (g) { return g.peer; });
-    recent.forEach(push);
+    if (!me) { __grpPool = []; __grpMutual = []; return; }
     if (!__followCache[String(me.id)]) {
       try { await loadFollowStats(me.id); } catch (e) { }
     }
     const c = __followCache[String(me.id)] || {};
-    (c.following || []).forEach(push);
-    (c.followers || []).forEach(push);
-    (appState.users || []).forEach(function (u) { push(u.id); });
-    __grpPool = ids.map(function (id) {
-      let tag = '';
-      if (recent.indexOf(id) >= 0) tag = '聊过';
-      else if ((c.following || []).indexOf(id) >= 0) tag = '已关注';
-      else if ((c.followers || []).indexOf(id) >= 0) tag = '关注我';
-      return { id: id, name: dmUserName(id), tag: tag };
+    const following = (c.following || []).map(function (x) { return String(x); });
+    const followers = (c.followers || []).map(function (x) { return String(x); });
+    // 只允许拉「互相关注」的人进群：我关注的 ∩ 关注我的。
+    // 单向关注不算 —— 那等于把不认识的人硬拽进来，是骚扰的高发场景。
+    // 想让陌生人也能进，用「发布到群广场」，那是对方自己点的加入。
+    const mutual = following.filter(function (id) {
+      return followers.indexOf(id) >= 0 && id !== String(me.id);
+    });
+    __grpMutual = mutual.slice();
+    const recent = dmGroups(__dmRows, me.id).map(function (g) { return String(g.peer); });
+    const order = [];
+    recent.forEach(function (id) { if (mutual.indexOf(id) >= 0 && order.indexOf(id) < 0) order.push(id); });
+    mutual.forEach(function (id) { if (order.indexOf(id) < 0) order.push(id); });
+    __grpPool = order.map(function (id) {
+      return { id: id, name: dmUserName(id), tag: recent.indexOf(id) >= 0 ? '聊过' : '互相关注' };
     });
   }
 
@@ -18690,7 +18979,7 @@
     }
     __grpPick = { mode: 'create', gid: null, sel: [] };
     document.getElementById('grpCreateTitle').textContent = '建个群聊';
-    document.getElementById('grpCreateSub').textContent = '把聊得来的人拉到一个群里，一起聊。建完还能继续邀请。';
+    document.getElementById('grpCreateSub').textContent = '拉几个人一起聊。只能拉互相关注的人；想让更多人进来，建好后把群发布到群广场。';
     document.getElementById('grpNameWrap').style.display = '';
     document.getElementById('grpNameInput').value = '';
     document.getElementById('grpSearchInput').value = '';
@@ -18707,7 +18996,7 @@
     const gid = String(__dmChat.gid);
     __grpPick = { mode: 'invite', gid: gid, sel: [] };
     document.getElementById('grpCreateTitle').textContent = '邀请成员';
-    document.getElementById('grpCreateSub').textContent = '勾几个人拉进「' + ((__grpMeta[gid] || {}).name || '群聊') + '」';
+    document.getElementById('grpCreateSub').textContent = '只能邀请互相关注的人进「' + ((__grpMeta[gid] || {}).name || '群聊') + '」';
     document.getElementById('grpNameWrap').style.display = 'none';
     document.getElementById('grpSearchInput').value = '';
     document.getElementById('grpCreateBtn').textContent = '拉进群';
@@ -18734,8 +19023,10 @@
       return !q || String(x.name).toLowerCase().indexOf(q) >= 0;
     });
     if (!list.length) {
-      box.innerHTML = '<div class="dm-empty" style="padding:20px 10px; font-size:12px;">'
-        + (__grpPool.length ? '没找到这个人' : '还没有可以拉的人<br>先去首页关注几个人，或者聊两句') + '</div>';
+      box.innerHTML = '<div class="dm-empty" style="padding:20px 10px; font-size:12px; line-height:1.8;">'
+        + (__grpPool.length ? '没找到这个人'
+          : '还没有互相关注的人<br><span style="font-size:11.5px; color:#b8b8b8;">建群只能拉互相关注的人。<br>去首页互关几个，或者建好群后发布到群广场。</span>')
+        + '</div>';
       return;
     }
     box.innerHTML = list.map(function (x) {
@@ -18763,6 +19054,14 @@
     const me = getCurrentUser();
     if (!me) { toggleModal('userModal', true); return; }
     if (!__grpPick.sel.length) { showToast('至少勾一个人'); return; }
+    // 名单是按互关拼的，但中途可能有人在别处取消了关注 —— 提交前再核一次
+    const notMutual = __grpPick.sel.filter(function (u) { return __grpMutual.indexOf(String(u)) < 0; });
+    if (notMutual.length) {
+      __grpPick.sel = __grpPick.sel.filter(function (u) { return __grpMutual.indexOf(String(u)) >= 0; });
+      renderGrpPick();
+      showToast('只能拉互相关注的人，已去掉：' + notMutual.map(function (x) { return dmUserName(x); }).join('、'));
+      return;
+    }
     const btn = document.getElementById('grpCreateBtn');
     if (btn) { btn.disabled = true; }
 
