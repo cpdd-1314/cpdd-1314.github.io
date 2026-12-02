@@ -391,6 +391,9 @@
     .card-meta { font-size: 13px; color: var(--text-muted); margin: 6px 0 8px; }
     .card-quote { font-size: 13px; color: var(--text); background: var(--bg); padding: 8px 10px; border-radius: 8px; margin-top: auto; }
 
+    /* 遮罩基础层级。下面那些 960/970/955/980 只是「没有 JS 时的静态兜底」，
+       真正生效的是 raiseLayer() 的层叠栈：谁最后打开谁在上面（见 script 里
+       的 window.raiseLayer）。改层级不要只改这里，否则一打开就被覆盖。 */
     .modal-overlay {
       position: fixed; inset: 0; background: rgba(0,0,0,0.5);
       display: none; align-items: center; justify-content: center; padding: 16px; z-index: 950;
@@ -17200,6 +17203,16 @@ window.__glassBootDone = function () {
     const modal = document.getElementById(id);
     if (!modal) return;
     if (show) {
+      // 登录框弹出来时，把盖在它下面的「请先登录，才能点赞」之类提示收掉：
+      // 那句话的意思已经在登录框上了，两张卡片叠着反而谁也看不全。
+      if (id === 'userModal') {
+        const dlg = document.getElementById('customDialog');
+        const msg = document.getElementById('customDialogMsg');
+        if (dlg && dlg.style.display === 'flex' && !dlg.classList.contains('closing')
+            && msg && /请先登录|需要登录|登录后/.test(msg.textContent || '')) {
+          try { toggleModal('customDialog', false); } catch (e) {}
+        }
+      }
       modal.classList.remove('closing');
       modal.style.display = 'flex';
       // 最后打开的那个永远在最前面
