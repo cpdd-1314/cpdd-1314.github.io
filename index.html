@@ -27,7 +27,7 @@
 
   <!-- 数据同步层：优先 Supabase 实时，未配置或不可达时自动降级为 GitHub 轮询。
        单独成文件而不是内联，是为了让 admin.html 也能复用同一套读写逻辑。 -->
-  <script src="sync.js?v=6.9.82" onerror="window.__SYNC_MISSING__=true"></script>
+  <script src="sync.js?v=6.9.83" onerror="window.__SYNC_MISSING__=true"></script>
 
   <!-- 搜索与分享信息 -->
   <meta name="description" content="全球找对象 —— 面向全球华人的公开交友资料展示平台。真人照片视频、城市筛选、条件说清、人工审核，加微信或进群直接联系。">
@@ -2232,6 +2232,125 @@
       border: 2px solid var(--border); border-top-color: var(--primary); animation: lmSpin .7s linear infinite; }
     @keyframes lmSpin { to { transform: rotate(360deg); } }
     @media (prefers-reduced-motion: reduce) { #loadMoreWrap .lm-spin { animation-duration: 2.4s; } }
+
+    /* ==========================================================================
+       消息中心（v6.9.83）—— 结构照小红书：标题 + 四宫格快捷 + 私信列表
+       ========================================================================== */
+    #tab-inbox { max-width: 720px; }
+    .msg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .msg-head h2 { font-size: 21px; font-weight: 800; letter-spacing: -.4px; margin: 0; }
+    .msg-gear { border: none; background: transparent; font-size: 17px; line-height: 1;
+      color: var(--text-muted); cursor: pointer; padding: 6px; border-radius: 50%; }
+    .msg-gear:hover { background: rgba(0,0,0,.05); }
+
+    .msg-quick { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; margin-bottom: 20px; }
+    .mq { position: relative; background: var(--card-bg); border: 1px solid var(--border);
+      border-radius: 14px; padding: 13px 4px 11px; text-align: center; cursor: pointer;
+      transition: transform .14s cubic-bezier(.34,1.6,.64,1), box-shadow .16s ease; }
+    .mq:active { transform: scale(.95); }
+    .mq i { display: block; font-size: 21px; font-style: normal; line-height: 1; margin-bottom: 7px; color: #33383f; }
+    .mq i svg { width: 21px; height: 21px; display: block; margin: 0 auto; }
+    .mq b { font-size: 11.5px; font-weight: 600; color: var(--text); }
+    .mq em { position: absolute; top: 5px; right: 6px; font-style: normal;
+      background: #ff2e4d; color: #fff; font-size: 9.5px; font-weight: 700;
+      min-width: 16px; height: 16px; line-height: 16px; padding: 0 4px;
+      border-radius: 999px; text-align: center; }
+
+    .msg-sec { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 4px; }
+    .msg-sec b { font-size: 14.5px; font-weight: 700; letter-spacing: -.2px; }
+    .msg-sec span { font-size: 11.5px; color: var(--text-muted); }
+
+    /* —— 私信会话行 —— */
+    .dm-conv { display: flex; align-items: center; gap: 11px; padding: 11px 2px;
+      cursor: pointer; border-bottom: 1px solid var(--border); }
+    .dm-conv:last-child { border-bottom: none; }
+    .dm-conv:active { background: rgba(0,0,0,.025); }
+    .dm-ava { width: 46px; height: 46px; border-radius: 50%; overflow: hidden;
+      flex-shrink: 0; background: #eef1f4; position: relative; }
+    .dm-ava img, .dm-ava span { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .dm-main { flex: 1; min-width: 0; }
+    .dm-line1 { display: flex; align-items: center; gap: 6px; }
+    .dm-name { font-size: 14px; font-weight: 600; color: var(--text);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dm-fire { flex-shrink: 0; display: inline-flex; align-items: center; gap: 2px;
+      font-size: 10px; font-weight: 700; color: #ff6b35;
+      background: #fff1ea; border-radius: 999px; padding: 2px 6px; line-height: 1.35; }
+    .dm-fire svg { width: 11px; height: 11px; display: block; }
+    .dm-line2 { font-size: 12px; color: var(--text-muted); margin-top: 3px;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dm-right { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; flex-shrink: 0; }
+    .dm-time { font-size: 10.5px; color: #b8b8b8; }
+    .dm-unread { background: #ff2e4d; color: #fff; font-size: 10px; font-weight: 700;
+      min-width: 17px; height: 17px; line-height: 17px; border-radius: 999px; padding: 0 5px; text-align: center; }
+    .dm-empty { text-align: center; color: var(--text-muted); font-size: 12.5px;
+      padding: 34px 12px; line-height: 1.9; }
+    .dm-empty b { display: block; font-size: 26px; margin-bottom: 8px; }
+
+    /* —— 子页（赞和收藏 / 评论 / 关注 / 通知）—— */
+    .msg-sub-head { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+    .msg-sub-back { border: none; background: transparent; font-size: 25px; line-height: 1;
+      color: var(--text); cursor: pointer; padding: 0 2px 3px; }
+    .msg-sub-head b { font-size: 15.5px; font-weight: 700; }
+
+    /* —— 聊天页（整屏）—— */
+    .dm-chat { position: fixed; inset: 0; z-index: 1200; display: flex; flex-direction: column;
+      background: var(--bg); }
+    .dm-chat-head { flex-shrink: 0; display: flex; align-items: center; gap: 8px;
+      padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px;
+      background: var(--card-bg); border-bottom: 1px solid var(--border); }
+    .dm-chat-back { border: none; background: transparent; font-size: 26px; line-height: 1;
+      color: var(--text); padding: 0 4px 3px; cursor: pointer; flex-shrink: 0; }
+    .dm-chat-who { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+    .dm-chat-ava { width: 32px; height: 32px; border-radius: 50%; overflow: hidden;
+      flex-shrink: 0; background: #eef1f4; }
+    .dm-chat-ava img, .dm-chat-ava span { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .dm-chat-name { font-size: 14.5px; font-weight: 700; color: var(--text);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dm-chat-sub { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+    .dm-chat-more { flex-shrink: 0; border: none; background: transparent; font-size: 18px;
+      color: var(--text-muted); padding: 2px 6px; cursor: pointer; line-height: 1; }
+    .dm-chat-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+      padding: 12px 14px 16px; display: flex; flex-direction: column; }
+    .dm-day { text-align: center; font-size: 11px; color: #b3b3b3; margin: 14px 0 10px; }
+    .dm-msg { display: flex; gap: 7px; align-items: flex-end; margin-bottom: 10px; }
+    .dm-msg.me { justify-content: flex-end; }
+    .dm-msg-ava { width: 26px; height: 26px; border-radius: 50%; overflow: hidden;
+      flex-shrink: 0; background: #e4e7eb; }
+    .dm-msg-ava img, .dm-msg-ava span { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .dm-bub { max-width: 72%; padding: 9px 13px; border-radius: 16px; font-size: 14px;
+      line-height: 1.55; word-break: break-word; white-space: pre-wrap; }
+    .dm-msg.you .dm-bub { background: var(--card-bg); color: var(--text);
+      border-bottom-left-radius: 5px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+    .dm-msg.me .dm-bub { background: linear-gradient(135deg, #4f46e5, #7c6cf5); color: #fff;
+      border-bottom-right-radius: 5px; box-shadow: 0 2px 8px rgba(79,70,229,.22); }
+    .dm-fire-bar { flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+      gap: 6px; margin: 2px 0 12px; font-size: 12.5px; font-weight: 600; color: #b23c12;
+      background: linear-gradient(90deg, #fff3ec, #ffe8df); border-radius: 10px; padding: 7px 10px; }
+    .dm-fire-bar svg { width: 14px; height: 14px; display: block; flex-shrink: 0; color: #ff5a1f; }
+    .dm-chat-sub svg { width: 12px; height: 12px; display: inline-block; vertical-align: -2px; color: #ff5a1f; }
+    .dm-fire-bar.cold { color: #9a9a9a; background: rgba(0,0,0,.035); font-weight: 500; }
+    .dm-chat-input { flex-shrink: 0; display: flex; gap: 8px; align-items: flex-end;
+      padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+      background: var(--card-bg); border-top: 1px solid var(--border); }
+    .dm-chat-input textarea { flex: 1; min-height: 38px; max-height: 108px; resize: none;
+      border: none; outline: none; background: rgba(0,0,0,.045); color: var(--text);
+      border-radius: 19px; padding: 9px 14px; font-size: 14px; line-height: 1.45;
+      font-family: inherit; }
+    .dm-send { flex-shrink: 0; border: none; background: var(--primary); color: #fff;
+      font-size: 13px; font-weight: 700; border-radius: 19px; height: 38px; padding: 0 16px;
+      cursor: pointer; }
+    .dm-send:disabled { background: #d8dbe2; color: #fff; }
+    .dm-chat-tip { text-align: center; font-size: 11px; color: #b3b3b3; margin: auto 0 8px; line-height: 1.8; }
+
+    @media (max-width: 420px) {
+      .msg-quick { gap: 6px; }
+      .mq { padding: 11px 2px 9px; border-radius: 12px; }
+      .mq i { font-size: 19px; }
+      .mq b { font-size: 10.5px; }
+      .dm-bub { max-width: 78%; font-size: 13.5px; }
+    }
+    /* 聊天页打开时锁住背景滚动，避免「底下的首页跟着滑」 */
+    body.dm-chat-open { overflow: hidden; }
 </style>
 </head>
 <body>
@@ -2387,35 +2506,61 @@ window.__glassBootDone = function () {
   </div>
 </main>
 
-<!-- ===== 收件箱 Tab ===== -->
+<!-- ===== 消息 Tab（v6.9.83：结构照小红书 —— 标题 + 四宫格 + 私信列表） ===== -->
 <main id="tab-inbox" class="tab-page" style="display:none;">
-  <h2>收件箱</h2>
-  <!-- 页签：互动消息 / 站内通知 -->
-  <div style="display:flex; gap:8px; margin-bottom:14px;">
-    <button class="filter-btn active" id="inboxTabMsg" onclick="switchInboxTab('msg')" style="flex:1; justify-content:center;">互动消息</button>
-    <button class="filter-btn" id="inboxTabNotice" onclick="switchInboxTab('notice')" style="flex:1; justify-content:center;">站内通知 <span id="noticeBadge" style="display:none; background:#ef4444; color:#fff; font-size:10px; padding:1px 6px; border-radius:9px; margin-left:4px;">0</span></button>
+  <div class="msg-head">
+    <h2>消息</h2>
+    <button class="msg-gear" title="通知设置" onclick="openNoticeSettings()">⚙</button>
   </div>
+
+  <!-- 四宫格快捷入口：跟小红书同一套分法 -->
+  <div class="msg-quick">
+    <div class="mq" onclick="openMsgSection('like')"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.2s-7.4-4.6-7.4-9.6a4.1 4.1 0 017.4-2.4 4.1 4.1 0 017.4 2.4c0 5-7.4 9.6-7.4 9.6z"/></svg></i><b>赞和收藏</b><em id="mqLike" style="display:none;">0</em></div>
+    <div class="mq" onclick="openMsgSection('comment')"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.6c0 3.6-3.6 6.5-8 6.5-.9 0-1.8-.1-2.6-.35L5 19.8l1.1-3.1A6.2 6.2 0 014 11.6C4 8 7.6 5.1 12 5.1s8 2.9 8 6.5z"/><path d="M9.2 11.6h.01M12 11.6h.01M14.8 11.6h.01"/></svg></i><b>评论和@</b><em id="mqComment" style="display:none;">0</em></div>
+    <div class="mq" onclick="openMsgSection('follow')"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.2" cy="8.2" r="3.3"/><path d="M3.4 19.2c0-3.2 2.6-5.3 5.8-5.3s5.8 2.1 5.8 5.3"/><path d="M18.2 8.2v5.6M15.4 11h5.6"/></svg></i><b>新增关注</b><em id="mqFollow" style="display:none;">0</em></div>
+    <div class="mq" onclick="openMsgSection('notice')"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 16.4v-5.1a6 6 0 10-12 0v5.1l-1.6 2.2h15.2z"/><path d="M9.9 20.6a2.2 2.2 0 004.2 0"/></svg></i><b>站内通知</b><em id="mqNotice" style="display:none;">0</em></div>
+  </div>
+
   <div id="inboxNeedLogin" style="display:none;">
     <div class="login-prompt">
       <div class="login-prompt-icon">💬</div>
       <h3>登录后查看消息</h3>
-      <p>收到点赞、评论、收藏时，我们会第一时间通知你</p>
+      <p>收到点赞、评论、私信时，我们会第一时间通知你</p>
       <div class="login-prompt-btns">
         <button class="btn btn-primary" onclick="toggleModal('userModal', true)">登录 / 注册</button>
         <button class="btn btn-outline" onclick="switchTab('home')">返回首页</button>
       </div>
     </div>
   </div>
-  <div id="inboxList"></div>
-  <!-- 站内通知：与登录态无关，记录「收到了什么」+「什么被改了/更新了」 -->
-  <div id="noticeBannerHost"></div>
-  <div id="noticeListWrap" style="display:none;">
-    <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
-      <span id="noticeHint" style="font-size:12px; color:var(--text-muted); flex:1; min-width:140px; line-height:1.6;"></span>
-      <button class="btn btn-outline" style="font-size:12px; padding:6px 12px;" onclick="markAllNoticesRead()">全部已读</button>
-      <button class="btn btn-outline" style="font-size:12px; padding:6px 12px;" onclick="openNoticeSettings()">通知设置</button>
+
+  <!-- 主视图：私信会话列表 -->
+  <div id="dmHomeWrap">
+    <div class="msg-sec"><b>私信</b><span id="dmHomeHint"></span></div>
+    <div id="dmConvList"><div class="dm-empty">正在加载…</div></div>
+  </div>
+
+  <!-- 子页：点宫格进来。原来的互动消息 / 站内通知都在这里，行为和以前一致 -->
+  <div id="msgSubPage" style="display:none;">
+    <div class="msg-sub-head">
+      <button class="msg-sub-back" onclick="closeMsgSection()">‹</button>
+      <b id="msgSubTitle">赞和收藏</b>
     </div>
-    <div id="noticeList"></div>
+    <!-- 保留这两个页签 ID：外部还有代码在调 switchInboxTab，此处只作为兜底切换 -->
+    <div id="msgSubTabs" style="display:none; gap:8px; margin-bottom:14px;">
+      <button class="filter-btn active" id="inboxTabMsg" onclick="switchInboxTab('msg')" style="flex:1; justify-content:center;">互动消息</button>
+      <button class="filter-btn" id="inboxTabNotice" onclick="switchInboxTab('notice')" style="flex:1; justify-content:center;">站内通知 <span id="noticeBadge" style="display:none; background:#ef4444; color:#fff; font-size:10px; padding:1px 6px; border-radius:9px; margin-left:4px;">0</span></button>
+    </div>
+    <div id="inboxList"></div>
+    <!-- 站内通知：与登录态无关，记录「收到了什么」+「什么被改了/更新了」 -->
+    <div id="noticeBannerHost"></div>
+    <div id="noticeListWrap" style="display:none;">
+      <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+        <span id="noticeHint" style="font-size:12px; color:var(--text-muted); flex:1; min-width:140px; line-height:1.6;"></span>
+        <button class="btn btn-outline" style="font-size:12px; padding:6px 12px;" onclick="markAllNoticesRead()">全部已读</button>
+        <button class="btn btn-outline" style="font-size:12px; padding:6px 12px;" onclick="openNoticeSettings()">通知设置</button>
+      </div>
+      <div id="noticeList"></div>
+    </div>
   </div>
 </main>
 
@@ -2728,8 +2873,8 @@ window.__glassBootDone = function () {
     <span class="tab-icon add-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg></span>
   </button>
   <button class="tab-btn" data-tab="inbox" onclick="switchTab('inbox')">
-    <svg class="tab-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H8l-4 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>
-    <span class="tab-label">收件箱</span>
+    <svg class="tab-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.5c0 3.9-3.8 7-8.5 7-1 0-2-.14-2.9-.4L4.2 20l1.2-3.4A6.6 6.6 0 013.5 11.5c0-3.9 3.8-7 8.5-7s8.5 3.1 8.5 7z"/><path d="M8.6 11.4h.01M12 11.4h.01M15.4 11.4h.01"/></svg>
+    <span class="tab-label">消息</span>
     <span class="tab-badge" id="inboxBadge" style="display:none;">0</span>
   </button>
   <button class="tab-btn" data-tab="profile" onclick="switchTab('profile')">
@@ -2737,6 +2882,27 @@ window.__glassBootDone = function () {
     <span class="tab-label">我的</span>
   </button>
 </nav>
+
+<!-- ===== 私信聊天页（v6.9.83）：整屏，从底部滑上来 ===== -->
+<div id="dmChat" class="dm-chat" style="display:none;">
+  <div class="dm-chat-head">
+    <button class="dm-chat-back" onclick="closeDmChat()" title="返回">‹</button>
+    <div class="dm-chat-who" onclick="dmOpenPeerPage()">
+      <span class="dm-chat-ava" id="dmChatAva"></span>
+      <div style="min-width:0;">
+        <div class="dm-chat-name" id="dmChatName">…</div>
+        <div class="dm-chat-sub" id="dmChatSub"></div>
+      </div>
+    </div>
+    <button class="dm-chat-more" onclick="dmChatMenu()" title="更多">⋯</button>
+  </div>
+  <div class="dm-chat-body" id="dmChatBody"></div>
+  <div id="dmFireBar" class="dm-fire-bar" style="display:none;"></div>
+  <div class="dm-chat-input">
+    <textarea id="dmInput" rows="1" placeholder="发消息…" oninput="dmAutoGrow(this)" onkeydown="dmKeydown(event)"></textarea>
+    <button class="dm-send" id="dmSendBtn" onclick="dmSendNow()" disabled>发送</button>
+  </div>
+</div>
 
 <!-- 版本信息管理弹窗（仅超级管理员） -->
 <div class="modal-overlay" id="versionAdminModal" onclick="handleOverlayClick(event, 'versionAdminModal')">
@@ -3737,8 +3903,9 @@ window.__glassBootDone = function () {
   //   ✨ 一般新功能       → +0.1.0
   //   🔥 超大改动         → +1.0.0
   //   🔥🔥 超级大改动     → +1.0.0.0（四位版本号，整站级重构）
-  const APP_VERSION = '6.9.82';
+  const APP_VERSION = '6.9.83';
   const CHANGELOG = [
+    { v: '6.9.83', d: '2026-12-03', note: '「收件箱」改成了<b>消息</b>，整页照小红书重做：顶部是<b>赞和收藏 / 评论和@ / 新增关注 / 站内通知</b>四个方块，下面直接是私信列表，谁发了什么、几条没看、连续聊了几天一眼看到。<br><br>① <b>私信真的能聊了</b>——嘉宾资料页中间那格「💬 私信」、别人主页上的「私信」按钮都能开聊，整屏聊天界面，气泡分左右、按天分隔，发出去立刻显示（弱网也不卡），对方回过来几秒内就冒出来。<br>② <b>续火花</b>——同一天里你们俩都说过话，这天就算「续上」；从今天往前连续数，就是火花天数。会话列表里亮 🔥 天数，聊天页底部一条提示告诉你「今天还没聊，说句话就续上了」。断一天就归零，跟 QQ 那套一样。<br>③ <b>关注</b>——别人主页上有「关注」按钮，主页顶部显示关注数 / 粉丝数 / 获赞数；「新增关注」里能看到谁关注了你，可以一键回关。<br>④ 详情页操作条改成<b>点赞 / 收藏 / 私信 / 留言 / 名片</b>五格，举报移到页面最底；底部导航那个「收件箱」换成对话气泡图标，未读红点把私信也算进去了。<br><br><span style="font-size:11px;">上线前要在 Supabase 的 SQL Editor 里跑一遍 <code>4-私信与关注.sql</code>（建两张表：私聊消息、关注关系），跑完刷新页面即可，随时可重复执行。</span>', type: 'major' },
     { v: '6.9.82', d: '2026-12-02', note: '首页重做成真正的<b>瀑布流</b>：图片按原比例显示、不再裁成一样的 3:4 方块，双列高低错落，谁矮往谁那列塞；转手机横屏会自动改列数（手机 2 列 / 平板 3 列 / 电脑 4 列）。<br>没照片的资料不再是<b>一整块死灰</b>，换成按性别配色的渐变卡片 + 姓名首字。<br>顶栏从 104px 压到 85px，把屏幕还给内容。<br>嘉宾资料页支持<b>多图左右滑</b>，右下角显示「1/3」，底部圆点跟随；点赞收藏那一排<b>固定在屏幕底部</b>，滑到哪儿都能点；关闭按钮改成左上角返回箭头。', type: 'feat' },
     { v: '6.9.81', d: '2026-12-02', note: '手机版细节收拾干净：① <b>嘉宾资料整屏显示</b>——不再是从底部升起的半张卡片，图片、正文、按钮一次看全；② 竖图两侧的灰边换成<b>同一张图的模糊背景</b>，不再是两条死灰带；③ 底部五个操作按钮改成<b>等宽一行</b>（点赞 / 收藏 / 留言 / 名片 / 举报），高度压到 38px、字号按屏幕自动收，320 的小屏也排得整整齐齐、字不被裁；④ 留言区和输入框补上左右留白，不再贴着屏幕边；⑤ 页面底部多留 22px，最后一行内容不再被底部导航栏压住。', type: 'fix' },
     { v: '6.9.80', d: '2026-12-02', note: '首页改成<b>刷不完的信息流</b>：不再有「上一页 / 下一页」，往下滑快到底就自动续上下一批，跟小红书一样。<br>「我的」页<b>直接就是自己的主页</b>：头像、昵称、简介、资料、收到的赞和留言一次看全，手机上整屏铺满，不再弹出半张卡片；原来那一堆「我发布的资料 / 收藏 / 留言 / 回收站」收进了底部的「更多」，不再重复占地方。<br>主页新增<b>分享主页</b>按钮，一键把主页链接发给朋友（手机调系统分享面板，电脑自动复制链接）。<br>更新通知与「更新记录」入口已隐藏，站点不再每次进来弹版本提示。', type: 'feat' },
@@ -3915,7 +4082,7 @@ window.__glassBootDone = function () {
     {
       h: '三、用户资格与账号注册',
       p: [
-        '3.1 使用本站的资料提交、点赞、收藏、留言、收件箱等功能，需要注册并登录账号。注册时你应提供真实、准确、完整的昵称与群名，并对账号下的一切行为负责。',
+        '3.1 使用本站的资料提交、点赞、收藏、留言、私信等功能，需要注册并登录账号。注册时你应提供真实、准确、完整的昵称与群名，并对账号下的一切行为负责。',
         '3.2 你应妥善保管账号密码，不得将账号出借、转让、出售给他人。因你主动或被动泄露密码、账号被他人使用而造成的任何后果，由你自行承担。',
         '3.3 每位用户仅限注册一个常用账号。若发现恶意注册多个账号、批量发布重复资料、刷赞刷评论等行为，本站有权合并、限制或注销相关账号。',
         '3.4 你理解并同意：本站目前采用轻量化账号体系（昵称 + 密码），密码强度与账号安全由你自行负责，建议你不要与其他网站使用相同密码。',
@@ -7012,7 +7179,7 @@ window.__glassBootDone = function () {
     if (typeof updateInboxBadge === 'function') updateInboxBadge();
     const tab = window.__currentTab || 'home';
     if (tab === 'publish') renderMyPublished();
-    else if (tab === 'inbox') renderInbox();
+    else if (tab === 'inbox') { if (typeof window.__dmAfterLogin === 'function') window.__dmAfterLogin(); else renderMsgHome(); }
     else if (tab === 'profile') { renderProfilePage(); renderCoinBalance(); }
     else if (tab === 'adminlist') renderAdminCards();
     else renderCards();
@@ -8321,13 +8488,13 @@ window.__glassBootDone = function () {
     const faved = isFavoritedByMe(item);
     const likeCount = (item.likes || []).length;
     const commentCount = visibleComments(item).length;
-    // v6.9.81：等宽网格 + 统一的 act-btn 尺寸，5 个按钮一行排齐（手机上文字略小，不挤不裁）
+    // v6.9.83：中间那个换成「私信」（小红书式），举报移到详情页最底部
     bar.innerHTML =
       '<button class="btn act-btn ' + (liked ? 'btn-primary' : 'btn-outline') + '" onclick="toggleLike(' + item.id + ')">' + (liked ? '👍 已赞' : '👍 点赞') + '<span class="act-n" id="likeCount">' + likeCount + '</span></button>' +
       '<button class="btn act-btn ' + (faved ? 'btn-primary' : 'btn-outline') + '" onclick="toggleFavorite(' + item.id + ')">' + (faved ? '⭐ 已藏' : '⭐ 收藏') + '</button>' +
-      '<button class="btn act-btn btn-outline" onclick="scrollToComments()">💬 留言<span class="act-n">' + commentCount + '</span></button>' +
-      '<button class="btn act-btn btn-outline" style="color:#7c3aed; border-color:#c4b5fd;" onclick="generateCardImage(' + item.id + ')">🪪 名片</button>' +
-      '<button class="btn act-btn btn-outline" style="color:#dc2626; border-color:#fca5a5;" onclick="openReportModal(' + item.id + ')">举报</button>';
+      '<button class="btn act-btn btn-outline" style="color:#ff2e4d; border-color:#ffc9d2;" onclick="dmFromProfile(' + item.id + ')">💬 私信</button>' +
+      '<button class="btn act-btn btn-outline" onclick="scrollToComments()">✍️ 留言<span class="act-n">' + commentCount + '</span></button>' +
+      '<button class="btn act-btn btn-outline" style="color:#7c3aed; border-color:#c4b5fd;" onclick="generateCardImage(' + item.id + ')">🪪 名片</button>';
   }
 
   // ===== 举报嘉宾资料 =====
@@ -10394,6 +10561,19 @@ window.__glassBootDone = function () {
   //   2) 未读状态存本机 localStorage 游标，多端各自已读互不干扰。
   //   3) 事件是纯客户端派生的内存数据，不落 data.json，因此不需要动 appState 的四处登记点。
   let __noticeSubTab = 'msg';          // 'msg' | 'notice'
+
+  // ---- 消息中心 / 私信的状态（v6.9.83）----
+  // ⚠️ 必须声明在这里，不能跟着模块放在脚本末尾：
+  //    switchTab 在脚本执行到一半时就会被初始化流程调用（恢复上次的页签），
+  //    那时末尾的 let 还没初始化，一访问就是 TDZ 报错（函数声明会提升，let 不会）。
+  let __inboxSection = 'home';
+  let __dmRows = [];          // 与我有关的最近消息，按 id 升序
+  let __dmLoadedAt = 0;
+  let __dmLoading = null;
+  let __dmChat = null;        // { peer, conv, msgs }
+  let __dmTick = null;
+  let __followCache = {};
+  const DM_PULL = 300;
   const NOTICE_READ_KEY = 'notice_read_id';
   const NOTICE_SIG_KEY = 'notice_snap_sig';
   const NOTICE_MAX = 120;
@@ -12527,7 +12707,7 @@ window.__glassBootDone = function () {
       + '<div style="font-weight:700; font-size:12px; margin:12px 0 5px;">正文</div>'
       + '<textarea id="annBodyInput" rows="6" maxlength="2000" placeholder="输入公告内容，可以换行" style="' + inputCss + ' resize:vertical;"></textarea>'
       + '<div style="font-size:11px; color:var(--text-muted); margin-top:6px; line-height:1.6;">'
-      + '发布后<b>所有访客</b>都会在「收件箱 → 🔔 站内通知」里看到这条公告，点开可读完整正文。</div>'
+      + '发布后<b>所有访客</b>都会在「消息 → 🔔 站内通知」里看到这条公告，点开可读完整正文。</div>'
       + '<div style="font-weight:700; font-size:12px; margin:16px 0 2px; padding-top:12px; border-top:1px solid var(--border);">已发布的公告</div>'
       + listHtml
       + '</div>';
@@ -12551,26 +12731,113 @@ window.__glassBootDone = function () {
     showToast('已全部标记为已读');
   }
 
-  function switchInboxTab(tab) {
-    __noticeSubTab = (tab === 'notice') ? 'notice' : 'msg';
-    const isNotice = __noticeSubTab === 'notice';
+  // ================= 消息中心（v6.9.83） =================
+  // 结构照小红书：主视图 = 四宫格快捷 + 私信列表；点宫格进子页看某一类。
+  // 老代码里对 switchInboxTab('msg'|'notice') 的调用全部保留可用，外面不用改。
+  // （__inboxSection 在脚本前部统一声明）
+
+  const MSG_SECTION_TITLE = {
+    like: '赞和收藏', comment: '评论和@', follow: '新增关注',
+    notice: '站内通知', all: '互动消息'
+  };
+
+  function openMsgSection(sec) {
+    sec = sec || 'like';
+    const u = getCurrentUser();
+    if (!u && sec !== 'notice') {
+      // 互动消息和私信都跟账号绑定，没登录就直接把登录框递过去，别给一个空页面
+      if (typeof toggleModal === 'function') toggleModal('userModal', true);
+      return;
+    }
+    __inboxSection = sec;
+    __noticeSubTab = (sec === 'notice') ? 'notice' : 'msg';
+
+    const home = document.getElementById('dmHomeWrap');
+    const sub = document.getElementById('msgSubPage');
+    const nlg = document.getElementById('inboxNeedLogin');
+    const t = document.getElementById('msgSubTitle');
+    const list = document.getElementById('inboxList');
+    const wrap = document.getElementById('noticeListWrap');
     const bm = document.getElementById('inboxTabMsg');
     const bn = document.getElementById('inboxTabNotice');
-    if (bm) bm.classList.toggle('active', !isNotice);
-    if (bn) bn.classList.toggle('active', isNotice);
-    const wrap = document.getElementById('noticeListWrap');
-    const nlg = document.getElementById('inboxNeedLogin');
-    const list = document.getElementById('inboxList');
-    if (isNotice) {
+
+    if (home) home.style.display = 'none';
+    if (sub) sub.style.display = 'block';
+    if (nlg) nlg.style.display = 'none';
+    if (t) t.textContent = MSG_SECTION_TITLE[sec] || '消息';
+    if (bm) bm.classList.toggle('active', sec !== 'notice');
+    if (bn) bn.classList.toggle('active', sec === 'notice');
+    window.scrollTo(0, 0);
+
+    if (sec === 'notice') {
       if (wrap) wrap.style.display = 'block';
-      if (nlg) nlg.style.display = 'none';
       if (list) { list.style.display = 'none'; list.innerHTML = ''; }
       refreshNoticeCenter({});
     } else {
       if (wrap) wrap.style.display = 'none';
       if (list) list.style.display = '';
-      renderInbox();
+      renderInbox(sec);
     }
+  }
+
+  function closeMsgSection() {
+    __inboxSection = 'home';
+    const home = document.getElementById('dmHomeWrap');
+    const sub = document.getElementById('msgSubPage');
+    const nlg = document.getElementById('inboxNeedLogin');
+    if (sub) sub.style.display = 'none';
+    if (home) home.style.display = 'block';
+    if (nlg) nlg.style.display = 'none';
+    renderMsgHome();
+    window.scrollTo(0, 0);
+  }
+
+  // 老入口：外部还有几处在调它
+  function switchInboxTab(tab) {
+    if (tab === 'notice') { openMsgSection('notice'); return; }
+    openMsgSection('like');
+  }
+
+  // 消息页主视图：私信列表 + 四宫格角标
+  function renderMsgHome() {
+    const u = getCurrentUser();
+    const home = document.getElementById('dmHomeWrap');
+    const nlg = document.getElementById('inboxNeedLogin');
+    const sub = document.getElementById('msgSubPage');
+    if (sub && sub.style.display === 'block') return;   // 正在看子页，不要抢画面
+    if (!u) {
+      if (home) home.style.display = 'none';
+      if (nlg) nlg.style.display = 'block';
+      refreshMsgIcons();
+      return;
+    }
+    if (nlg) nlg.style.display = 'none';
+    if (home) home.style.display = 'block';
+    refreshMsgIcons();
+    loadDmConversations();
+  }
+
+  // 四宫格上的红点数
+  function refreshMsgIcons() {
+    const u = getCurrentUser();
+    const set = function (id, n) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (n > 0) { el.style.display = 'block'; el.textContent = n > 99 ? '99+' : n; }
+      else el.style.display = 'none';
+    };
+    if (!u) { ['mqLike', 'mqComment', 'mqFollow', 'mqNotice'].forEach(function (i) { set(i, 0); }); return; }
+    const mine = (appState.notifications || []).filter(function (n) { return String(n.toUid) === String(u.id); });
+    let like = 0, comment = 0;
+    mine.forEach(function (n) {
+      if (n.read) return;
+      if (n.type === 'like' || n.type === 'favorite') like++;
+      else if (n.type === 'comment') comment++;
+    });
+    set('mqLike', like);
+    set('mqComment', comment);
+    set('mqFollow', countNewFollowers());
+    set('mqNotice', (typeof getUnreadNoticeCount === 'function') ? getUnreadNoticeCount() : 0);
   }
 
   // ===== 浏览器系统通知（Service Worker）=====
@@ -12630,7 +12897,7 @@ window.__glassBootDone = function () {
       showSystemNotice('🔔 ' + n.title, n.body || '点开查看详情', n.id);
     });
     if (fresh.length > 3) {
-      showSystemNotice('🔔 还有 ' + (fresh.length - 3) + ' 条新通知', '点开收件箱查看全部', 'more');
+      showSystemNotice('🔔 还有 ' + (fresh.length - 3) + ' 条新通知', '点开消息查看全部', 'more');
     }
   }
 
@@ -12644,7 +12911,7 @@ window.__glassBootDone = function () {
       + '<div style="border:1px solid var(--border); border-radius:12px; padding:11px 13px; margin-bottom:14px; background:rgba(79,70,229,.05);">'
       + '<div style="font-weight:700; font-size:13px; margin-bottom:3px;">站内通知 <span style="font-size:11px; font-weight:400; color:#16a34a;">· 已开启</span></div>'
       + '<div style="font-size:12px; color:var(--text-muted); line-height:1.6;">'
-      + '收件箱 →「站内通知」页签。谁注册了、谁投稿了、资料被审核或被改了、网站更新了，都会留一条记录。'
+      + '「消息」页 → 站内通知。谁注册了、谁投稿了、资料被审核或被改了、网站更新了，都会留一条记录。'
       + (unread > 0 ? '<br>当前有 <b style="color:#ef4444;">' + unread + '</b> 条未读。' : '')
       + '</div></div>';
 
@@ -12756,7 +13023,7 @@ window.__glassBootDone = function () {
         + '<b>想收系统提醒：</b>点右上角 <b>⋯</b> → <b>在浏览器中打开</b>，'
         + '再用新打开的浏览器页面开启即可。<br><br>'
         + '<span style="font-size:11px; color:var(--text-muted);">不想折腾也没关系：站内通知照常记录，'
-        + '在「收件箱 → 🔔 站内通知」里随时能看。</span></div>',
+        + '在「消息 → 🔔 站内通知」里随时能看。</span></div>',
         '🔔 微信里收不到系统通知',
         '<button class="btn btn-outline" style="flex:1;" onclick="copyNoticeSiteUrl()">复制网址</button>'
         + '<button class="btn btn-primary" style="flex:1;" onclick="switchTab(\'inbox\'); switchInboxTab(\'notice\'); closeCustomDialog();">看站内通知</button>'
@@ -12974,7 +13241,9 @@ window.__glassBootDone = function () {
   function updateInboxBadge() {
     const badge = document.getElementById('inboxBadge');
     if (!badge) return;
-    const n = getMyUnreadCount();
+    // v6.9.83：私信未读也计入这个角标，不然「消息」tab 上什么都不亮，
+    // 但点进去有一堆没看的私信，很奇怪
+    const n = getMyUnreadCount() + (typeof dmUnreadTotal === 'function' ? dmUnreadTotal() : 0);
     if (n > 0) {
       badge.style.display = 'inline-block';
       badge.textContent = n > 99 ? '99+' : n;
@@ -12983,20 +13252,25 @@ window.__glassBootDone = function () {
     }
   }
 
-  // 渲染收件箱通知列表
-  function renderInbox() {
+  // 渲染某一类互动消息（赞和收藏 / 评论和@ / 全部）
+  function renderInbox(section) {
     const u = getCurrentUser();
+    section = section || (__inboxSection === 'home' ? 'all' : __inboxSection);
     const list = document.getElementById('inboxList');
-    const needLogin = document.getElementById('inboxNeedLogin');
-    if (!u) {
-      if (needLogin) needLogin.style.display = 'block';
-      if (list) list.innerHTML = '';
-      return;
-    }
-    if (needLogin) needLogin.style.display = 'none';
-    const notifs = (appState.notifications || []).filter(function(n) { return n.toUid === u.id; });
+    if (!list) return;
+    if (!u) { list.innerHTML = ''; return; }
+    if (section === 'follow') { renderFollowSection(); return; }
+
+    let notifs = (appState.notifications || []).filter(function (n) { return String(n.toUid) === String(u.id); });
+    if (section === 'like') notifs = notifs.filter(function (n) { return n.type === 'like' || n.type === 'favorite'; });
+    else if (section === 'comment') notifs = notifs.filter(function (n) { return n.type === 'comment'; });
+
     if (notifs.length === 0) {
-      list.innerHTML = '<div style="text-align:center; color:var(--text-muted); padding:40px; line-height:1.8;">收件箱空空如也<br><br>当别人点赞/评论/收藏你发布的嘉宾资料时，会收到通知</div>';
+      const ico = section === 'like' ? '👍' : section === 'comment' ? '💬' : '🔔';
+      const tip = section === 'like' ? '还没有人赞过你'
+        : section === 'comment' ? '还没有人给你留言' : '这里还空着';
+      list.innerHTML = '<div class="dm-empty"><b>' + ico + '</b>' + tip
+        + '<br>当别人点赞 / 收藏 / 留言你发布的嘉宾资料时，会出现在这里</div>';
       return;
     }
     list.innerHTML = notifs.map(function(n) {
@@ -13006,8 +13280,11 @@ window.__glassBootDone = function () {
       const icon = n.type === 'like' ? '👍' : n.type === 'favorite' ? '⭐' : n.type === 'comment' ? '💬' : n.type === 'review' ? '📝' : n.type === 'gift' ? '🎁' : '🔔';
       const isReview = n.type === 'review';
       const isGift = n.type === 'gift';
-      // 进入即标记为已读
-      if (!n.read) n.read = true;
+      // 只看这一类的就只标这一类已读 —— 以前是整个列表全标，
+      // 结果点进「赞和收藏」会把还没看的评论也一起吃掉。
+      const matches = section === 'like' ? (n.type === 'like' || n.type === 'favorite')
+        : section === 'comment' ? (n.type === 'comment') : true;
+      if (matches && !n.read) n.read = true;
       const clickFn = isReview ? 'openRewriteFromNotif()' : isGift ? "switchTab('profile')" : 'notifOpenProfile(' + n.profileId + ')';
       return '<div class="notif-item" style="' + ((isReview || isGift) ? 'cursor:pointer;' : '') + '" onclick="' + clickFn + '">' +
         '<span class="notif-dot"></span>' +
@@ -13019,6 +13296,7 @@ window.__glassBootDone = function () {
     }).join('');
     // 标记已读后同步角标
     updateInboxBadge();
+    refreshMsgIcons();
   }
 
   function notifOpenProfile(profileId) {
@@ -13098,13 +13376,16 @@ window.__glassBootDone = function () {
     if (joined) subParts.push('加入于 ' + joined);
     const subText = subParts.join(' · ') || (isMe ? '还没填群名和城市，点下面「编辑资料」补上' : '这个人很懒，什么都没写');
 
-    // 按钮：自己 → 编辑 + 分享 + 发资料；别人 → 分享
+    // 按钮：自己 → 编辑 + 分享（发资料由「我的」页补一个）；别人 → 私信 + 关注 + 分享
     let actions = '';
     if (isMe) {
       actions = '<button class="btn btn-primary" onclick="userPageEdit()">编辑资料</button>' +
         '<button class="btn btn-outline" onclick="shareUserPage(\'' + escapeHtml(d.uid) + '\')">分享主页</button>';
     } else {
-      actions = '<button class="btn btn-outline" onclick="shareUserPage(\'' + escapeHtml(d.uid) + '\')">分享主页</button>';
+      // 主次分明：关注是主按钮（未关注时实心），私信跟分享一样用描边，别两个都抢眼
+      actions = '<button class="btn btn-outline" onclick="openDmChat(\'' + escapeHtml(d.uid) + '\')">私信</button>' +
+        '<button class="btn btn-primary" data-up-follow="' + escapeHtml(d.uid) + '" onclick="toggleFollow(\'' + escapeHtml(d.uid) + '\')">关注</button>' +
+        '<button class="btn btn-outline" onclick="shareUserPage(\'' + escapeHtml(d.uid) + '\')">分享</button>';
     }
 
     const head =
@@ -13123,10 +13404,12 @@ window.__glassBootDone = function () {
 
     const bio = u.bio ? '<div class="up-bio">' + escapeHtml(u.bio) + '</div>' : '';
 
+    // v6.9.83：改成小红书那套四个数（资料 / 关注 / 粉丝 / 获赞），关注与粉丝先占位、随后异步填
     const stats = '<div class="up-stats">' +
       '<div><b>' + d.shown.length + '</b>' + (isMe ? '我发布的' : '资料') + '</div>' +
-      '<div><b>' + d.likeTotal + '</b>收到的赞</div>' +
-      '<div><b>' + d.myComments.length + '</b>留言</div>' +
+      '<div><b data-fs-following="' + escapeHtml(d.uid) + '">0</b>关注</div>' +
+      '<div><b data-fs-follow="' + escapeHtml(d.uid) + '">0</b>粉丝</div>' +
+      '<div><b>' + d.likeTotal + '</b>获赞</div>' +
       '</div>';
 
     // 资料网格
@@ -13184,6 +13467,7 @@ window.__glassBootDone = function () {
   function renderUserPage() {
     const body = document.getElementById('upBody');
     if (body) body.innerHTML = buildUserPageHTML(window.__userPageUid || '');
+    loadFollowStats(window.__userPageUid || '');
   }
 
   // 「我的」页内嵌主页（v6.9.80）：不再弹窗，进「我的」直接看到自己的主页全貌
@@ -13204,6 +13488,7 @@ window.__glassBootDone = function () {
       b.onclick = function () { switchTab('publish'); };
       act.appendChild(b);
     }
+    loadFollowStats(u.id);
   }
 
   // 分享主页（v6.9.80）：手机走系统分享面板，桌面复制链接
@@ -13351,10 +13636,10 @@ window.__glassBootDone = function () {
       setTimeout(function () { if (typeof renderNoticeBanner === 'function') renderNoticeBanner(); }, 60);
     }
     if (name === 'inbox') {
-      // 默认停在「互动消息」页签；已经切到「站内通知」时保持不动
-      if (typeof switchInboxTab === 'function' && __noticeSubTab === 'notice') switchInboxTab('notice');
-      else renderInbox();
-      // 首次进收件箱时推荐开启通知（关过就不再出现）
+      // v6.9.83：进「消息」默认停在主视图（四宫格 + 私信）；
+      // 只有正在看站内通知时才保留那个子页，其余一律回主视图
+      if (__inboxSection === 'notice' && __noticeSubTab === 'notice') openMsgSection('notice');
+      else { __noticeSubTab = 'msg'; closeMsgSection(); }
       setTimeout(function () { if (typeof renderNoticeBanner === 'function') renderNoticeBanner(); }, 60);
     }
     if (name === 'profile') { renderProfilePage(); if (typeof updateNoticeBadge === 'function') updateNoticeBadge(); }
@@ -15028,6 +15313,11 @@ window.__glassBootDone = function () {
 
       <!-- 留言区 -->
       <div id="commentsArea" style="margin-top:18px; padding:0 18px;"></div>
+
+      <!-- 举报（v6.9.83：从操作条挪到页尾，操作条那格让给「私信」） -->
+      <div style="padding:20px 18px 6px; text-align:center;">
+        <button class="btn btn-outline" style="font-size:11.5px; padding:5px 14px; color:#dc2626; border-color:#fca5a5;" onclick="openReportModal(${item.id})">举报此资料</button>
+      </div>
     `;
 
     renderGallery();
@@ -16087,6 +16377,617 @@ window.__glassBootDone = function () {
       }
     } catch (e) { }
   })();
+
+  // ==========================================================================
+  // 私信 / 火花 / 关注（v6.9.83）
+  // --------------------------------------------------------------------------
+  // 数据存 Supabase 的 dm_messages / dm_follows 两张独立表
+  // （建表脚本：/workspace/4-私信与关注.sql）。
+  //
+  // 为什么不塞进 site_state：那份 data 是「整份读、整份写、全量推」的，
+  // 每发一条私信都要把全部资料、全部用户重写一遍并推给所有在线的人。
+  // 私信是高频写入，塞进去会把整站拖慢。
+  //
+  // 会话列表、未读数、火花全部从「跟我有关的最近 300 条」这一份算出来，
+  // 不额外维护会话表 —— 少一张表就少一处不一致。
+  //
+  // 火花的定义（跟 QQ 那套一致）：
+  //   同一天里两个人都发过消息，这天算「续上了」；
+  //   从今天往前连续数，数到断的那天为止，就是火花天数。
+  //   今天还没聊不算断（还有机会补），从昨天往前数。
+  // ==========================================================================
+  // 状态变量在脚本前部统一声明（见「消息中心 / 私信的状态」一段），
+  // 这里只放逻辑，避免 TDZ。
+  // 火苗用内联 SVG 而不是 emoji —— emoji 在部分安卓机型和微信内置浏览器里
+  // 会渲染成一个空心方框，「🔥3」直接变成「□3」，火花的意思就没了。
+  var DM_FIRE_SVG = '<svg viewBox="5 1 14 14.2" fill="currentColor" aria-hidden="true"><path d="M12 2.2s4.3 4.3 4.3 8.2a4.3 4.3 0 11-8.6 0c0-1.7.7-3.1 1.6-4.3.3 1.4 1 2.2 1.9 2.5-.3-2.3.1-4.4.8-6.4z"/></svg>';
+
+  function dmReady() {
+    return !!(window.SyncLayer && SyncLayer.enabled && typeof SyncLayer.dmList === 'function');
+  }
+  function dmTs(v) {
+    if (!v) return 0;
+    const t = (typeof v === 'number') ? v : new Date(v).getTime();
+    return isNaN(t) ? 0 : t;
+  }
+  function dmIdNum(m) {
+    const n = Number(m && m.id);
+    return isFinite(n) ? n : 1e18;
+  }
+  function dmDayKey(v) {
+    const d = new Date(dmTs(v) || Date.now());
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function dmErrText(e) {
+    const m = (e && e.message) || String(e || '');
+    if (m.indexOf('supabase_disabled') >= 0) return '站点还没接上数据库，私信暂时用不了';
+    if (m.indexOf('4-私信与关注.sql') >= 0) return '私信功能还没开通：请在 Supabase 里跑一遍「4-私信与关注.sql」';
+    return m || '网络出了点问题，稍后再试';
+  }
+  function dmUserName(uid) {
+    const u = findUserById(uid);
+    if (u && u.name) return u.name;
+    // 嘉宾资料的上传者不一定绑定了账号，退回去用资料的落款
+    const p = (appState.profiles || []).find(function (x) { return String(x.uploaderUid) === String(uid); });
+    if (p && p.uploaderName) return p.uploaderName;
+    return '用户' + String(uid).slice(-4);
+  }
+  function dmAvatar(uid, size) {
+    const u = findUserById(uid) || {};
+    const p = (appState.profiles || []).find(function (x) { return String(x.uploaderUid) === String(uid); });
+    const name = u.name || (p && p.uploaderName) || dmUserName(uid);
+    return avatarHtml({ name: name, avatar: u.avatar || '' }, size, Math.round(size * 0.38));
+  }
+  function dmTimeText(v) {
+    const t = dmTs(v);
+    if (!t) return '';
+    const d = new Date(t), now = new Date();
+    const pad = function (x) { return String(x).padStart(2, '0'); };
+    if (d.toDateString() === now.toDateString()) return pad(d.getHours()) + ':' + pad(d.getMinutes());
+    if (d.toDateString() === new Date(now.getTime() - 86400000).toDateString()) return '昨天';
+    if (d.getFullYear() === now.getFullYear()) return (d.getMonth() + 1) + '月' + d.getDate() + '日';
+    return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate();
+  }
+  function dmDayLabel(day) {
+    if (day === dmDayKey(Date.now())) return '今天';
+    if (day === dmDayKey(Date.now() - 86400000)) return '昨天';
+    const p = String(day).split('-');
+    return Number(p[1]) + '月' + Number(p[2]) + '日';
+  }
+
+  // 火花天数：从今天（今天还不是双向日就从昨天）往前数连续的双向日
+  function dmStreak(msgs, a, b) {
+    if (!msgs || !msgs.length) return 0;
+    const marks = {};
+    msgs.forEach(function (m) {
+      const k = dmDayKey(m.created_at);
+      if (!marks[k]) marks[k] = {};
+      if (String(m.sender) === String(a)) marks[k].a = 1;
+      if (String(m.sender) === String(b)) marks[k].b = 1;
+    });
+    const tk = dmDayKey(Date.now());
+    const probe = new Date();
+    if (!marks[tk] || !marks[tk].a || !marks[tk].b) probe.setDate(probe.getDate() - 1);
+    let n = 0;
+    for (let i = 0; i < 400; i++) {
+      const e = marks[dmDayKey(probe.getTime())];
+      if (!e || !e.a || !e.b) break;
+      n++;
+      probe.setDate(probe.getDate() - 1);
+    }
+    return n;
+  }
+
+  // 把一串消息按会话分组：最后一条做摘要，没读的计数，顺手算火花
+  function dmGroups(rows, me) {
+    const map = {};
+    (rows || []).forEach(function (m) {
+      if (!m.conv) return;
+      const peer = String(m.sender) === String(me) ? String(m.receiver) : String(m.sender);
+      if (!map[m.conv]) map[m.conv] = { conv: m.conv, peer: peer, last: m, msgs: [], unread: 0 };
+      const g = map[m.conv];
+      g.msgs.push(m);
+      if (String(m.receiver) === String(me) && !m.read_at) g.unread++;
+      if (!g.last || dmTs(m.created_at) >= dmTs(g.last.created_at)) g.last = m;
+    });
+    return Object.keys(map).map(function (k) {
+      const g = map[k];
+      g.streak = dmStreak(g.msgs, me, g.peer);
+      g.at = dmTs(g.last.created_at);
+      return g;
+    }).sort(function (a, b) { return b.at - a.at; });
+  }
+
+  function dmMerge(rows) {
+    const seen = {};
+    __dmRows.forEach(function (m) { seen[String(m.id)] = m; });
+    (rows || []).forEach(function (m) { if (m && m.conv) seen[String(m.id)] = m; });
+    const arr = Object.keys(seen).map(function (k) { return seen[k]; });
+    arr.sort(function (a, b) { return dmIdNum(a) - dmIdNum(b); });
+    __dmRows = arr.slice(-DM_PULL * 2);
+  }
+
+  function dmUnreadTotal() {
+    const u = getCurrentUser();
+    if (!u) return 0;
+    return __dmRows.filter(function (m) { return String(m.receiver) === String(u.id) && !m.read_at; }).length;
+  }
+
+  async function loadDmConversations(force) {
+    const u = getCurrentUser();
+    const box = document.getElementById('dmConvList');
+    if (!u) { if (box) box.innerHTML = ''; return; }
+    if (!dmReady()) {
+      if (box) box.innerHTML = '<div class="dm-empty"><b>💬</b>私信还没接通'
+        + '<br><span style="font-size:11.5px;">在 Supabase 里跑一遍「4-私信与关注.sql」就能用</span></div>';
+      return;
+    }
+    if (!force && __dmLoadedAt && Date.now() - __dmLoadedAt < 6000) { renderDmConvList(); return; }
+    if (__dmLoading) return __dmLoading;
+    __dmLoading = SyncLayer.dmList(u.id, DM_PULL).then(function (rows) {
+      dmMerge(rows);
+      __dmLoadedAt = Date.now();
+      renderDmConvList();
+      updateInboxBadge();
+      loadFollowStats(u.id);
+    }).catch(function (e) {
+      if (box && !box.dataset.done) box.innerHTML = '<div class="dm-empty"><b>💬</b>' + escapeHtml(dmErrText(e)) + '</div>';
+    });
+    __dmLoading.then(function () { __dmLoading = null; }, function () { __dmLoading = null; });
+    return __dmLoading;
+  }
+
+  function renderDmConvList() {
+    const box = document.getElementById('dmConvList');
+    if (!box) return;
+    const u = getCurrentUser();
+    if (!u) { box.innerHTML = ''; return; }
+    box.dataset.done = '1';
+    const groups = dmGroups(__dmRows, u.id);
+    const hint = document.getElementById('dmHomeHint');
+    if (hint) hint.textContent = groups.length ? (groups.length + ' 个会话') : '';
+    if (!groups.length) {
+      box.innerHTML = '<div class="dm-empty"><b>💬</b>还没有私信'
+        + '<br>去首页翻翻，看到合眼缘的点「私信」'
+        + '<br><span style="font-size:11.5px; color:#b8b8b8;">同一天互相都说过话，这里会亮起 🔥</span></div>';
+      return;
+    }
+    box.innerHTML = groups.map(function (g) {
+      const last = g.last || {};
+      const mine = String(last.sender) === String(u.id);
+      let preview = String(last.body || '').replace(/\s+/g, ' ').slice(0, 40);
+      if (mine) preview = '我：' + preview;
+      return '<div class="dm-conv" onclick="openDmChat(\'' + escapeHtml(g.peer) + '\')">' +
+        '<div class="dm-ava">' + dmAvatar(g.peer, 46) + '</div>' +
+        '<div class="dm-main">' +
+          '<div class="dm-line1"><span class="dm-name">' + escapeHtml(dmUserName(g.peer)) + '</span>' +
+            (g.streak > 0 ? '<span class="dm-fire">' + DM_FIRE_SVG + (g.streak > 99 ? '99+' : g.streak) + '</span>' : '') +
+          '</div>' +
+          '<div class="dm-line2">' + escapeHtml(preview) + '</div>' +
+        '</div>' +
+        '<div class="dm-right">' +
+          '<span class="dm-time">' + dmTimeText(last.created_at) + '</span>' +
+          (g.unread ? '<span class="dm-unread">' + (g.unread > 99 ? '99+' : g.unread) + '</span>' : '') +
+        '</div></div>';
+    }).join('');
+  }
+
+  // ---- 聊天页 ----
+  function dmFitViewport() {
+    const el = document.getElementById('dmChat');
+    if (!el || el.style.display === 'none') return;
+    const h = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+    el.style.height = h + 'px';
+  }
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', dmFitViewport);
+    window.visualViewport.addEventListener('scroll', dmFitViewport);
+  }
+
+  function openDmChat(peer) {
+    const me = getCurrentUser();
+    if (!me) { toggleModal('userModal', true); return; }
+    peer = (peer == null) ? '' : String(peer);
+    if (!peer) return;
+    if (peer === String(me.id)) { showToast('这是你自己呀'); return; }
+    if (!dmReady()) {
+      showAlert('私信还没接通：\n\n请在 Supabase → SQL Editor 里跑一遍「4-私信与关注.sql」，跑完刷新页面就能用。');
+      return;
+    }
+    const conv = SyncLayer.dmConv(me.id, peer);
+    const cached = __dmRows.filter(function (m) { return m.conv === conv; });
+    __dmChat = { peer: peer, conv: conv, msgs: cached.slice() };
+
+    const nameEl = document.getElementById('dmChatName');
+    const subEl = document.getElementById('dmChatSub');
+    const avaEl = document.getElementById('dmChatAva');
+    if (nameEl) nameEl.textContent = dmUserName(peer);
+    if (avaEl) avaEl.innerHTML = dmAvatar(peer, 32);
+    if (subEl) subEl.textContent = '';
+
+    const el = document.getElementById('dmChat');
+    if (el) el.style.display = 'flex';
+    document.body.classList.add('dm-chat-open');
+    dmFitViewport();
+
+    const ta = document.getElementById('dmInput');
+    if (ta) { ta.value = ''; dmAutoGrow(ta); }
+    renderDmThread(__dmChat.msgs);
+    loadDmThread();
+    markDmRead();
+    startDmTick();
+  }
+
+  function closeDmChat() {
+    const el = document.getElementById('dmChat');
+    if (el) el.style.display = 'none';
+    document.body.classList.remove('dm-chat-open');
+    __dmChat = null;
+    startDmTick();
+    updateInboxBadge();
+    refreshMsgIcons();
+    if (window.__currentTab === 'inbox' && __inboxSection === 'home') renderMsgHome();
+  }
+
+  async function loadDmThread() {
+    if (!__dmChat) return;
+    const conv = __dmChat.conv;
+    try {
+      const rows = await SyncLayer.dmThread(conv, 200);
+      if (!__dmChat || __dmChat.conv !== conv) return;
+      __dmChat.msgs = rows || [];
+      dmMerge(rows);
+      renderDmThread(__dmChat.msgs);
+      markDmRead();
+    } catch (e) {
+      showToast('聊天记录没拉下来：' + dmErrText(e));
+    }
+  }
+
+  function renderDmThread(msgs) {
+    const body = document.getElementById('dmChatBody');
+    if (!body || !__dmChat) return;
+    const me = getCurrentUser();
+    const peer = __dmChat.peer;
+    const list = (msgs || []).slice().sort(function (a, b) {
+      const ta = dmTs(a.created_at), tb = dmTs(b.created_at);
+      if (ta !== tb) return ta - tb;
+      return dmIdNum(a) - dmIdNum(b);
+    });
+
+    if (!list.length) {
+      body.innerHTML = '<div class="dm-chat-tip">还没有聊过<br>打个招呼吧，火花从今天开始算 🔥</div>';
+      updateFireBar(0);
+      return;
+    }
+
+    let html = '', lastDay = '';
+    list.forEach(function (m) {
+      const day = dmDayKey(m.created_at);
+      if (day !== lastDay) { lastDay = day; html += '<div class="dm-day">' + dmDayLabel(day) + '</div>'; }
+      const mine = String(m.sender) === String(me.id);
+      html += '<div class="dm-msg ' + (mine ? 'me' : 'you') + '">' +
+        (mine ? '' : '<span class="dm-msg-ava">' + dmAvatar(peer, 26) + '</span>') +
+        '<div class="dm-bub">' + escapeHtml(m.body || '') + '</div>' +
+        '</div>';
+    });
+
+    // 正在往上翻旧消息时别硬把视口拽到底，否则每 5 秒跳一次没法看
+    const nearBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 90;
+    body.innerHTML = html;
+    body.scrollTop = nearBottom ? body.scrollHeight : body.scrollTop;
+    updateFireBar(dmStreak(list, me.id, peer));
+  }
+
+  function updateFireBar(streak) {
+    if (!__dmChat) return;
+    const me = getCurrentUser();
+    const bar = document.getElementById('dmFireBar');
+    const sub = document.getElementById('dmChatSub');
+    const tk = dmDayKey(Date.now());
+    const todays = (__dmChat.msgs || []).filter(function (m) { return dmDayKey(m.created_at) === tk; });
+    const saidMe = todays.some(function (m) { return String(m.sender) === String(me.id); });
+    const saidPeer = todays.some(function (m) { return String(m.sender) === String(__dmChat.peer); });
+
+    if (sub) sub.innerHTML = streak > 0 ? (DM_FIRE_SVG + ' 连续 ' + streak + ' 天')
+      : (saidMe || saidPeer ? '今天再聊一句就点亮火花' : '');
+    if (!bar) return;
+    bar.style.display = 'flex';
+    if (streak > 0 && saidMe && saidPeer) {
+      bar.className = 'dm-fire-bar';
+      bar.innerHTML = DM_FIRE_SVG + ' 已经连续聊了 <b style="font-size:13px;">' + streak + '</b> 天，明天记得续上';
+    } else if (streak > 0) {
+      bar.className = 'dm-fire-bar';
+      bar.innerHTML = DM_FIRE_SVG + ' ' + streak + ' 天火花，今天还没聊，说句话就续上了';
+    } else if (saidMe || saidPeer) {
+      bar.className = 'dm-fire-bar cold';
+      bar.innerHTML = '等 TA 回一句，今天就能点亮火花';
+    } else {
+      bar.className = 'dm-fire-bar cold';
+      bar.innerHTML = '同一天互相都发过消息，就会点亮 🔥';
+    }
+  }
+
+  function markDmRead() {
+    const me = getCurrentUser();
+    if (!__dmChat || !me || !dmReady()) return;
+    const conv = __dmChat.conv;
+    SyncLayer.dmMarkRead(conv, me.id).then(function () {
+      const now = new Date().toISOString();
+      __dmRows.forEach(function (m) {
+        if (m.conv === conv && String(m.receiver) === String(me.id) && !m.read_at) m.read_at = now;
+      });
+      (__dmChat && __dmChat.msgs || []).forEach(function (m) {
+        if (String(m.receiver) === String(me.id) && !m.read_at) m.read_at = now;
+      });
+      updateInboxBadge();
+      refreshMsgIcons();
+    }).catch(function () { });
+  }
+
+  function dmAutoGrow(ta) {
+    if (!ta) return;
+    ta.style.height = 'auto';
+    ta.style.height = Math.min(ta.scrollHeight, 108) + 'px';
+    const btn = document.getElementById('dmSendBtn');
+    if (btn) btn.disabled = !String(ta.value || '').trim();
+  }
+  function dmKeydown(e) {
+    // 电脑上回车发送、Shift+回车换行；手机上回车就是换行，不乱发
+    if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+    const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    if (coarse) return;
+    e.preventDefault();
+    dmSendNow();
+  }
+
+  async function dmSendNow() {
+    const ta = document.getElementById('dmInput');
+    const btn = document.getElementById('dmSendBtn');
+    if (!ta || !__dmChat) return;
+    const txt = String(ta.value || '').trim();
+    if (!txt) return;
+    const me = getCurrentUser();
+    if (!me) { toggleModal('userModal', true); return; }
+    if (!dmReady()) { showAlert('私信还没接通，请先跑一遍「4-私信与关注.sql」'); return; }
+
+    const conv = __dmChat.conv, peer = __dmChat.peer;
+    const tmp = {
+      id: 'tmp_' + Date.now(), conv: conv, sender: String(me.id), receiver: peer,
+      body: txt, created_at: new Date().toISOString(), read_at: null
+    };
+    // 先把气泡画上去（乐观渲染），弱网下也不会点了没反应
+    __dmChat.msgs.push(tmp);
+    ta.value = '';
+    dmAutoGrow(ta);
+    if (btn) btn.disabled = true;
+    renderDmThread(__dmChat.msgs);
+    const b = document.getElementById('dmChatBody');
+    if (b) b.scrollTop = b.scrollHeight;
+
+    try {
+      const row = await SyncLayer.dmSend(me.id, peer, txt);
+      if (!__dmChat || __dmChat.conv !== conv) return;
+      if (row) {
+        tmp.id = row.id;
+        tmp.created_at = row.created_at || tmp.created_at;
+        dmMerge([row]);
+      } else {
+        dmMerge([tmp]);
+      }
+      __dmRows.forEach(function (m) { if (String(m.id) === String(tmp.id)) m.conv = conv; });
+      renderDmThread(__dmChat.msgs);
+      const bb = document.getElementById('dmChatBody');
+      if (bb) bb.scrollTop = bb.scrollHeight;
+    } catch (e) {
+      // 发失败就把原文还给用户，别让人白打一段话
+      __dmChat.msgs = __dmChat.msgs.filter(function (m) { return m !== tmp; });
+      renderDmThread(__dmChat.msgs);
+      ta.value = txt;
+      dmAutoGrow(ta);
+      showAlert('发送失败：' + dmErrText(e));
+    } finally {
+      if (btn) btn.disabled = !String(ta.value || '').trim();
+    }
+  }
+
+  function dmOpenPeerPage() {
+    if (!__dmChat) return;
+    const uid = __dmChat.peer;
+    closeDmChat();
+    setTimeout(function () { openUserPage(uid); }, 170);
+  }
+
+  function dmChatMenu() {
+    if (!__dmChat) return;
+    const uid = __dmChat.peer;
+    showAlertHtml(
+      '<div style="text-align:left; font-size:13.5px; line-height:1.8;">'
+      + '<div style="padding:11px 2px; border-bottom:1px solid var(--border); cursor:pointer;" onclick="closeCustomDialog(); dmOpenPeerPage();">👤 看 ' + escapeHtml(dmUserName(uid)) + ' 的主页</div>'
+      + '<div style="padding:11px 2px; cursor:pointer; color:var(--danger);" onclick="closeCustomDialog(); dmReportPeer();">🚩 举报这个人</div>'
+      + '</div>',
+      '更多',
+      '<button class="btn btn-primary" style="flex:1;" onclick="closeCustomDialog()">关闭</button>'
+    );
+  }
+
+  function dmReportPeer() {
+    if (!__dmChat) return;
+    const p = (appState.profiles || []).find(function (x) { return String(x.uploaderUid) === String(__dmChat.peer); });
+    if (!p) {
+      showAlert('这个账号还没有发布过资料，走不了资料举报流程。\n\n可以直接在「我的 → 使用条款」里找站长联系方式反馈。');
+      return;
+    }
+    openReportModal(p.id);
+  }
+
+  // 从嘉宾资料点「私信」：私信对象是这份资料的上传者
+  function dmFromProfile(profileId) {
+    const p = (appState.profiles || []).find(function (x) { return String(x.id) === String(profileId); });
+    if (!p) { showAlert('这份资料不存在'); return; }
+    if (!p.uploaderUid) {
+      showAlert('这份资料是游客提交的，没有绑定账号，暂时不能私信。');
+      return;
+    }
+    openDmChat(p.uploaderUid);
+  }
+
+  // ---- 轮询：私信是「准实时」，进页面 15 秒一次，聊天页开着时 5 秒一次 ----
+  function startDmTick() {
+    if (__dmTick) { clearInterval(__dmTick); __dmTick = null; }
+    const iv = __dmChat ? 5000 : 15000;
+    __dmTick = setInterval(function () {
+      if (document.hidden) return;
+      dmSyncTick();
+    }, iv);
+  }
+
+  async function dmSyncTick() {
+    const u = getCurrentUser();
+    if (!u || !dmReady()) return;
+    try {
+      const rows = await SyncLayer.dmList(u.id, 120);
+      if (!rows || !rows.length) return;
+      let maxBefore = 0;
+      __dmRows.forEach(function (m) { const n = Number(m.id); if (isFinite(n) && n > maxBefore) maxBefore = n; });
+      dmMerge(rows);
+      const fresh = rows.filter(function (r) {
+        const n = Number(r.id);
+        return isFinite(n) && n > maxBefore && String(r.receiver) === String(u.id);
+      });
+      if (fresh.length) {
+        const last = fresh[fresh.length - 1];
+        if (__dmChat && fresh.some(function (m) { return m.conv === __dmChat.conv; })) {
+          fresh.forEach(function (m) {
+            if (m.conv !== __dmChat.conv) return;
+            if (__dmChat.msgs.some(function (x) { return String(x.id) === String(m.id); })) return;
+            __dmChat.msgs.push(m);
+          });
+          renderDmThread(__dmChat.msgs);
+          markDmRead();
+        } else {
+          showToast('💬 ' + dmUserName(last.sender) + '：' + String(last.body || '').slice(0, 16));
+        }
+      }
+      if (window.__currentTab === 'inbox' && __inboxSection === 'home' && !__dmChat) renderDmConvList();
+      updateInboxBadge();
+    } catch (e) { /* 轮询失败不打扰用户，下一次自己会好 */ }
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && getCurrentUser()) { __dmLoadedAt = 0; dmSyncTick(); }
+  });
+
+  // ---- 关注 ----
+  async function loadFollowStats(uid) {
+    if (!dmReady() || !uid) return;
+    try {
+      const g = await SyncLayer.followGraph(uid);
+      const me = getCurrentUser();
+      const key = String(uid);
+      __followCache[key] = {
+        following: (g.following || []).map(String),
+        followers: (g.followers || []).map(String),
+        rows: g.rows || []
+      };
+      document.querySelectorAll('[data-fs-following="' + key + '"]').forEach(function (el) { el.textContent = (g.following || []).length; });
+      document.querySelectorAll('[data-fs-follow="' + key + '"]').forEach(function (el) { el.textContent = (g.followers || []).length; });
+      if (me) {
+        const isFollowing = (g.rows || []).some(function (x) {
+          return String(x.follower) === String(me.id) && String(x.followee) === key;
+        });
+        document.querySelectorAll('[data-up-follow="' + key + '"]').forEach(function (b) {
+          b.textContent = isFollowing ? '已关注' : '关注';
+          b.classList.toggle('btn-outline', isFollowing);
+          b.classList.toggle('btn-primary', !isFollowing);
+        });
+      }
+      refreshMsgIcons();
+    } catch (e) { }
+  }
+
+  async function toggleFollow(uid) {
+    const me = getCurrentUser();
+    if (!me) { toggleModal('userModal', true); return; }
+    if (!dmReady()) { showAlert('关注功能还没开通：请在 Supabase 里跑一遍「4-私信与关注.sql」'); return; }
+    if (String(uid) === String(me.id)) { showToast('不能关注自己'); return; }
+    const c = __followCache[String(uid)] || { rows: [] };
+    const on = (c.rows || []).some(function (x) {
+      return String(x.follower) === String(me.id) && String(x.followee) === String(uid);
+    });
+    try {
+      if (on) await SyncLayer.unfollow(me.id, uid);
+      else await SyncLayer.follow(me.id, uid);
+      showToast(on ? '已取消关注' : '已关注，Ta 发新资料你会先看到');
+      loadFollowStats(uid);
+      loadFollowStats(me.id);
+    } catch (e) {
+      showAlert('操作失败：' + dmErrText(e));
+    }
+  }
+
+  function countNewFollowers() {
+    const u = getCurrentUser();
+    if (!u) return 0;
+    const c = __followCache[String(u.id)];
+    if (!c || !c.rows) return 0;
+    const since = Date.now() - 3 * 86400000;
+    return c.rows.filter(function (x) {
+      return String(x.followee) === String(u.id) && dmTs(x.created_at) > since;
+    }).length;
+  }
+
+  async function renderFollowSection() {
+    const list = document.getElementById('inboxList');
+    if (!list) return;
+    const u = getCurrentUser();
+    if (!u) return;
+    if (!dmReady()) { list.innerHTML = '<div class="dm-empty"><b>👥</b>关注功能还没开通</div>'; return; }
+    list.innerHTML = '<div class="dm-empty">正在加载…</div>';
+    try {
+      const g = await SyncLayer.followGraph(u.id);
+      __followCache[String(u.id)] = {
+        following: (g.following || []).map(String),
+        followers: (g.followers || []).map(String),
+        rows: g.rows || []
+      };
+      const rows = (g.rows || []).filter(function (x) { return String(x.followee) === String(u.id); })
+        .sort(function (a, b) { return dmTs(b.created_at) - dmTs(a.created_at); });
+      if (!rows.length) {
+        list.innerHTML = '<div class="dm-empty"><b>👥</b>还没有人关注你<br>多发点资料，让别人认识你</div>';
+        refreshMsgIcons();
+        return;
+      }
+      const mine = (g.following || []).map(String);
+      list.innerHTML = rows.map(function (x) {
+        const uid = String(x.follower);
+        const followed = mine.indexOf(uid) >= 0;
+        return '<div class="dm-conv">' +
+          '<div class="dm-ava" onclick="openUserPage(\'' + escapeHtml(uid) + '\')">' + dmAvatar(uid, 46) + '</div>' +
+          '<div class="dm-main" onclick="openUserPage(\'' + escapeHtml(uid) + '\')">' +
+            '<div class="dm-line1"><span class="dm-name">' + escapeHtml(dmUserName(uid)) + '</span></div>' +
+            '<div class="dm-line2">关注了你 · ' + dmTimeText(x.created_at) + '</div>' +
+          '</div>' +
+          '<button class="btn ' + (followed ? 'btn-outline' : 'btn-primary') + '" style="font-size:11.5px; padding:5px 12px; border-radius:999px; flex-shrink:0;" onclick="toggleFollow(\'' + escapeHtml(uid) + '\'); setTimeout(function(){renderFollowSection();}, 700);">' + (followed ? '互相关注' : '回关注') + '</button>' +
+          '</div>';
+      }).join('');
+      refreshMsgIcons();
+    } catch (e) {
+      list.innerHTML = '<div class="dm-empty"><b>👥</b>' + escapeHtml(dmErrText(e)) + '</div>';
+    }
+  }
+
+  // 登录态变化后重算消息页（角标、私信、关注数）
+  window.__dmAfterLogin = function () {
+    __dmLoadedAt = 0;
+    refreshMsgIcons();
+    if (window.__currentTab === 'inbox') renderMsgHome();
+    startDmTick();
+  };
+  setTimeout(function () {
+    if (getCurrentUser()) { __dmLoadedAt = 0; dmSyncTick(); }
+    startDmTick();
+  }, 1600);
 </script>
 
 </body>
