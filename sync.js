@@ -856,6 +856,83 @@
   }
 
   // ---------------------------------------------------------------------------
+  // 推送订阅（v6.9.91）
+  // ---------------------------------------------------------------------------
+  // 浏览器把「往哪台设备推」的凭据交给 pushManager，得到一条 subscription。
+  // 这里只负责把它存进 push_subs 表，真正发推送的是服务端（Edge Function）——
+  // 发推送要用 VAPID 私钥签 JWT 并对载荷做 AES-GCM 加密，浏览器里做不了，
+  // 私钥也绝不能出现在前端代码里。
+  //
+  // ⚠️ 表对匿名只开 insert / update / delete，不开 select：
+  //    谁都能写自己的订阅，但读不到别人的 endpoint（那是别人的设备地址）。
+  var PUSH_TABLE = 'push_subs';
+
+  function pushSave(uid, sub) {
+    if (!CFG.enabled) return Promise.reject(new Error('supabase_disabled'));
+    if (!uid || !sub || !sub.endpoint) return Promise.reject(new Error('缺少订阅信息'));
+    var keys = (sub.keys || sub.getKey ? {
+      p256dh: sub.keys ? sub.keys.p256dh : b64u(sub.getKey('p256dh')),
+      auth: sub.keys ? sub.keys.auth : b64u(sub.getKey('auth'))
+    } : {});
+    function b64u(buf) {
+      if (!buf) return '';
+      return btoa(String.fromCharCode.apply(null, new Uint8Array(buf)))
+        .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+    var row = {
+      uid: String(uid),
+      endpoint: sub.endpoint,
+      p256dh: keys.p256dh || '',
+      auth: keys.auth || '',
+      ua: (navigator.userAgent || '').slice(0, 220)
+    };
+    if (!row.p256dh || !row.auth) return Promise.reject(new Error('订阅缺少密钥'));
+
+    // 写入走服务端函数 push_register（SECURITY DEFINER）。
+    // 为什么不直接 insert / upsert：push_subs 对浏览器一点权限都不开——
+    //   · 开 SELECT：谁都能列出别人的设备推送地址；
+    //   · 不开 SELECT：PostgREST 的 upsert 需要「看见」冲突行，会报 42501；
+    //     delete 也会静默删 0 行（返回 204 但没删），接着插就撞主键。
+    // 函数里只做「按 endpoint 写这一条」，既幂等又不暴露整张表。
+    return fetch(CFG.url + '/rest/v1/rpc/push_register', {
+      method: 'POST',
+      headers: dmHeaders({}),
+      body: JSON.stringify({
+        p_uid: row.uid,
+        p_endpoint: row.endpoint,
+        p_p256dh: row.p256dh,
+        p_auth: row.auth,
+        p_ua: row.ua
+      })
+    }).then(function (r) {
+      if (!r.ok) {
+        return r.text().then(function (t) {
+          var msg = t;
+          try { var j = JSON.parse(t); msg = j.message || j.hint || t; } catch (e) { }
+          if (r.status === 404 || String(msg).indexOf('push_register') >= 0) {
+            throw new Error('推送表还没建，请跑 7-推送通知.sql');
+          }
+          throw new Error(String(msg).slice(0, 140) || ('保存订阅失败 HTTP ' + r.status));
+        });
+      }
+      return true;
+    });
+  }
+
+  function pushRemove(endpoint) {
+    if (!CFG.enabled) return Promise.reject(new Error('supabase_disabled'));
+    if (!endpoint) return Promise.resolve(true);
+    return fetch(CFG.url + '/rest/v1/rpc/push_unregister', {
+      method: 'POST',
+      headers: dmHeaders({}),
+      body: JSON.stringify({ p_endpoint: String(endpoint) })
+    }).then(function (r) {
+      if (!r.ok && r.status !== 404) throw new Error('取消订阅失败 HTTP ' + r.status);
+      return true;
+    });
+  }
+
+  // ---------------------------------------------------------------------------
   // 文件存储：GitHub 当硬盘
   // ---------------------------------------------------------------------------
   // 数据库存结构化数据（小、要查、要实时），
@@ -955,6 +1032,8 @@
     follow: follow,
     unfollow: unfollow,
     followGraph: followGraph,
+    pushSave: pushSave,
+    pushRemove: pushRemove,
     uploadToGitHub: uploadToGitHub,
     setWriteKey: setWriteKey,
     canWrite: canWrite,
