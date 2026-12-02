@@ -27,7 +27,7 @@
 
   <!-- 数据同步层：优先 Supabase 实时，未配置或不可达时自动降级为 GitHub 轮询。
        单独成文件而不是内联，是为了让 admin.html 也能复用同一套读写逻辑。 -->
-  <script src="sync.js?v=6.9.81" onerror="window.__SYNC_MISSING__=true"></script>
+  <script src="sync.js?v=6.9.82" onerror="window.__SYNC_MISSING__=true"></script>
 
   <!-- 搜索与分享信息 -->
   <meta name="description" content="全球找对象 —— 面向全球华人的公开交友资料展示平台。真人照片视频、城市筛选、条件说清、人工审核，加微信或进群直接联系。">
@@ -1794,17 +1794,29 @@
     /* ===== 小红书风格信息流（v6.9.71） ===== */
     #tab-home.tab-page { max-width: 1120px; }
     #tab-home .container { max-width: 100%; }
+    /* v6.9.82：真正的瀑布流。原来是等宽 grid + 3:4 裁切，每张卡高度一模一样，
+       看着像相册不像小红书。改成多列容器，卡片按「哪列矮就放哪列」插入，
+       图片按原始比例显示（不裁脸），双列自然错落。 */
     #cardsContainer.grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px 10px;
-      align-items: start;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      grid-template-columns: none;
+    }
+    #cardsContainer .mcol {
+      flex: 1 1 0;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
     @media (min-width: 680px) {
-      #cardsContainer.grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+      #cardsContainer.grid { gap: 14px; }
+      #cardsContainer .mcol { gap: 16px; }
     }
     @media (min-width: 1040px) {
-      #cardsContainer.grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 16px; }
+      #cardsContainer.grid { gap: 16px; }
+      #cardsContainer .mcol { gap: 18px; }
     }
     #cardsContainer .card {
       background: transparent !important;
@@ -1817,39 +1829,77 @@
       padding: 0;
     }
     #cardsContainer .card:hover { transform: none; box-shadow: none; }
+    #cardsContainer .card:active { transform: scale(.985); }
+    #cardsContainer .card { transition: transform .12s ease; }
     #cardsContainer .card.is-pinned { border: none !important; }
     #cardsContainer .card.is-hidden { opacity: .55; border: none !important; }
     #cardsContainer .card-media-wrap {
       width: 100%;
       height: auto;
-      aspect-ratio: 3 / 4;
-      border-radius: 12px;
+      aspect-ratio: var(--ar, 3 / 4);
+      border-radius: 11px;
       overflow: hidden;
       background: #f2f2f2;
-      border: 1px solid rgba(0,0,0,.045);
+      border: none;
+      box-shadow: 0 1px 2px rgba(0,0,0,.04);
+      transition: aspect-ratio .18s ease;
     }
+    /* 图片没加载完时先铺一层浅灰骨架，避免白块闪现 */
+    #cardsContainer .card-media-wrap::after {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(100deg, #f2f2f2 30%, #e9e9e9 45%, #f2f2f2 60%);
+      background-size: 220% 100%;
+      animation: shimmer 1.3s linear infinite;
+      opacity: 1; transition: opacity .25s ease;
+    }
+    #cardsContainer .card-media-wrap.is-loaded::after { opacity: 0; animation: none; }
+    @keyframes shimmer { from { background-position: 120% 0; } to { background-position: -40% 0; } }
     #cardsContainer .card-media-wrap > img,
     #cardsContainer .card-media-wrap > video,
     #cardsContainer .card-media-wrap > div > video {
       width: 100%; height: 100%; object-fit: cover; display: block;
     }
-    #cardsContainer .card-body { padding: 8px 2px 0; }
+    #cardsContainer .card-body { padding: 7px 2px 0; }
     #cardsContainer .card-title {
       font-size: 13.5px;
       font-weight: 600;
-      line-height: 1.4;
+      line-height: 1.42;
       color: #1f1f1f;
       display: -webkit-box;
       -webkit-line-clamp: 1;
       -webkit-box-orient: vertical;
       overflow: hidden;
       margin: 0;
+      letter-spacing: .1px;
     }
     #cardsContainer .card-title small { display: none; }
+    /* 标题行尾挂年龄/城市（灰色小字），原来单独占一行的 meta 就不再重复 */
+    #cardsContainer .card-title .ct-sub { font-weight: 400; color: #9a9a9a; font-size: 11.5px; margin-left: 5px; }
+    #cardsContainer .card-meta { display: none; }
+    /* 没照片时的占位 */
+    .card-ph {
+      width: 100%; height: 100%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    }
+    .card-ph.ph-f { background: linear-gradient(150deg, #fde8ef 0%, #f7d9e6 45%, #efd0e2 100%); }
+    .card-ph.ph-m { background: linear-gradient(150deg, #e6eefb 0%, #d8e5f8 45%, #cadcf5 100%); }
+    .card-ph.ph-n { background: linear-gradient(150deg, #eef0f3 0%, #e4e7ec 45%, #d9dee6 100%); }
+    .card-ph-ava {
+      width: 52px; height: 52px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px; font-weight: 700; color: #fff;
+      background: rgba(255,255,255,.45);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.6);
+      text-shadow: 0 1px 3px rgba(0,0,0,.12);
+    }
+    .card-ph.ph-f .card-ph-ava { background: rgba(226,140,175,.55); }
+    .card-ph.ph-m .card-ph-ava { background: rgba(120,160,215,.5); }
+    .card-ph.ph-n .card-ph-ava { background: rgba(150,160,175,.45); }
+    .card-ph-tip { font-size: 11px; color: rgba(90,90,110,.55); letter-spacing: .5px; }
     #cardsContainer .card-loc { display: none; }
     #cardsContainer .card-meta {
       font-size: 11.5px;
-      color: #8b8b8b;
+      color: #9a9a9a;
       margin-top: 3px;
       line-height: 1.35;
       white-space: nowrap;
@@ -1857,10 +1907,10 @@
       text-overflow: ellipsis;
     }
     #cardsContainer .card-quote {
-      font-size: 12px;
-      color: #6b6b6b;
-      margin-top: 4px;
-      line-height: 1.45;
+      font-size: 12.5px;
+      color: #4b4b4b;
+      margin-top: 2px;
+      line-height: 1.42;
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
@@ -1892,6 +1942,7 @@
     #cardsContainer .pin-badge, #cardsContainer .media-badge, #cardsContainer .date-badge {
       font-size: 10px; padding: 2px 6px; border-radius: 6px;
     }
+    #cardsContainer .media-badge { background: rgba(0,0,0,.45); font-size: 10.5px; padding: 2px 7px; border-radius: 8px; letter-spacing: .2px; }
     #cardsContainer .date-badge { display: none; }
     #cardsContainer .xhs-who { display: inline-flex; align-items: center; gap: 5px; min-width: 0; flex: 1; }
     #cardsContainer .xhs-who:hover .xhs-name { color: #1f1f1f; }
@@ -1951,11 +2002,18 @@
       #wechatFloat, #floatGroup { width: 44px; height: 44px; padding: 0; border-radius: 50%; justify-content: center; }
       #wechatFloat span, #floatGroup span { display: none; }
       #floatCollapseBtn { display: none; }
-      header.xhs-top { flex-wrap: wrap; padding: 8px 0 10px; }
+      /* v6.9.82：顶栏瘦身。原来标题 20px + 两个大按钮 + 独立一行搜索框，一共吃掉 104px，
+         手机上一进页面就先看到半屏工具栏。现在压到 84px 左右，把空间还给内容。 */
+      header.xhs-top { flex-wrap: wrap; padding: 7px 0 8px; gap: 8px; row-gap: 7px; }
+      header.xhs-top .title-group h1 { font-size: 17px; letter-spacing: -.3px; }
       header.xhs-top .title-group p { display: none; }
+      header.xhs-top .btn-wechat { height: 30px; padding: 0 11px; font-size: 12px; border-radius: 15px; gap: 4px; }
+      header.xhs-top .wechat-icon { width: 14px; height: 14px; }
+      #userArea > .btn-outline, #userArea > button { height: 30px; padding: 0 11px !important; font-size: 11.5px !important; border-radius: 15px; }
       .xhs-search-wrap { order: 3; flex-basis: 100%; }
-      .xhs-search { max-width: none; }
-      .toolbar { padding-top: 10px; }
+      .xhs-search { max-width: none; height: 32px; font-size: 12.5px; border-radius: 16px; padding: 0 14px; }
+      .toolbar { padding: 8px 0 4px; gap: 6px; }
+      .filter-btn { padding: 5px 12px; font-size: 12.5px; }
     }
 
     /* ===== 详情（笔记页，v6.9.71） ===== */
@@ -1976,6 +2034,37 @@
     .mv-hint { position: absolute; bottom: 8px; right: 8px; z-index: 2; background: rgba(0,0,0,.55); color: #fff;
       font-size: 11px; padding: 3px 10px; border-radius: 8px; pointer-events: none; }
     .mv-play { position: absolute; z-index: 2; }
+
+    /* 多图横滑（v6.9.82）：小红书那种一张占满、左右滑、右上角 1/5 的看片方式。
+       原来是一张主图 + 下面一排小缩略图，看第二张要先去点下面的小图。 */
+    .mv-track {
+      display: flex; width: 100%; height: 100%;
+      overflow-x: auto; overflow-y: hidden;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .mv-track::-webkit-scrollbar { display: none; }
+    .mv-slide { flex: 0 0 100%; width: 100%; height: 100%; scroll-snap-align: center; scroll-snap-stop: always; }
+    .mv-slide .mv-stage { width: 100%; height: 100%; }
+    .mv-count {
+      position: absolute; right: 10px; bottom: 10px; z-index: 5;
+      background: rgba(0,0,0,.5); color: #fff; font-size: 11.5px;
+      padding: 3px 9px; border-radius: 10px; letter-spacing: .3px;
+      pointer-events: none; font-variant-numeric: tabular-nums;
+    }
+    .mv-count b { font-weight: 600; }
+    .mv-dots {
+      position: absolute; left: 0; right: 0; bottom: 12px; z-index: 5;
+      display: flex; justify-content: center; gap: 5px; pointer-events: none;
+    }
+    .mv-dots i {
+      width: 5px; height: 5px; border-radius: 50%;
+      background: rgba(255,255,255,.55); transition: width .2s ease, background .2s ease;
+    }
+    .mv-dots i.on { width: 14px; border-radius: 3px; background: #fff; }
+    #detailModal .media-gallery { position: relative; }
+    #detailModal .thumbnail-bar { display: none !important; }
 
     .note-head { padding: 14px 18px 0; }
     .note-title { font-size: 19px; font-weight: 800; letter-spacing: -.2px; line-height: 1.3; margin: 0; color: #1a1a1a; }
@@ -2004,13 +2093,35 @@
         position: fixed; inset: 0; width: 100%; max-width: none;
         height: 100%; max-height: 100vh; border-radius: 0; margin: 0;
         padding-bottom: 34px; -webkit-overflow-scrolling: touch;
+        /* 入场动画的 transform 会让子元素的 position:fixed 改成相对这张卡片定位，
+           底部操作条就会卡在半屏中间（实测停在 457px）。手机上直接不要这个动画。 */
+        animation: none; transform: none;
       }
-      #detailModal .media-viewer { height: min(46vh, 480px); }
+      #detailModal .media-viewer { height: min(52vh, 520px); }
       .note-title { font-size: 18px; }
       .note-body p { font-size: 14.5px; }
       .action-bar { gap: 5px; margin: 12px 0 2px; }
       .action-bar .act-btn { padding: 8px 2px; font-size: 11px; gap: 2px; }
       .action-bar .act-btn .act-n { font-size: 10.5px; }
+      /* v6.9.82：操作条钉在屏幕底部 —— 原来滚到正文下面想点赞还得一路滚回顶部，
+         现在跟小红书一样，滑到哪儿都能点。弹窗底部留出对应高度，内容不会被压住。 */
+      #detailModal #actionBar.action-bar {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+        margin: 0; padding: 9px 12px calc(9px + env(safe-area-inset-bottom, 0px));
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        background: rgba(255,255,255,.97);
+        -webkit-backdrop-filter: saturate(180%) blur(12px);
+        backdrop-filter: saturate(180%) blur(12px);
+        border-top: 1px solid rgba(0,0,0,.06);
+        box-shadow: 0 -2px 14px rgba(0,0,0,.05);
+        animation: actBarIn .22s cubic-bezier(.22,1,.36,1) both;
+      }
+      @keyframes actBarIn { from { transform: translateY(100%); } to { transform: translateY(0); } }
+      #detailModal .modal { padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
+      /* 整屏页面右上角放个 × 不像 App，改成左上角返回箭头（小红书就是这样） */
+      #detailModal .close-btn { left: 12px; right: auto; font-size: 0; width: 32px; height: 32px; }
+      #detailModal .close-btn::after { content: '←'; font-size: 20px; line-height: 1; font-weight: 400; }
+      #detailModal .share-btn { right: 12px; top: 14px; font-size: 12px; padding: 5px 12px; border-radius: 15px; }
     }
 
     /* ===== 用户主页（v6.9.72） ===== */
@@ -3628,8 +3739,9 @@ window.__glassBootDone = function () {
   //   ✨ 一般新功能       → +0.1.0
   //   🔥 超大改动         → +1.0.0
   //   🔥🔥 超级大改动     → +1.0.0.0（四位版本号，整站级重构）
-  const APP_VERSION = '6.9.81';
+  const APP_VERSION = '6.9.82';
   const CHANGELOG = [
+    { v: '6.9.82', d: '2026-12-02', note: '首页重做成真正的<b>瀑布流</b>：图片按原比例显示、不再裁成一样的 3:4 方块，双列高低错落，谁矮往谁那列塞；转手机横屏会自动改列数（手机 2 列 / 平板 3 列 / 电脑 4 列）。<br>没照片的资料不再是<b>一整块死灰</b>，换成按性别配色的渐变卡片 + 姓名首字。<br>顶栏从 104px 压到 85px，把屏幕还给内容。<br>嘉宾资料页支持<b>多图左右滑</b>，右下角显示「1/3」，底部圆点跟随；点赞收藏那一排<b>固定在屏幕底部</b>，滑到哪儿都能点；关闭按钮改成左上角返回箭头。', type: 'feat' },
     { v: '6.9.81', d: '2026-12-02', note: '手机版细节收拾干净：① <b>嘉宾资料整屏显示</b>——不再是从底部升起的半张卡片，图片、正文、按钮一次看全；② 竖图两侧的灰边换成<b>同一张图的模糊背景</b>，不再是两条死灰带；③ 底部五个操作按钮改成<b>等宽一行</b>（点赞 / 收藏 / 留言 / 名片 / 举报），高度压到 38px、字号按屏幕自动收，320 的小屏也排得整整齐齐、字不被裁；④ 留言区和输入框补上左右留白，不再贴着屏幕边；⑤ 页面底部多留 22px，最后一行内容不再被底部导航栏压住。', type: 'fix' },
     { v: '6.9.80', d: '2026-12-02', note: '首页改成<b>刷不完的信息流</b>：不再有「上一页 / 下一页」，往下滑快到底就自动续上下一批，跟小红书一样。<br>「我的」页<b>直接就是自己的主页</b>：头像、昵称、简介、资料、收到的赞和留言一次看全，手机上整屏铺满，不再弹出半张卡片；原来那一堆「我发布的资料 / 收藏 / 留言 / 回收站」收进了底部的「更多」，不再重复占地方。<br>主页新增<b>分享主页</b>按钮，一键把主页链接发给朋友（手机调系统分享面板，电脑自动复制链接）。<br>更新通知与「更新记录」入口已隐藏，站点不再每次进来弹版本提示。', type: 'feat' },
     { v: '6.9.72', d: '2026-12-01', note: '每个用户都有了<b>独立主页</b>。<br>点任意头像或昵称（首页卡片底部、资料详情里的作者行、留言区）就能进对方主页，看到 Ta 公开的资料和留言。<br>「我的」页顶部的头像也能点，进去是自己的主页：资料、收到的赞、留言一目了然，右上角直接<b>编辑资料</b>（昵称、群名、城市、简介、头像）。<br>改名后会同步更新你发布资料的落款和留言里的昵称。', type: 'feat' },
@@ -13685,6 +13797,180 @@ window.__glassBootDone = function () {
   let __lmBusy = false;
   let __lmObserver = null;
 
+  // ===== 瀑布流（v6.9.82）=====
+  // 小红书最显眼的特征就是双列错落：图片按原比例，谁矮往谁那列塞。
+  // 原来是等宽 grid + 3:4 裁切，每张卡一样高，像相册不像信息流。
+  let __lmSeq = 0;   // 卡片插入顺序，转屏重排时按这个还原先后
+
+  function masonryColumnCount() {
+    const w = window.innerWidth || document.documentElement.clientWidth;
+    if (w >= 1040) return 4;
+    if (w >= 680) return 3;
+    return 2;
+  }
+
+  // 卡片「稳定高度」：图片按真实比例算，而不是当前被估出来的高度
+  function estCardHeight(n) {
+    const w = n.querySelector('.card-media-wrap');
+    const im = w && w.querySelector('img');
+    let mediaH = w ? w.offsetHeight : 0;
+    if (im && im.naturalWidth && w) {
+      const ar = Math.min(2.2, Math.max(0.45, im.naturalWidth / im.naturalHeight));
+      mediaH = w.offsetWidth / ar;
+    }
+    const body = n.querySelector('.card-body');
+    return mediaH + (body ? body.offsetHeight : 0);
+  }
+
+  function masonryReset(container) {
+    if (!container) return [];
+    const n = masonryColumnCount();
+    container.innerHTML = '';
+    const cols = [];
+    for (let i = 0; i < n; i++) {
+      const d = document.createElement('div');
+      d.className = 'mcol';
+      container.appendChild(d);
+      cols.push(d);
+    }
+    container.setAttribute('data-cols', String(n));
+    return cols;
+  }
+
+  // 把已有卡片按插入顺序重新分配到新列（转屏、列数变化时用）
+  function masonryReflow(container) {
+    if (!container) return;
+    const nodes = Array.prototype.slice.call(container.querySelectorAll('.card'));
+    nodes.sort(function (a, b) { return (Number(a.getAttribute('data-seq')) || 0) - (Number(b.getAttribute('data-seq')) || 0); });
+    const cols = masonryReset(container);
+    if (!nodes.length || !cols.length) return;
+    // 关键：先全塞进第一列，让卡片宽度切换成新列宽再量高度。
+    // 直接量的话还是旧列宽（2 列 545px → 4 列 270px），高度会算成一半，分出来一列空一大片。
+    nodes.forEach(function (n) { cols[0].appendChild(n); });
+    const hsOf = nodes.map(estCardHeight);
+    const hs = cols.map(function () { return 0; });
+    nodes.forEach(function (n, i) {
+      let idx = 0;
+      for (let k = 1; k < hs.length; k++) if (hs[k] < hs[idx] - 0.5) idx = k;
+      cols[idx].appendChild(n);
+      hs[idx] += hsOf[i];
+    });
+  }
+
+  function masonryCols(container) {
+    if (!container) return [];
+    const n = masonryColumnCount();
+    if (Number(container.getAttribute('data-cols')) !== n) masonryReflow(container);
+    let cols = Array.prototype.slice.call(container.querySelectorAll(':scope > .mcol'));
+    if (!cols.length) cols = masonryReset(container);
+    return cols;
+  }
+
+  // 图片加载完才知道真实比例 —— 回填 --ar 让卡片按原图高度显示（不裁脸），
+  // 同时撤掉骨架闪光。极端长图/超宽图限幅一下，免得一列被拉爆。
+  function masonryFixMedia(node) {
+    const wrap = node.querySelector('.card-media-wrap');
+    if (!wrap) return;
+    const media = wrap.querySelector('img');
+    if (!media) { wrap.classList.add('is-loaded'); return; }
+    const apply = function () {
+      const w = media.naturalWidth, h = media.naturalHeight;
+      if (w && h) {
+        const ar = Math.min(2.2, Math.max(0.45, w / h));
+        wrap.style.setProperty('--ar', ar.toFixed(4));
+      }
+      wrap.classList.add('is-loaded');
+    };
+    const after = function () {
+      apply();
+      const box = document.getElementById('cardsContainer');
+      if (box && Date.now() - __masonryLast > 700) masonryScheduleBalance(box, 500);
+    };
+    if (media.complete && media.naturalWidth) { apply(); return; }
+    media.addEventListener('load', after, { once: true });
+    media.addEventListener('error', function () { wrap.classList.add('is-loaded'); }, { once: true });
+  }
+
+  // 逐张塞进最矮的那列，返回新插入的节点（给入场动画用）
+  function masonryAppend(container, items) {
+    const cols = masonryCols(container);
+    const added = [];
+    if (!cols.length) return added;
+    items.forEach(function (it) {
+      let target = cols[0], min = cols[0].offsetHeight;
+      for (let i = 1; i < cols.length; i++) {
+        const h = cols[i].offsetHeight;
+        if (h < min - 0.5) { min = h; target = cols[i]; }
+      }
+      const tmp = document.createElement('div');
+      tmp.innerHTML = buildCardHTML(it, false);
+      const node = tmp.firstElementChild;
+      if (!node) return;
+      node.setAttribute('data-seq', String(++__lmSeq));
+      target.appendChild(node);
+      masonryFixMedia(node);
+      added.push(node);
+    });
+    return added;
+  }
+
+  // 图片是加载完才知道真实比例的，插入时只能按 3:4 估，两列就会一边长一边短
+  // （实测差过 435px）。所以图片陆续到位后，按「真实高度」把卡片重新分一次列。
+  let __masonryTimer = null;
+  let __masonryLast = 0;
+  function masonryScheduleBalance(container, delay) {
+    if (!container) return;
+    clearTimeout(__masonryTimer);
+    __masonryTimer = setTimeout(function () { masonryBalance(container); }, delay || 480);
+  }
+
+  function masonryBalance(container) {
+    if (!container) return;
+    const cols = Array.prototype.slice.call(container.querySelectorAll(':scope > .mcol'));
+    if (cols.length < 2) return;
+    const nodes = Array.prototype.slice.call(container.querySelectorAll('.card'));
+    if (nodes.length < 2) return;
+    const hs0 = cols.map(function (c) { return c.offsetHeight; });
+    if (Math.max.apply(null, hs0) - Math.min.apply(null, hs0) < 80) return;  // 差得不多就别动，省得抖
+
+    // 锚点：视口里第一张还能看见的卡，重排后把它按回原位，滚动位置不会突然跑掉
+    let anchor = null, anchorTop = 0;
+    for (let i = 0; i < nodes.length; i++) {
+      const r = nodes[i].getBoundingClientRect();
+      if (r.bottom > 4) { anchor = nodes[i]; anchorTop = r.top; break; }
+    }
+
+    const info = nodes.map(function (n) { return { n: n, h: estCardHeight(n) }; });
+    cols.forEach(function (c) { c.innerHTML = ''; });
+    const hs = cols.map(function () { return 0; });
+    info.forEach(function (it) {
+      let idx = 0;
+      for (let i = 1; i < hs.length; i++) if (hs[i] < hs[idx] - 0.5) idx = i;
+      cols[idx].appendChild(it.n);
+      hs[idx] += it.h;
+    });
+
+    if (anchor) {
+      const nt = anchor.getBoundingClientRect().top;
+      if (Math.abs(nt - anchorTop) > 2) window.scrollBy(0, nt - anchorTop);
+    }
+    __masonryLast = Date.now();
+  }
+
+  // 转屏 / 拉伸窗口：列数变了就重新分列
+  let __masonryResize = null;
+  window.addEventListener('resize', function () {
+    clearTimeout(__masonryResize);
+    __masonryResize = setTimeout(function () {
+      const box = document.getElementById('cardsContainer');
+      if (!box || !box.querySelector('.card')) return;
+      if (Number(box.getAttribute('data-cols')) === masonryColumnCount()) return;
+      const y = window.pageYOffset;
+      masonryReflow(box);
+      window.scrollTo(0, y);
+    }, 300);
+  });
+
   function lmHint(mode) {
     const wrap = document.getElementById('loadMoreWrap');
     const txt = document.getElementById('loadMoreText');
@@ -13726,12 +14012,13 @@ window.__glassBootDone = function () {
     const container = document.getElementById('cardsContainer');
     const next = __lmItems.slice(displayedCount, displayedCount + PAGE_SIZE);
     if (!container || !next.length) { __lmBusy = false; lmHint('end'); return; }
-    const before = container.querySelectorAll('.card').length;
-    container.insertAdjacentHTML('beforeend', next.map(function (it) { return buildCardHTML(it, false); }).join(''));
+    const added = masonryAppend(container, next);
     displayedCount += next.length;
     if (window.__lazyMediaScan) window.__lazyMediaScan();
-    const all = container.querySelectorAll('.card');
-    lmAnimateCards(Array.prototype.slice.call(all, before));
+    // 新插入的卡片动画错峰放完，再统一扫一次懒加载（图片此刻才进 DOM）
+    lmAnimateCards(added);
+    if (window.__lazyMediaScan) setTimeout(window.__lazyMediaScan, 60);
+    masonryScheduleBalance(container, 900);
     __lmBusy = false;
     if (displayedCount >= __lmItems.length) lmHint('end'); else lmHint('loading');
   }
@@ -13747,7 +14034,7 @@ window.__glassBootDone = function () {
         const rest = __lmItems.slice(displayedCount);
         displayedCount = __lmItems.length;
         const container = document.getElementById('cardsContainer');
-        if (container) container.insertAdjacentHTML('beforeend', rest.map(function (it) { return buildCardHTML(it, false); }).join(''));
+        if (container) masonryAppend(container, rest);
         if (window.__lazyMediaScan) window.__lazyMediaScan();
       }
       lmHint('end');
@@ -13803,6 +14090,7 @@ window.__glassBootDone = function () {
       filteredTotal = 0;
       __lmItems = [];
       displayedCount = 0;
+      container.innerHTML = '';
       lmHint('empty');
       updatePendingCount();
       return;
@@ -13825,12 +14113,13 @@ window.__glassBootDone = function () {
     if (displayedCount > filtered.length) displayedCount = filtered.length;
 
     const firstBatch = filtered.slice(0, displayedCount);
-    container.innerHTML = firstBatch.map(function (it) { return buildCardHTML(it, false); }).join('');
+    masonryReset(container);
+    const added = masonryAppend(container, firstBatch);
     // 媒体懒加载：新渲染的元素注册进 IntersectionObserver
     if (window.__lazyMediaScan) window.__lazyMediaScan();
 
     // 卡片依次淡入（staggered entrance）
-    lmAnimateCards(Array.prototype.slice.call(container.querySelectorAll('.card')));
+    lmAnimateCards(added);
 
     // 到底了就不挂哨兵，否则继续监听触发下一批
     if (displayedCount >= filteredTotal) lmHint('end'); else { lmHint('loading'); lmObserve(); }
@@ -13846,11 +14135,21 @@ window.__glassBootDone = function () {
     const imgCount = mediaList.filter(m => m.type && m.type.startsWith('image')).length;
     const vidCount = mediaList.filter(m => m.type && m.type.startsWith('video')).length;
 
+    // v6.9.82：角标改成小红书那种「1/3」，比「📷 3 🎬 1」干净，也一眼看出有几张
     let badgeText = '';
-    if (imgCount > 0) badgeText += `📷 ${imgCount} `;
-    if (vidCount > 0) badgeText += `🎬 ${vidCount}`;
+    if (imgCount > 0 && vidCount > 0) badgeText = `${imgCount} 图 · ${vidCount} 视频`;
+    else if (vidCount > 0) badgeText = '▶ 视频';
+    else if (imgCount > 1) badgeText = `1/${imgCount}`;
 
-    let coverHtml = `<img src="${placeholderDataURI('暂无照片')}" alt="封面">`;
+    // v6.9.82：没照片不再是一整块死灰 —— 按性别取不同色阶的渐变 + 姓名首字，
+    // 瀑布流里也不至于两列全是灰板。
+    const phName = String(pf(item, '姓名', '') || '').trim();
+    const phSex = String(pf(item, '性别', '') || '');
+    const phTone = phSex === '女' ? 'ph-f' : (phSex === '男' ? 'ph-m' : 'ph-n');
+    let coverHtml = `<div class="card-ph ${phTone}">
+        <span class="card-ph-ava">${escapeHtml(phName.slice(0, 1) || '?')}</span>
+        <span class="card-ph-tip">暂无照片</span>
+      </div>`;
     if (mainMedia) {
       if (mainMedia.type && mainMedia.type.startsWith('video')) {
         // 视频封面（v6.9.48）：原为 preload="metadata" —— 一屏多张卡片会同时发起多个视频请求，
@@ -13880,7 +14179,7 @@ window.__glassBootDone = function () {
 
     return `
       <div class="card ${item.isPinned ? 'is-pinned' : ''} ${item.isHidden ? 'is-hidden' : ''} ${(inAdminView && adminBatchMode && adminBatchSelected.has(String(item.id))) ? 'is-batch-selected' : ''}" data-id="${item.id}" onclick="openDetail(${item.id})">
-        <div class="card-media-wrap">
+        <div class="card-media-wrap" style="--ar:${mainMedia ? '0.75' : '0.8'}">
           ${batchHtml}
           ${coverHtml}
           ${item.isPinned ? `<span class="pin-badge">置顶</span>` : ''}
@@ -13892,7 +14191,7 @@ window.__glassBootDone = function () {
           ${inAdminView ? `<button class="copy-link-btn" title="复制该嘉宾的直达链接（任何状态均可）" onclick="copyProfileLink(${item.id}); event.stopPropagation();">复制</button>` : ''}
         </div>
         <div class="card-body">
-          <div class="card-title">${pf(item, '姓名', '未填')}<small> (${pf(item, '性别', '-')})</small></div>
+          <div class="card-title">${pf(item, '姓名', '未填')}<small> (${pf(item, '性别', '-')})</small><span class="ct-sub">${[(pf(item, '年龄') ? pf(item, '年龄') + '岁' : ''), pf(item, '国家/城市'), pf(item, '职业/学生')].filter(Boolean).join(' · ')}</span></div>
           <div class="card-meta">${[pf(item, '性别'), (pf(item, '年龄') ? pf(item, '年龄') + '岁' : ''), pf(item, '国家/城市'), pf(item, '职业/学生')].filter(Boolean).join(' · ')}</div>
           ${pf(item, '一句话介绍') ? `<div class="card-quote">${pf(item, '一句话介绍')}</div>` : ''}
           ${(canSeeInternalTags() && (item.guestNo || item.profileNo)) || uploaderTag(item) ? `<div class="xhs-tags">${canSeeInternalTags() && (item.guestNo || item.profileNo) ? `<span class="uploader-tag">编号 ${escapeHtml(item.guestNo || item.profileNo)}</span>` : ''}${canSeeInternalTags() && typeof item.sortOrder === 'number' ? `<span class="uploader-tag">${posText(item.sortOrder)}</span>` : ''}</div>` : ''}
@@ -14728,54 +15027,92 @@ window.__glassBootDone = function () {
   function renderGallery() {
     const viewer = document.getElementById('mainViewer');
     const thumbBar = document.getElementById('thumbBar');
+    if (thumbBar) thumbBar.style.display = 'none';
 
     if (currentDetailMediaList.length === 0) {
-      viewer.innerHTML = `<img src="${placeholderDataURI('暂无照片')}" alt="空">`;
-      thumbBar.style.display = 'none';
+      viewer.innerHTML = `<div class="mv-stage"><img src="${placeholderDataURI('暂无照片')}" alt="空"></div>`;
       return;
     }
 
-    thumbBar.style.display = currentDetailMediaList.length > 1 ? 'flex' : 'none';
-    const mainIdx = getMainMediaIdx(currentDetailMediaList);
-    thumbBar.innerHTML = currentDetailMediaList.map((m, idx) => `
-      <div class="thumb-item ${idx === mainIdx ? 'active' : ''}" onclick="switchMedia(${idx})" title="点击切换，再点大图放大全屏">
-        ${m.isMain ? '<span class="thumb-main-badge">⭐ 主</span>' : ''}
-        ${m.type && m.type.startsWith('video') ? `<video src="${safeMediaUrl(m.url)}" preload="metadata"></video><div class="thumb-video-icon">▶</div>` : `<img src="${safeMediaUrl(m.url)}" loading="lazy" decoding="async">`}
-      </div>
-    `).join('');
+    const list = currentDetailMediaList;
+    const mainIdx = getMainMediaIdx(list);
+    const n = list.length;
 
-    switchMedia(mainIdx);
+    // v6.9.82：一次性把所有图/视频排进横向轨道，靠 scroll-snap 吸附。
+    // 不再「点下面小图切换主图」，手机上是直接左右滑 —— 跟小红书一样。
+    const slides = list.map(function (m, idx) {
+      const isVid = m.type && m.type.indexOf('video') === 0;
+      const inner = isVid
+        ? `<div class="mv-stage">
+             <div class="mv-blur" style="background-image:url('${safeMediaUrl(m.url)}')"></div>
+             <video src="${safeMediaUrl(m.url)}" preload="metadata" muted playsinline></video>
+             <button class="video-play-btn" onclick="event.stopPropagation(); playDetailVideo()">▶</button>
+           </div>`
+        : `<div class="mv-stage">
+             <div class="mv-blur" style="background-image:url('${safeMediaUrl(m.url)}')"></div>
+             <img src="${safeMediaUrl(m.url)}" alt="大图" loading="${idx === mainIdx ? 'eager' : 'lazy'}" decoding="async" style="cursor:zoom-in;" onclick="openLightbox(${idx})">
+           </div>`;
+      return `<div class="mv-slide" data-idx="${idx}">${inner}</div>`;
+    }).join('');
+
+    viewer.innerHTML = '<div class="mv-track" id="mvTrack">' + slides + '</div>' +
+      (n > 1
+        ? `<div class="mv-count"><b id="mvIdx">${mainIdx + 1}</b>/${n}</div>
+           <div class="mv-dots" id="mvDots">${list.map(function (_, i) { return `<i class="${i === mainIdx ? 'on' : ''}"></i>`; }).join('')}</div>`
+        : '');
+
+    requestAnimationFrame(function () {
+      const track = document.getElementById('mvTrack');
+      if (!track) return;
+      track.scrollLeft = mainIdx * track.clientWidth;
+      bindMvTrack(track);
+    });
   }
 
+  // 滑动时更新「1/3」和下面的小圆点
+  function bindMvTrack(track) {
+    let raf = null;
+    track.addEventListener('scroll', function () {
+      if (raf) return;
+      raf = requestAnimationFrame(function () {
+        raf = null;
+        const w = track.clientWidth || 1;
+        const total = currentDetailMediaList.length;
+        let i = Math.round(track.scrollLeft / w);
+        i = Math.max(0, Math.min(total - 1, i));
+        const idxEl = document.getElementById('mvIdx');
+        if (idxEl) idxEl.textContent = String(i + 1);
+        const dots = document.querySelectorAll('#mvDots i');
+        for (let k = 0; k < dots.length; k++) dots[k].classList.toggle('on', k === i);
+      });
+    }, { passive: true });
+  }
+
+  // 兼容旧调用：跳到第 idx 张
   function switchMedia(idx) {
-    const viewer = document.getElementById('mainViewer');
-    const media = currentDetailMediaList[idx];
-    if (!media) return;
+    const track = document.getElementById('mvTrack');
+    if (!track) return;
+    const total = currentDetailMediaList.length;
+    idx = Math.max(0, Math.min(total - 1, Number(idx) || 0));
+    track.scrollTo({ left: idx * track.clientWidth, behavior: 'smooth' });
+    const idxEl = document.getElementById('mvIdx');
+    if (idxEl) idxEl.textContent = String(idx + 1);
+    const dots = document.querySelectorAll('#mvDots i');
+    for (let k = 0; k < dots.length; k++) dots[k].classList.toggle('on', k === idx);
+  }
 
-    if (media.type && media.type.startsWith('video')) {
-      // 视频显示：先展示首帧+播放按钮，点击播放（避免自动播放干扰）
-      viewer.innerHTML = `<div class="mv-stage">
-        <div class="mv-blur" style="background-image:url('${safeMediaUrl(media.url)}')"></div>
-        <video id="detailVideo" src="${safeMediaUrl(media.url)}" preload="metadata" muted playsinline></video>
-        <button class="video-play-btn" onclick="playDetailVideo()">▶</button>
-        <span class="mv-hint">点击播放视频</span>
-      </div>`;
-    } else {
-      viewer.innerHTML = `<div class="mv-stage">
-        <div class="mv-blur" style="background-image:url('${safeMediaUrl(media.url)}')"></div>
-        <img src="${safeMediaUrl(media.url)}" alt="大图" loading="lazy" decoding="async" style="cursor:zoom-in;" onclick="openLightbox(${idx})" title="点击放大全屏">
-        <span class="mv-hint">点击照片放大全屏</span>
-      </div>`;
-    }
-
-    document.querySelectorAll('.thumb-item').forEach((el, i) => {
-      el.classList.toggle('active', i === idx);
-    });
+  // 当前滑到的那一屏里的 video 元素
+  function currentSlideVideo() {
+    const track = document.getElementById('mvTrack');
+    if (!track) return null;
+    const i = Math.round(track.scrollLeft / (track.clientWidth || 1));
+    const slide = track.querySelector('.mv-slide[data-idx="' + i + '"]');
+    return slide ? slide.querySelector('video') : null;
   }
 
   // 播放详情弹窗里的视频（点击播放按钮）
   function playDetailVideo() {
-    const v = document.getElementById('detailVideo');
+    const v = document.getElementById('detailVideo') || currentSlideVideo();
     if (!v) return;
     v.muted = false;
     v.controls = true;
