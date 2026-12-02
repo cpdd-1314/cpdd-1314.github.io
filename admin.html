@@ -2873,11 +2873,6 @@ function delMedia(id) {
 // ---------------------------------------------------------------------------
 // 版本
 // ---------------------------------------------------------------------------
-const THEME_NAMES = {
-  default: '流光幻彩', aurora: '冰川极光', sunset: '落日霓虹',
-  forest: '森系薄荷', cyber: '赛博霓虹', invincible: '无敌优化'
-};
-
 function viewVersion() {
   const d = STATE.data || {};
   const hidden = d.hiddenVersions || [];
@@ -3289,14 +3284,6 @@ function viewSettings() {
     '<button class="btn btn-primary" id="saveWechat">保存</button></div></div>';
 
   html += '<div class="panel"><div class="panel-head"><h2>外观</h2></div><div class="panel-body">' +
-    '<div class="field"><label>玻璃风格</label><select id="setTheme">' +
-    ['default', 'aurora', 'sunset', 'forest', 'cyber', 'invincible']
-      .map(t => '<option value="' + t + '"' + ((d.glassTheme || 'default') === t ? ' selected' : '') +
-        '>' + (THEME_NAMES[t] || t) + '</option>').join('') +
-    '</select></div>' +
-    '<div style="display:flex; align-items:center; gap:7px; margin-bottom:12px;">' +
-    '<input type="checkbox" id="setGlass" style="width:auto;height:auto;"' + (d.glassMode ? ' checked' : '') + '>' +
-    '<label for="setGlass" style="margin:0; font-size:12px; cursor:pointer;">开启玻璃拟态</label></div>' +
     '<div style="display:flex; align-items:center; gap:7px; margin-bottom:14px;">' +
     '<input type="checkbox" id="setUpdate" style="width:auto;height:auto;"' + (d.updateMode ? ' checked' : '') + '>' +
     '<label for="setUpdate" style="margin:0; font-size:12px; cursor:pointer;">维护模式（普通访客看到遮罩）</label></div>' +
@@ -3706,12 +3693,8 @@ function saveWechat() {
 }
 
 function saveLook() {
-  const theme = document.getElementById('setTheme').value;
-  const glass = document.getElementById('setGlass').checked;
   const upd = document.getElementById('setUpdate').checked;
   mutate(base => {
-    base.glassTheme = theme;
-    base.glassMode = glass;
     base.updateMode = upd;
   }, '已保存');
 }
