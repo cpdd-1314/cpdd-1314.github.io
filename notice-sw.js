@@ -39,8 +39,8 @@ self.addEventListener('push', function (e) {
   var title = d.title || '全球找对象';
   var opts = {
     body: d.body || '有新消息，点开看看',
-    icon: d.icon || './apple-touch-icon.png',
-    badge: './apple-touch-icon.png',
+    icon: d.icon || './icon-192.png',
+    badge: './badge.png',
     tag: d.tag || 'cpdd-push',
     data: { url: d.url || './' },
     vibrate: [14, 60, 14],
