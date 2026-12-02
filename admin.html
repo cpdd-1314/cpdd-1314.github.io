@@ -566,7 +566,7 @@ td.actions .btn { margin-left: 4px; }
 <div class="toast-wrap" id="toasts"></div>
 
 <script src="config.js" onerror="window.__CONFIG_MISSING__=true"></script>
-<script src="sync.js?v=6.9.95"></script>
+<script src="sync.js?v=6.9.96"></script>
 <script>
 'use strict';
 
@@ -892,7 +892,9 @@ function badgeFor(id) {
     return n ? { n, hot: true } : null;
   }
   if (id === 'reports') {
-    const n = (d.reports || []).filter(r => r.status === 'pending').length;
+    // 资料举报在 data.json 里，私聊 / 群举报在 dm_reports 表里，两边都算
+    const n = (d.reports || []).filter(r => r.status === 'pending').length
+      + (window.__dmRepPending || 0);
     return n ? { n, hot: true } : null;
   }
   if (id === 'visits') {
@@ -946,7 +948,7 @@ function render() {
     else if (STATE.view === 'profiles') el.innerHTML = viewProfiles();
     else if (STATE.view === 'trash') el.innerHTML = viewTrash();
     else if (STATE.view === 'users') el.innerHTML = viewUsers();
-    else if (STATE.view === 'reports') el.innerHTML = viewReports();
+    else if (STATE.view === 'reports') { el.innerHTML = viewReports(); loadDmReports(); }
     else if (STATE.view === 'notice') el.innerHTML = viewNotice();
     else if (STATE.view === 'media') el.innerHTML = viewMedia();
     else if (STATE.view === 'visits') el.innerHTML = viewVisits();
@@ -2082,7 +2084,102 @@ function viewReports() {
     html += '</tbody></table>';
   }
   html += '</div></div>';
+
+  // 私聊 / 群聊举报：这些记录在 dm_reports 表里，不在 data.json 里 ——
+  // 消息类举报量可能很大，而且内容是对话，不该塞进站点主数据。
+  html += '<div class="panel" style="margin-top:14px;">'
+    + '<div class="panel-head"><h2>私聊 / 群聊举报</h2><div class="spacer"></div>'
+    + '<span class="sub" id="dmRepSub">读取中…</span></div>'
+    + '<div class="panel-body tight" id="dmRepBox"><div class="empty">正在读取…</div></div></div>';
   return html;
+}
+
+// ---------------------------------------------------------------------------
+// 私聊 / 群聊举报（v6.9.96）
+// ---------------------------------------------------------------------------
+let __dmReports = [];
+
+function dmRepName(uid) {
+  const u = ((STATE.data || {}).users || []).find(x => String(x.id) === String(uid));
+  return (u && u.name) || ('用户 ' + String(uid || '').slice(-6));
+}
+
+async function loadDmReports() {
+  const box = document.getElementById('dmRepBox');
+  if (!box) return;
+  try {
+    const r = await fetch(SyncLayerBase() + '/rest/v1/dm_reports?select=*&order=created_at.desc&limit=100',
+      { headers: pgHeaders() });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    __dmReports = await r.json();
+    if (!Array.isArray(__dmReports)) __dmReports = [];
+    const pend = __dmReports.filter(x => x.status === 'pending').length;
+    if (pend !== window.__dmRepPending) {
+      window.__dmRepPending = pend;
+      try { renderNav(); } catch (e) { }   // 让侧栏那个红点立刻跟上
+    }
+    renderDmReports();
+  } catch (e) {
+    box.innerHTML = '<div class="empty">读取失败：' + esc(String(e.message || e))
+      + '<br><span class="sub">多半是「10-私聊与群聊增强.sql」还没跑</span></div>';
+  }
+}
+
+function renderDmReports() {
+  const box = document.getElementById('dmRepBox');
+  const sub = document.getElementById('dmRepSub');
+  if (!box) return;
+  const pend = __dmReports.filter(x => x.status === 'pending').length;
+  if (sub) sub.textContent = '共 ' + __dmReports.length + ' 条' + (pend ? ' · 待处理 ' + pend : '');
+  if (!__dmReports.length) {
+    box.innerHTML = '<div class="empty"><strong>没有举报</strong>这是好事</div>';
+    return;
+  }
+  const KIND = { user: '个人', group: '群聊', msg: '消息' };
+  let html = '<table><thead><tr><th style="width:64px;">类型</th><th>对象</th><th>原因</th>'
+    + '<th>内容摘录 / 补充</th><th style="width:96px;">举报人</th>'
+    + '<th style="width:76px;">状态</th><th style="width:92px;">时间</th><th style="width:96px;"></th></tr></thead><tbody>';
+  __dmReports.forEach(r => {
+    const who = r.target_kind === 'group'
+      ? ('群 #' + esc(String(r.gid || r.target_id)))
+      : dmRepName(r.peer || r.target_id);
+    const txt = (r.excerpt ? esc(r.excerpt) : '') + (r.detail ? (r.excerpt ? ' · ' : '') + esc(r.detail) : '');
+    html += '<tr>'
+      + '<td>' + esc(KIND[r.target_kind] || r.target_kind || '—') + '</td>'
+      + '<td class="ellip" style="max-width:110px;">' + who + '</td>'
+      + '<td>' + esc(r.reason || '—') + '</td>'
+      + '<td class="ellip" style="max-width:300px;" title="' + esc(txt) + '">' + (txt || '—') + '</td>'
+      + '<td class="ellip" style="max-width:96px;">' + esc(r.reporter_name || dmRepName(r.reporter)) + '</td>'
+      + '<td>' + (r.status === 'resolved'
+        ? '<span class="tag tag-ok">已处理</span>'
+        : '<span class="tag tag-warn">待处理</span>') + '</td>'
+      + '<td class="muted nowrap">' + fmtTime(new Date(r.created_at).getTime()) + '</td>'
+      + '<td class="actions">' + (r.status !== 'resolved'
+        ? '<button class="btn btn-sm" data-dmres="' + esc(r.id) + '">标记已处理</button>'
+        : '') + '</td></tr>';
+  });
+  html += '</tbody></table>';
+  box.innerHTML = html;
+  box.querySelectorAll('[data-dmres]').forEach(b => {
+    b.onclick = () => resolveDmReport(b.dataset.dmres);
+  });
+}
+
+async function resolveDmReport(id) {
+  try {
+    const r = await fetch(SyncLayerBase() + '/rest/v1/dm_reports?id=eq.' + encodeURIComponent(id),
+      { method: 'PATCH', headers: pgHeaders({ 'Prefer': 'return=minimal' }),
+        body: JSON.stringify({ status: 'resolved' }) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const row = __dmReports.find(x => String(x.id) === String(id));
+    if (row) row.status = 'resolved';
+    window.__dmRepPending = Math.max(0, (window.__dmRepPending || 1) - 1);
+    try { renderNav(); } catch (e) { }
+    renderDmReports();
+    toast('已标记处理', 'ok');
+  } catch (e) {
+    toast('操作失败：' + (e.message || e), 'bad');
+  }
 }
 
 // ---------------------------------------------------------------------------
