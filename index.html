@@ -27,7 +27,7 @@
 
   <!-- 数据同步层：优先 Supabase 实时，未配置或不可达时自动降级为 GitHub 轮询。
        单独成文件而不是内联，是为了让 admin.html 也能复用同一套读写逻辑。 -->
-  <script src="sync.js?v=6.9.83" onerror="window.__SYNC_MISSING__=true"></script>
+  <script src="sync.js?v=6.9.84" onerror="window.__SYNC_MISSING__=true"></script>
 
   <!-- 搜索与分享信息 -->
   <meta name="description" content="全球找对象 —— 面向全球华人的公开交友资料展示平台。真人照片视频、城市筛选、条件说清、人工审核，加微信或进群直接联系。">
@@ -2351,6 +2351,97 @@
     }
     /* 聊天页打开时锁住背景滚动，避免「底下的首页跟着滑」 */
     body.dm-chat-open { overflow: hidden; }
+
+    /* ==========================================================================
+       设置页（v6.9.84）—— 照小红书：浅灰底 + 分组白卡片 + 行式列表
+       层级 900：高于底部导航（800）、低于弹窗（950），设置里点「通知设置」
+       弹出来的框能正常盖在上面，不会藏到设置页背后。
+       ========================================================================== */
+    #settingsPage { position: fixed; inset: 0; z-index: 900; display: none;
+      background: #f4f4f6; -webkit-tap-highlight-color: transparent; }
+    #settingsPage.on { display: flex; animation: setIn .26s cubic-bezier(.32,1,.36,1); }
+    @keyframes setIn { from { opacity: 0; transform: translateX(16%); } to { opacity: 1; transform: none; } }
+    .set-shell { flex: 1; display: flex; flex-direction: column; min-height: 0; background: #f4f4f6; }
+    .set-hd { position: relative; flex: 0 0 auto; display: flex; align-items: center; height: 50px; padding: 0 4px;
+      background: rgba(255,255,255,.96); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+      border-bottom: .5px solid rgba(0,0,0,.06); }
+    .set-hd > b { position: absolute; left: 0; right: 0; text-align: center; font-size: 16px; font-weight: 600;
+      letter-spacing: -.2px; pointer-events: none; color: #17171a; }
+    .set-back { position: relative; z-index: 1; width: 42px; height: 42px; padding: 0; border: none; background: none;
+      display: flex; align-items: center; justify-content: center; color: #17171a; cursor: pointer; }
+    .set-back svg { width: 21px; height: 21px; }
+    .set-back:active { opacity: .5; }
+    .set-scroll { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
+      padding: 10px 12px calc(30px + env(safe-area-inset-bottom, 0px)); }
+
+    .set-group { background: #fff; border-radius: 12px; overflow: hidden; margin-bottom: 10px;
+      box-shadow: 0 1px 2px rgba(17,24,39,.03); }
+    .set-cap { font-size: 12px; color: #9a9aa2; padding: 2px 6px 7px; letter-spacing: .2px; }
+    .set-row { position: relative; display: flex; align-items: center; gap: 10px; min-height: 51px;
+      padding: 0 14px; cursor: pointer; transition: background .12s; }
+    .set-row:active { background: #f6f6f8; }
+    .set-row + .set-row::before { content: ''; position: absolute; top: 0; left: 14px; right: 0;
+      height: .5px; background: #eeeef0; }
+    .set-row .set-t { flex: 1; min-width: 0; font-size: 15px; color: #17171a; line-height: 1.4;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .set-row .set-v { flex-shrink: 0; max-width: 55%; font-size: 13px; color: #9a9aa2;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .set-row .set-a { flex-shrink: 0; width: 8px; height: 8px; margin-left: 2px;
+      border-right: 1.5px solid #c9c9d2; border-top: 1.5px solid #c9c9d2; transform: rotate(45deg); }
+    .set-row .set-dot { flex-shrink: 0; background: #ff2e4d; color: #fff; font-size: 10px; font-weight: 700;
+      min-width: 17px; height: 17px; line-height: 17px; padding: 0 5px; border-radius: 999px; text-align: center; }
+    .set-logout { display: block; width: 100%; min-height: 51px; border: none; background: #fff;
+      border-radius: 12px; font-size: 15px; font-weight: 600; color: #ff2e4d; cursor: pointer;
+      box-shadow: 0 1px 2px rgba(17,24,39,.03); }
+    .set-logout:active { background: #f6f6f8; }
+    .set-ver { text-align: center; font-size: 11.5px; color: #b3b3bb; line-height: 1.8; margin: 16px 0 4px; }
+    .set-tip { font-size: 12px; color: #9a9aa2; line-height: 1.75; padding: 2px 6px 10px; }
+    .set-pane { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 10px; }
+
+    /* 玻璃模式下别用死白，跟着主题透一点 */
+    body.glass-mode #settingsPage { background: rgba(247,247,250,.9);
+      -webkit-backdrop-filter: blur(26px) saturate(1.4); backdrop-filter: blur(26px) saturate(1.4); }
+    body.glass-mode .set-shell { background: transparent; }
+    body.glass-mode .set-hd { background: rgba(255,255,255,.5); }
+    body.glass-mode .set-group, body.glass-mode .set-logout, body.glass-mode .set-pane {
+      background: rgba(255,255,255,.74); border: 1px solid rgba(255,255,255,.6); }
+
+    /* 设置页打开时藏掉左下角浮动入口：它 z-index 也是 900，会压在卡片上 */
+    body.set-open #floatWrap, body.set-open #floatBall { display: none !important; }
+
+    /* 「我的」页右上角的设置入口（小红书自己的主页也是右上角一个按钮） */
+    .up-hero-wrap { position: relative; }
+    .up-gear { position: absolute; top: 10px; right: 12px; z-index: 2; width: 32px; height: 32px; padding: 0;
+      border: none; border-radius: 50%; background: rgba(255,255,255,.66); color: #1d1d22;
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+      -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+      box-shadow: 0 1px 6px rgba(17,24,39,.08); }
+    .up-gear svg { width: 18px; height: 18px; }
+    .up-gear:active { transform: scale(.9); }
+    @media (max-width: 720px) { .up-gear { top: 12px; right: 14px; } }
+
+    /* 桌面宽屏：设置做成居中浮层，像小红书的网页版。
+       注意这里要连玻璃模式一起覆盖 —— 否则 body.glass-mode 那条会把遮罩改成
+       半透明浅灰，浮层和背景糊成一片，底下的底部导航还会透出来。 */
+    @media (min-width: 780px) {
+      #settingsPage.on,
+      body.glass-mode #settingsPage.on {
+        display: flex; align-items: center; justify-content: center;
+        background: rgba(17,20,28,.42);
+        -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
+      }
+      .set-shell,
+      body.glass-mode .set-shell {
+        flex: 0 1 auto; width: 520px; max-height: 84vh; border-radius: 16px; overflow: hidden;
+        box-shadow: 0 26px 70px rgba(0,0,0,.28);
+        background: #f4f4f6;
+      }
+      body.glass-mode .set-shell {
+        background: rgba(247,247,250,.96);
+        -webkit-backdrop-filter: blur(30px) saturate(1.5); backdrop-filter: blur(30px) saturate(1.5);
+      }
+      .set-hd { border-radius: 16px 16px 0 0; }
+    }
 </style>
 </head>
 <body>
@@ -2582,76 +2673,6 @@ window.__glassBootDone = function () {
     <!-- v6.9.80：「我的」直接就是自己的主页（不再是一堆列表 + 「我的主页」按钮） -->
     <div id="profileHomeInline"></div>
 
-    <!-- 以前的那些区块（我发布的资料 / 收藏 / 留言 / 回收站 / 通知中心）在这里统一收进「更多」，
-         主页本身已经把「资料」和「留言」展示出来了，避免同一份内容在页面上出现两遍。 -->
-    <div class="mt-tools" id="mtTools">
-      <div class="mt-tools-head" onclick="toggleMtTools()">
-        <span style="font-size:16px;">🧰</span>
-        <b>更多</b>
-        <span style="font-size:11.5px; color:var(--text-muted);">通知 · 收藏 · 回收站 · 设置</span>
-        <span class="mt-chev">›</span>
-      </div>
-      <div class="mt-tools-body">
-        <div class="mt-row" onclick="switchTab('inbox'); switchInboxTab('notice');">
-          <span class="mt-ico">🔔</span>
-          <div class="mt-txt">
-            <b>通知中心 <span id="profileNoticeBadge" style="display:none; background:#ef4444; color:#fff; font-size:10px; padding:1px 7px; border-radius:9px;">0</span></b>
-            <span id="profileNoticeHint">谁注册了、谁投稿了、什么被改了</span>
-          </div>
-          <span class="mt-go">›</span>
-        </div>
-        <div class="mt-row" onclick="openMyFavorites()">
-          <span class="mt-ico">⭐</span>
-          <div class="mt-txt"><b>我的收藏</b><span>收藏过的嘉宾资料</span></div>
-          <span class="mt-go">›</span>
-        </div>
-        <div class="mt-sub">
-          <div class="mt-sub-h">🗑 回收站 <span id="trashCount"></span></div>
-          <div id="trashSection"></div>
-          <div class="mt-sub-tip">删除的留言会先放在这里，30 天内可恢复，到期自动清掉。</div>
-        </div>
-        <div class="mt-row" onclick="showTerms()">
-          <span class="mt-ico">📄</span>
-          <div class="mt-txt"><b>使用条款</b><span>平台性质与隐私说明</span></div>
-          <span class="mt-go">›</span>
-        </div>
-        <div class="mt-row" onclick="showBrandIntro()">
-          <span class="mt-ico">🌟</span>
-          <div class="mt-txt"><b>品牌介绍</b><span>关于「全球找对象」</span></div>
-          <span class="mt-go">›</span>
-        </div>
-        <div class="mt-row" id="mtAdminRow" style="display:none;" onclick="location.href='./admin.html'">
-          <span class="mt-ico">🛠</span>
-          <div class="mt-txt"><b>进入管理后台</b><span>资料审核、举报、统计、外观设置</span></div>
-          <span class="mt-go">›</span>
-        </div>
-        <div class="mt-row" onclick="logoutUser()">
-          <span class="mt-ico">🚪</span>
-          <div class="mt-txt"><b style="color:var(--danger);">退出登录</b><span>只是退出这台设备，资料不会被删除</span></div>
-          <span class="mt-go">›</span>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ⚡ 性能设置（v6.9.54）：帧率上限 + 性能自检。
-       ⚠️ 必须放在 #profileLoggedIn 之外 —— 那个容器默认 display:none、只在登录后显示，
-          帧率设置是「人人可用」的设备级偏好，未登录访客也该能调，放进去会导致
-          「区块存在但宽高为 0、点不到」。
-       默认收起，避免「我的」页太长。
-       点击只绑在标题的两个 span 上：档位按钮与自检结果都在面板内部，
-       若整个 h3 可点，内部点击会冒泡上来把面板收起，结果就被渲染进隐藏容器里了。 -->
-  <div class="profile-section" id="perfSection" style="margin-top:16px;">
-    <h3 style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-      <span style="cursor:pointer;" onclick="togglePerfPanel()">性能设置</span>
-      <span style="display:flex; align-items:center; gap:6px; cursor:pointer;" onclick="togglePerfPanel()">
-        <span id="perfSummary" style="font-size:11.5px; font-weight:500; color:var(--text-muted);">读取中…</span>
-        <span id="perfChevron" style="font-size:16px; color:var(--text-muted); transition:transform .2s;">›</span>
-      </span>
-    </h3>
-    <div id="perfPanel" style="display:none; margin-top:10px;"></div>
-  </div>
-
   <!-- 全球找对象 · 品牌介绍：「我的」页不再直接展示（隐藏），内容保留给底部「🌟 品牌介绍」弹窗复用 -->
   <div class="profile-section" id="brandSection" style="margin-top:16px; display:none;">
     <h3>关于「全球找对象」</h3>
@@ -2767,6 +2788,24 @@ window.__glassBootDone = function () {
     </div>
   </div>
 </main>
+
+<!-- ===== 设置页（v6.9.84）：整屏覆盖，照小红书的分组卡片 =====
+     层级 900（高于底部导航、低于弹窗），所以设置里点「通知设置」的弹框能盖在上面。
+     主列表与子页都放在 .set-scroll 里滚动；子页只有「回收站」「流畅度」两个。 -->
+<div id="settingsPage" role="dialog" aria-modal="true" aria-label="设置">
+  <div class="set-shell">
+    <div class="set-hd">
+      <button class="set-back" id="setBack" onclick="setBack()" aria-label="返回">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4.5L7.5 12l7.5 7.5"/></svg>
+      </button>
+      <b id="setTitle">设置</b>
+    </div>
+    <div class="set-scroll">
+      <div id="setMain"></div>
+      <div id="setSub" style="display:none;"></div>
+    </div>
+  </div>
+</div>
 
 <!-- ===== 赞助 Tab（整页）===== -->
 <main id="tab-sponsor" class="tab-page" style="display:none;">
@@ -3903,8 +3942,9 @@ window.__glassBootDone = function () {
   //   ✨ 一般新功能       → +0.1.0
   //   🔥 超大改动         → +1.0.0
   //   🔥🔥 超级大改动     → +1.0.0.0（四位版本号，整站级重构）
-  const APP_VERSION = '6.9.83';
+  const APP_VERSION = '6.9.84';
   const CHANGELOG = [
+    { v: '6.9.84', d: '2026-12-03', note: '「我的」页原来堆在底下的<b>「更多」折叠区</b>和单独一块「性能设置」，现在合成一个真正的<b>设置页</b>，跟小红书一样：浅灰底、分组白卡片、一行一项，右边是当前值加箭头。<br><br>入口在「我的」页右上角那枚 <b>≡</b>，跟小红书自己的主页一个位置。里面分四组——<br>· <b>账号</b>：编辑资料 / 修改密码 / 我的收藏（带条数）/ 回收站（带条数，点进去看，能恢复也能彻底删）<br>· <b>消息</b>：私信与互动 / 通知中心（未读红点）/ 通知设置（系统通知能不能用，直接标出来）<br>· <b>通用</b>：流畅度（帧率档位单独一页，说明白了「档位高于屏幕不会更快」）/ 清理缓存（显示实际占用，点一下清掉）<br>· <b>关于</b>：关于我们 / 使用条款 / 检查更新<br><br>最底下是<b>退出登录</b>，红字居中，跟小红书一样。<br><br><b>检查更新</b>这次是真干活：直接读线上页面里的版本号，跟你手机上的比，不一致就问你一句「要现在刷新吗」——以后不用再教人长按强刷了。<br><b>清理缓存</b>只清能再生的东西，登录状态、主题、通知偏好一律留着，不会把人踢下线。<br><br><span style="font-size:11px;">顺手把「更多」那块里重复的入口并掉了；设置页层级压在底部导航上面、弹窗下面，所以在设置里点「通知设置」，弹出来的框照常盖在最上层。</span>', type: 'major' },
     { v: '6.9.83', d: '2026-12-03', note: '「收件箱」改成了<b>消息</b>，整页照小红书重做：顶部是<b>赞和收藏 / 评论和@ / 新增关注 / 站内通知</b>四个方块，下面直接是私信列表，谁发了什么、几条没看、连续聊了几天一眼看到。<br><br>① <b>私信真的能聊了</b>——嘉宾资料页中间那格「💬 私信」、别人主页上的「私信」按钮都能开聊，整屏聊天界面，气泡分左右、按天分隔，发出去立刻显示（弱网也不卡），对方回过来几秒内就冒出来。<br>② <b>续火花</b>——同一天里你们俩都说过话，这天就算「续上」；从今天往前连续数，就是火花天数。会话列表里亮 🔥 天数，聊天页底部一条提示告诉你「今天还没聊，说句话就续上了」。断一天就归零，跟 QQ 那套一样。<br>③ <b>关注</b>——别人主页上有「关注」按钮，主页顶部显示关注数 / 粉丝数 / 获赞数；「新增关注」里能看到谁关注了你，可以一键回关。<br>④ 详情页操作条改成<b>点赞 / 收藏 / 私信 / 留言 / 名片</b>五格，举报移到页面最底；底部导航那个「收件箱」换成对话气泡图标，未读红点把私信也算进去了。<br><br><span style="font-size:11px;">上线前要在 Supabase 的 SQL Editor 里跑一遍 <code>4-私信与关注.sql</code>（建两张表：私聊消息、关注关系），跑完刷新页面即可，随时可重复执行。</span>', type: 'major' },
     { v: '6.9.82', d: '2026-12-02', note: '首页重做成真正的<b>瀑布流</b>：图片按原比例显示、不再裁成一样的 3:4 方块，双列高低错落，谁矮往谁那列塞；转手机横屏会自动改列数（手机 2 列 / 平板 3 列 / 电脑 4 列）。<br>没照片的资料不再是<b>一整块死灰</b>，换成按性别配色的渐变卡片 + 姓名首字。<br>顶栏从 104px 压到 85px，把屏幕还给内容。<br>嘉宾资料页支持<b>多图左右滑</b>，右下角显示「1/3」，底部圆点跟随；点赞收藏那一排<b>固定在屏幕底部</b>，滑到哪儿都能点；关闭按钮改成左上角返回箭头。', type: 'feat' },
     { v: '6.9.81', d: '2026-12-02', note: '手机版细节收拾干净：① <b>嘉宾资料整屏显示</b>——不再是从底部升起的半张卡片，图片、正文、按钮一次看全；② 竖图两侧的灰边换成<b>同一张图的模糊背景</b>，不再是两条死灰带；③ 底部五个操作按钮改成<b>等宽一行</b>（点赞 / 收藏 / 留言 / 名片 / 举报），高度压到 38px、字号按屏幕自动收，320 的小屏也排得整整齐齐、字不被裁；④ 留言区和输入框补上左右留白，不再贴着屏幕边；⑤ 页面底部多留 22px，最后一行内容不再被底部导航栏压住。', type: 'fix' },
@@ -13388,8 +13428,16 @@ window.__glassBootDone = function () {
         '<button class="btn btn-outline" onclick="shareUserPage(\'' + escapeHtml(d.uid) + '\')">分享</button>';
     }
 
+    // 「我的」页右上角一个设置入口（小红书自己的主页也是右上角一枚按钮）；
+    // 别人的主页不放，那是私信/关注/分享，不是设置。
+    const gearBtn = (isMe && opts.inline)
+      ? '<button class="up-gear" onclick="openSettings()" aria-label="设置">'
+        + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">'
+        + '<path d="M4 7h16M4 12h16M4 17h11"/></svg></button>'
+      : '';
+
     const head =
-      '<div class="up-hero"></div>' +
+      '<div class="up-hero-wrap"><div class="up-hero"></div>' + gearBtn + '</div>' +
       '<div class="up-head">' +
         '<div class="up-ava">' + avatarHtml({ name: name, avatar: u.avatar || '' }, 80, 32) + '</div>' +
         '<div class="up-id">' +
@@ -13511,17 +13559,241 @@ window.__glassBootDone = function () {
     } else { copy(); }
   }
 
-  // 「更多」折叠
-  function toggleMtTools() {
-    const el = document.getElementById('mtTools');
-    if (!el) return;
-    el.classList.toggle('open');
+  // ==========================================================================
+  // 设置页（v6.9.84）—— 照小红书：浅灰底 + 分组白卡片 + 一行一项
+  // 入口：「我的」页右上角 ≡。主列表在 #setMain，二级页在 #setSub。
+  // 老的「更多」折叠区与「性能设置」独立区块已并入这里，不再各占一块。
+  // ==========================================================================
+  let __setInSub = false;
+
+  function openSettings() {
+    const pg = document.getElementById('settingsPage');
+    if (!pg) return;
+    showSetMain();
+    pg.classList.add('on');
+    document.body.classList.add('set-open');
+    document.body.style.overflow = 'hidden';
+    refreshPerfSummary();     // 主列表那行「流畅度」右侧的值
+    // 未读角标是「游标位置」算出来的，可能在进设置之前刚变过，这里补一次
+    setTimeout(syncSetNoticeDot, 80);
   }
+
+  // 「通知中心」那一行的未读数：站内通知的游标未读 + 「谁赞了你 / 评论了你」的未读，
+  // 取大的那个。只算游标的话，从没进过消息页的人会觉得「明明有人赞我，怎么没红点」。
+  function setNoticeUnread() {
+    let n = (typeof getUnreadNoticeCount === 'function') ? getUnreadNoticeCount() : 0;
+    const u = getCurrentUser() || {};
+    const m = (appState.notifications || []).filter(function (x) {
+      return String(x.toUid) === String(u.id) && !x.read;
+    }).length;
+    return Math.max(n, m);
+  }
+
+  // 只更新「通知中心」那一行的小红点，不重渲染整个列表（避免点一下闪一下）
+  function syncSetNoticeDot() {
+    const row = document.getElementById('mtNoticeRow');
+    if (!row) return;
+    const n = setNoticeUnread();
+    let dot = row.querySelector('.set-dot');
+    if (!n) { if (dot) dot.remove(); return; }
+    if (!dot) {
+      dot = document.createElement('span');
+      dot.className = 'set-dot';
+      row.insertBefore(dot, row.querySelector('.set-a'));
+    }
+    dot.textContent = n > 99 ? '99+' : n;
+  }
+
+  // 关设置页；在子页里调用时先退一层（跟手机返回键一致）
+  function closeSettings() {
+    if (__setInSub) { showSetMain(); return; }
+    const pg = document.getElementById('settingsPage');
+    if (!pg) return;
+    pg.classList.remove('on');
+    document.body.classList.remove('set-open');
+    document.body.style.overflow = '';
+  }
+
+  function setBack() { closeSettings(); }
+
+  function showSetMain() {
+    __setInSub = false;
+    const main = document.getElementById('setMain');
+    const sub = document.getElementById('setSub');
+    const title = document.getElementById('setTitle');
+    if (sub) { sub.style.display = 'none'; sub.innerHTML = ''; }
+    if (main) main.style.display = 'block';
+    if (title) title.textContent = '设置';
+    renderSetMain();
+  }
+
+  // 一行：左边标题，右边可选小红点/灰字，最后是箭头
+  function __setRow(label, opt) {
+    opt = opt || {};
+    let right = '';
+    if (opt.dot) right += '<span class="set-dot">' + opt.dot + '</span>';
+    if (opt.vid) right += '<span class="set-v" id="' + opt.vid + '">' + (opt.v || '') + '</span>';
+    else if (opt.v) right += '<span class="set-v">' + opt.v + '</span>';
+    return '<div class="set-row"' + (opt.id ? ' id="' + opt.id + '"' : '')
+      + ' onclick="' + (opt.fn || '') + '">'
+      + '<span class="set-t">' + label + '</span>' + right + '<span class="set-a"></span></div>';
+  }
+
+  function renderSetMain() {
+    const box = document.getElementById('setMain');
+    if (!box) return;
+    const u = getCurrentUser() || {};
+    const isAdmin = (typeof isSuper === 'function' && isSuper()) || (typeof isStaff === 'function' && isStaff());
+    const me = (appState.users || []).filter(function (x) { return String(x.id) === String(u.id); })[0] || {};
+    const favN = (me.favorites || []).length;
+    const now = Date.now();
+    const trashN = (appState.trash || []).filter(function (t) {
+      return t.type === 'comment' && t.comment && String(t.comment.uid) === String(u.id) && (t.expireAt || 0) > now;
+    }).length;
+    const unread = setNoticeUnread();
+    const sysOk = (typeof canUseSystemNotice === 'function') ? canUseSystemNotice() : false;
+
+    // —— 账号 ——
+    let html = '<div class="set-cap">账号</div><div class="set-group">'
+      + __setRow('编辑资料', { fn: 'closeSettings();userPageEdit()' })
+      + __setRow('修改密码', { fn: 'closeSettings();openChangePwdModal(false)' })
+      + __setRow('我的收藏', { fn: 'closeSettings();openMyFavorites()', v: favN ? favN + ' 条' : '' })
+      + __setRow('回收站', { fn: "openSetSub('trash')", v: trashN ? trashN + ' 条' : '' })
+      + '</div>';
+
+    // —— 消息 ——
+    html += '<div class="set-cap">消息</div><div class="set-group">'
+      + __setRow('私信与互动', { fn: "closeSettings();switchTab('inbox')" })
+      + __setRow('通知中心', {
+          id: 'mtNoticeRow',
+          fn: "closeSettings();switchTab('inbox');switchInboxTab('notice')",
+          dot: unread ? (unread > 99 ? '99+' : unread) : ''
+        })
+      + __setRow('通知设置', { fn: 'openNoticeSettings()', v: sysOk ? '系统通知可用' : '仅站内' })
+      + '</div>';
+
+    // —— 通用 ——
+    html += '<div class="set-cap">通用</div><div class="set-group">'
+      + __setRow('流畅度', { fn: "openSetSub('perf')", vid: 'perfSummary', v: '读取中…' })
+      + __setRow('清理缓存', { fn: 'clearAppCache()', vid: 'setCacheSize', v: fmtCacheBytes(cacheBytes()) })
+      + '</div>';
+
+    // —— 关于 ——
+    html += '<div class="set-cap">关于</div><div class="set-group">'
+      + __setRow('关于「全球找对象」', { fn: 'showBrandIntro()' })
+      + __setRow('使用条款', { fn: 'showTerms()' })
+      + __setRow('检查更新', { fn: 'checkAppUpdate()', v: 'v' + APP_VERSION })
+      + '</div>';
+
+    if (isAdmin) {
+      html += '<div class="set-group"><div class="set-row" id="mtAdminRow" onclick="location.href=\'./admin.html\'">'
+        + '<span class="set-t">进入管理后台</span><span class="set-a"></span></div></div>';
+    }
+
+    html += '<button class="set-logout" onclick="closeSettings();logoutUser()">退出登录</button>'
+      + '<div class="set-ver">全球找对象 v' + APP_VERSION + '<br>公开交友资料展示平台</div>';
+
+    box.innerHTML = html;
+  }
+
+  // 二级页：回收站 / 流畅度。这两个内容多，摊在主列表里会把列表撑得很长。
+  function openSetSub(key) {
+    const main = document.getElementById('setMain');
+    const sub = document.getElementById('setSub');
+    const title = document.getElementById('setTitle');
+    const sc = document.querySelector('#settingsPage .set-scroll');
+    if (!main || !sub) return;
+    __setInSub = true;
+    main.style.display = 'none';
+    sub.style.display = 'block';
+    if (sc) sc.scrollTop = 0;
+
+    if (key === 'trash') {
+      if (title) title.textContent = '回收站';
+      sub.innerHTML = '<div class="set-tip">删除的留言会先放在这里，30 天内可以恢复，到期自动清掉。</div>'
+        + '<div class="set-pane"><div id="trashSection"></div></div>';
+      if (typeof renderTrashSection === 'function') renderTrashSection();
+    } else if (key === 'perf') {
+      if (title) title.textContent = '流畅度';
+      sub.innerHTML = '<div class="set-tip">这里决定页面最多跑多少帧。档位设得比屏幕高不会更快，只会更费电、更烫手。</div>'
+        + '<div class="set-pane"><div id="perfPanel"></div></div>';
+      if (typeof renderFpsSettings === 'function') renderFpsSettings();
+    }
+  }
+
+  // —— 缓存：只报「可再生的东西」有多大，别把用户数据算进去吓人 ——
+  function cacheBytes() {
+    let b = 0;
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i) || '';
+        b += (k.length + String(localStorage.getItem(k) || '').length) * 2;
+      }
+    } catch (e) { }
+    return b;
+  }
+  function fmtCacheBytes(b) {
+    if (!b) return '已清空';
+    if (b < 1024) return b + ' B';
+    if (b < 1024 * 1024) return Math.round(b / 1024) + ' KB';
+    return (b / 1024 / 1024).toFixed(1) + ' MB';
+  }
+
+  function clearAppCache() {
+    // 登录态、主题、通知偏好留着 —— 清个缓存把用户踢下线是最讨人厌的那种 bug
+    const KEEP = ['current_user', 'glass_mode_cache', 'glass_theme_cache',
+      'notice_local_on', 'notice_range', 'saved_identity'];
+    let n = 0;
+    try {
+      const keys = [];
+      for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
+      keys.forEach(function (k) {
+        if (KEEP.indexOf(k) >= 0) return;
+        try { localStorage.removeItem(k); n++; } catch (e) { }
+      });
+      if (window.caches && caches.keys) {
+        caches.keys().then(function (ks) {
+          ks.forEach(function (x) { try { caches.delete(x); } catch (e) { } });
+        }).catch(function () { });
+      }
+    } catch (e) { }
+    const el = document.getElementById('setCacheSize');
+    if (el) el.textContent = fmtCacheBytes(cacheBytes());
+    if (typeof showToast === 'function') showToast(n ? ('🧹 已清理 ' + n + ' 项缓存') : '🧹 本来就很干净');
+  }
+
+  // 检查更新：直接读线上的 index.html，比版本号。
+  // 本站常改常发，用户手机上最容易卡在旧版本，这个按钮比「教用户强刷」有用。
+  function checkAppUpdate() {
+    if (typeof showToast === 'function') showToast('🔍 正在检查…');
+    fetch('index.html?_=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.text(); })
+      .then(function (t) {
+        const m = t.match(/const APP_VERSION\s*=\s*'([0-9.]+)'/);
+        const online = m ? m[1] : '';
+        if (!online) { if (typeof showToast === 'function') showToast('检查失败，稍后再试'); return; }
+        if (online === APP_VERSION) {
+          if (typeof showToast === 'function') showToast('✅ 已是最新版本 v' + APP_VERSION);
+          return;
+        }
+        if (typeof confirmAction === 'function') {
+          confirmAction('发现新版本 v' + online + '（当前 v' + APP_VERSION + '），现在刷新？',
+            function () {
+              const url = new URL(location.href);
+              url.searchParams.set('_v', String(Date.now()));
+              location.href = url.toString();
+            }, '有新版本');
+        }
+      })
+      .catch(function () { if (typeof showToast === 'function') showToast('网络不太好，检查失败'); });
+  }
+
+  // 老入口兼容：以前「更多 → 性能设置」走的是这两个函数
+  function toggleMtTools() { openSettings(); }
   function openPerfFromTools() {
-    const sec = document.getElementById('perfSection');
-    if (!sec) return;
-    if (!window.__perfPanelOpen && typeof togglePerfPanel === 'function') togglePerfPanel();
-    setTimeout(function () { sec.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60);
+    const pg = document.getElementById('settingsPage');
+    if (pg && !pg.classList.contains('on')) openSettings();
+    openSetSub('perf');
   }
 
   // 渲染个人主页
@@ -13549,7 +13821,7 @@ window.__glassBootDone = function () {
     // v6.9.80：「我的」＝自己的主页。头部、资料、留言全部由内嵌主页渲染，
     // 原来那套「我发布的资料 / 我的留言」列表已并入主页，不再重复渲染。
     renderProfileHomeInline();
-    // 管理员入口行（收在「更多」里）
+    // 管理员入口行（在设置页底部）
     const mtAdmin = document.getElementById('mtAdminRow');
     if (mtAdmin) mtAdmin.style.display = isAdmin ? 'flex' : 'none';
     renderCheckin();
