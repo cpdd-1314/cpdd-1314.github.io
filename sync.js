@@ -856,6 +856,186 @@
   }
 
   // ---------------------------------------------------------------------------
+  // 群聊 + 表情包（v6.9.95）
+  // ---------------------------------------------------------------------------
+  // 三张表：dm_groups（群）、dm_group_members（成员 + 读到哪）、dm_group_msgs（消息）；
+  // 表情包一张表：dm_stickers（每个用户自己的收藏，图片本体在 Storage）。
+  // 建表脚本见 supabase/9-群聊与表情.sql。
+  //
+  // 群消息为什么不塞进 dm_messages：那边每条消息都有 sender / receiver 两个人，
+  // 会话 id 也是「两个 uid 排序拼起来」。群是 N 个人、N 个会话 id，塞进去会让
+  // 所有按会话取历史的代码都要改一遍，还容易漏。分开一张表，逻辑干净得多。
+  var GRP_TABLE = 'dm_groups';
+  var GRP_MEMBER = 'dm_group_members';
+  var GRP_MSG = 'dm_group_msgs';
+  var STK_TABLE = 'dm_stickers';
+  var GRP_HINT = '9-群聊与表情.sql';
+
+  function grpReq(path, method, body, prefer) {
+    if (!CFG.enabled) return Promise.reject(new Error('supabase_disabled'));
+    var opt = {
+      method: method || 'GET',
+      headers: dmHeaders(prefer ? { 'Prefer': prefer } : {}),
+      cache: 'no-store'
+    };
+    if (body !== undefined) opt.body = JSON.stringify(body);
+    return fetch(CFG.url + '/rest/v1/' + path, opt).then(function (r) {
+      return r.text().then(function (t) {
+        if (!r.ok) {
+          var msg = t;
+          try { var j = JSON.parse(t); msg = j.message || j.hint || t; } catch (e) {}
+          var s = String(msg);
+          if (r.status === 404 || s.indexOf('does not exist') >= 0 || s.indexOf('schema cache') >= 0) {
+            throw new Error('群聊 / 表情包还没开通，请在 Supabase 里跑一遍「' + GRP_HINT + '」');
+          }
+          throw new Error(s.slice(0, 160) || ('HTTP ' + r.status));
+        }
+        if (!t) return null;
+        try { return JSON.parse(t); } catch (e) { return null; }
+      });
+    });
+  }
+
+  function idList(ids) {
+    var seen = {};
+    var out = [];
+    (ids || []).forEach(function (x) {
+      var s = String(x == null ? '' : x);
+      if (!s || seen[s]) return;
+      seen[s] = 1;
+      out.push(s);
+    });
+    return out;
+  }
+
+  // 建群：先插群，再插成员（群主排第一、role=owner）。
+  // 成员没写进去就把空群删掉，别在库里留一堆没人进的群。
+  function grpCreate(owner, name, uids) {
+    var me = String(owner);
+    var all = idList([me].concat(uids || []));
+    var payload = [{ name: String(name || '新群聊').trim().slice(0, 40) || '新群聊', owner: me }];
+    return grpReq(GRP_TABLE, 'POST', payload, 'return=representation').then(function (rows) {
+      var g = (rows && rows[0]) || null;
+      if (!g) throw new Error('建群失败：没拿到群信息');
+      var ms = all.map(function (u) {
+        return { gid: g.id, uid: u, role: (u === me ? 'owner' : 'member') };
+      });
+      return grpReq(GRP_MEMBER, 'POST', ms, 'resolution=merge-duplicates,return=minimal')
+        .then(function () { return g; })
+        .catch(function (e) {
+          return grpReq(GRP_TABLE + '?id=eq.' + g.id, 'DELETE', undefined, 'return=minimal')
+            .then(function () { throw e; }, function () { throw e; });
+        });
+    });
+  }
+
+  // 我加入的群：[{gid, role, last_read}]
+  function grpMine(uid) {
+    var u = encodeURIComponent(String(uid));
+    return grpReq(GRP_MEMBER + '?select=gid,role,last_read&uid=eq.' + u + '&order=gid.desc&limit=200')
+      .then(function (rows) { return Array.isArray(rows) ? rows : []; });
+  }
+
+  // 群资料（名字 / 群主 / 公告）
+  function grpMeta(ids) {
+    var list = idList(ids);
+    if (!list.length) return Promise.resolve([]);
+    return grpReq(GRP_TABLE + '?select=id,name,owner,avatar,notice,created_at&id=in.(' + list.join(',') + ')')
+      .then(function (rows) { return Array.isArray(rows) ? rows : []; });
+  }
+
+  // 我这些群里 id 大于 since 的消息（轮询用，正序）
+  function grpMsgs(ids, since, limit) {
+    var list = idList(ids);
+    if (!list.length) return Promise.resolve([]);
+    var n = Math.min(Math.max(parseInt(limit, 10) || 300, 1), 1000);
+    var from = Math.max(parseInt(since, 10) || 0, 0);
+    return grpReq(GRP_MSG + '?select=id,gid,sender,body,created_at&gid=in.(' + list.join(',') + ')'
+      + '&id=gt.' + from + '&order=id.asc&limit=' + n)
+      .then(function (rows) { return Array.isArray(rows) ? rows : []; });
+  }
+
+  // 某个群的完整历史（进群聊时拉一次，倒序取最近 N 条再翻正）
+  function grpThread(gid, limit) {
+    var n = Math.min(Math.max(parseInt(limit, 10) || 200, 1), 500);
+    return grpReq(GRP_MSG + '?select=id,gid,sender,body,created_at&gid=eq.' + encodeURIComponent(String(gid))
+      + '&order=id.desc&limit=' + n)
+      .then(function (rows) { return Array.isArray(rows) ? rows.reverse() : []; });
+  }
+
+  function grpSend(gid, sender, body) {
+    var txt = String(body == null ? '' : body).trim().slice(0, 1200);
+    if (!txt) return Promise.reject(new Error('消息不能为空'));
+    return grpReq(GRP_MSG, 'POST', [{ gid: Number(gid), sender: String(sender), body: txt }],
+      'return=representation')
+      .then(function (rows) { return (rows && rows[0]) || null; });
+  }
+
+  function grpMembers(gid) {
+    return grpReq(GRP_MEMBER + '?select=uid,role,joined_at&gid=eq.' + encodeURIComponent(String(gid))
+      + '&order=joined_at.asc&limit=300')
+      .then(function (rows) { return Array.isArray(rows) ? rows : []; });
+  }
+
+  // 改群名 / 公告（只有群主会调，权限判断在前端，见下方说明）
+  function grpPatch(gid, patch) {
+    var body = {};
+    if (patch && patch.name != null) body.name = String(patch.name).trim().slice(0, 40);
+    if (patch && patch.notice != null) body.notice = String(patch.notice).trim().slice(0, 300);
+    if (patch && patch.avatar != null) body.avatar = String(patch.avatar).slice(0, 500);
+    if (!Object.keys(body).length) return Promise.resolve(true);
+    return grpReq(GRP_TABLE + '?id=eq.' + encodeURIComponent(String(gid)), 'PATCH', body, 'return=minimal')
+      .then(function () { return true; });
+  }
+
+  function grpAddMembers(gid, uids) {
+    var list = idList(uids);
+    if (!list.length) return Promise.resolve(true);
+    var rows = list.map(function (u) { return { gid: Number(gid), uid: u, role: 'member' }; });
+    return grpReq(GRP_MEMBER, 'POST', rows, 'resolution=merge-duplicates,return=minimal')
+      .then(function () { return true; });
+  }
+
+  function grpLeave(gid, uid) {
+    return grpReq(GRP_MEMBER + '?gid=eq.' + encodeURIComponent(String(gid))
+      + '&uid=eq.' + encodeURIComponent(String(uid)), 'DELETE', undefined, 'return=minimal')
+      .then(function () { return true; });
+  }
+
+  // 解散：删群，成员和消息靠外键 on delete cascade 一起走
+  function grpDisband(gid) {
+    return grpReq(GRP_TABLE + '?id=eq.' + encodeURIComponent(String(gid)), 'DELETE', undefined, 'return=minimal')
+      .then(function () { return true; });
+  }
+
+  // 记「读到第几条」。只推大不推小，避免多设备来回把已读倒回去。
+  function grpRead(gid, uid, lastId) {
+    return grpReq(GRP_MEMBER + '?gid=eq.' + encodeURIComponent(String(gid))
+      + '&uid=eq.' + encodeURIComponent(String(uid)) + '&last_read=lt.' + Number(lastId || 0),
+      'PATCH', { last_read: Number(lastId || 0) }, 'return=minimal')
+      .then(function () { return true; });
+  }
+
+  // ---- 表情包 ----
+  function stkList(uid) {
+    var u = encodeURIComponent(String(uid));
+    return grpReq(STK_TABLE + '?select=id,url,name,created_at&uid=eq.' + u + '&order=id.desc&limit=200')
+      .then(function (rows) { return Array.isArray(rows) ? rows : []; });
+  }
+
+  function stkAdd(uid, url, name) {
+    var row = { uid: String(uid), url: String(url), name: String(name || '').slice(0, 40) };
+    return grpReq(STK_TABLE, 'POST', [row], 'resolution=merge-duplicates,return=representation')
+      .then(function (rows) { return (rows && rows[0]) || row; });
+  }
+
+  function stkDel(uid, url) {
+    return grpReq(STK_TABLE + '?uid=eq.' + encodeURIComponent(String(uid))
+      + '&url=eq.' + encodeURIComponent(String(url)), 'DELETE', undefined, 'return=minimal')
+      .then(function () { return true; });
+  }
+
+  // ---------------------------------------------------------------------------
   // 推送订阅（v6.9.91）
   // ---------------------------------------------------------------------------
   // 浏览器把「往哪台设备推」的凭据交给 pushManager，得到一条 subscription。
@@ -1032,6 +1212,21 @@
     follow: follow,
     unfollow: unfollow,
     followGraph: followGraph,
+    grpCreate: grpCreate,
+    grpMine: grpMine,
+    grpMeta: grpMeta,
+    grpMsgs: grpMsgs,
+    grpThread: grpThread,
+    grpSend: grpSend,
+    grpMembers: grpMembers,
+    grpPatch: grpPatch,
+    grpAddMembers: grpAddMembers,
+    grpLeave: grpLeave,
+    grpDisband: grpDisband,
+    grpRead: grpRead,
+    stkList: stkList,
+    stkAdd: stkAdd,
+    stkDel: stkDel,
     pushSave: pushSave,
     pushRemove: pushRemove,
     uploadToGitHub: uploadToGitHub,
