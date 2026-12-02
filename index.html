@@ -30,7 +30,7 @@
 
   <!-- 数据同步层：优先 Supabase 实时，未配置或不可达时自动降级为 GitHub 轮询。
        单独成文件而不是内联，是为了让 admin.html 也能复用同一套读写逻辑。 -->
-  <script src="sync.js?v=6.9.92" onerror="window.__SYNC_MISSING__=true"></script>
+  <script src="sync.js?v=6.9.94" onerror="window.__SYNC_MISSING__=true"></script>
 
   <!-- 搜索与分享信息 -->
   <meta name="description" content="全球找对象 —— 面向全球华人的公开交友资料展示平台。真人照片视频、城市筛选、条件说清、人工审核，加微信或进群直接联系。">
@@ -1198,6 +1198,19 @@
     #detailModal .thumb-item { border-radius: 8px; overflow: hidden; }
     /* v6.9.81：竖图两侧不再留一大片死灰 —— 用同一张图做模糊背景铺满，前景完整不裁切 */
     .mv-stage { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    /* 双击点赞：一颗心在图片中间弹一下再飘走 */
+    .mv-heart { position: absolute; left: 50%; top: 50%; width: 92px; height: 92px;
+      margin: -46px 0 0 -46px; pointer-events: none; z-index: 6;
+      filter: drop-shadow(0 8px 20px rgba(242, 64, 107, .45));
+      animation: mvHeart .74s cubic-bezier(.2, 1.15, .4, 1) both; }
+    .mv-heart svg { width: 100%; height: 100%; fill: #F2406B; overflow: visible; }
+    @keyframes mvHeart {
+      0%   { opacity: 0; transform: scale(.32) rotate(-14deg); }
+      22%  { opacity: 1; transform: scale(1.16) rotate(5deg); }
+      44%  { opacity: 1; transform: scale(.98) rotate(0); }
+      72%  { opacity: 1; transform: scale(1.03); }
+      100% { opacity: 0; transform: scale(1.28) translateY(-28px); }
+    }
     .mv-blur { position: absolute; inset: -48px; background-size: cover; background-position: center;
       filter: blur(64px) saturate(1.3) brightness(.72); opacity: .95; pointer-events: none; transform: scale(1.12); }
     .mv-stage > img, .mv-stage > video { position: relative; z-index: 1; width: auto; height: auto;
@@ -1332,6 +1345,20 @@
 
     /* v6.9.91：「我的」页——快捷胶囊 + 分段切换，结构对齐小红书自己的主页 */
     /* 四个胶囊平均分配，正好铺满一行——不横滑，避免第五个被切一半像出错 */
+    /* 资料完善度：一条淡渐变的小卡，点一下直接进编辑 */
+    .up-fin { margin: 12px 16px 0; padding: 11px 13px; border-radius: 14px; cursor: pointer;
+      background: linear-gradient(135deg, rgba(110,91,255,.09), rgba(251,92,142,.07));
+      border: 1px solid rgba(110,91,255,.13); -webkit-tap-highlight-color: transparent; }
+    .up-fin:active { transform: scale(.985); }
+    .up-fin-top { display: flex; align-items: center; justify-content: space-between; }
+    .up-fin-top b { font-size: 12.5px; font-weight: 800; color: var(--text); }
+    .up-fin-top span { font-size: 11px; font-weight: 600; color: var(--brand); }
+    .up-fin-bar { margin-top: 8px; height: 6px; border-radius: 99px;
+      background: rgba(110,91,255,.13); overflow: hidden; }
+    .up-fin-bar i { display: block; height: 100%; border-radius: 99px;
+      background: var(--brand-grad); transition: width .55s cubic-bezier(.22,1,.36,1); }
+    .up-fin-miss { margin-top: 7px; font-size: 11px; color: var(--text-muted);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .up-quick { display: flex; gap: 6px; padding: 14px 16px 0; }
     .uq { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
       padding: 8px 4px; border-radius: 12px; background: #F3F1FB; color: #4B4560;
@@ -1342,10 +1369,12 @@
     .uq svg { width: 13px; height: 13px; flex: 0 0 13px; opacity: .72; }
     .uq b { font-weight: 800; color: #F2406B; }
 
-    .up-tabs { display: flex; gap: 22px; padding: 16px 20px 0; margin-top: 4px;
-      border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 3;
+    /* 4 个分段：间距收窄，430px 宽的手机上刚好排满一行不换行 */
+    .up-tabs { display: flex; gap: 17px; padding: 16px 20px 0; margin-top: 4px;
+      border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; position: sticky; top: 0; z-index: 3;
       background: var(--card-bg, #fff); }
-    .up-tab { position: relative; font-size: 14px; color: #8f8f96; padding: 4px 1px 11px;
+    .up-tabs::-webkit-scrollbar { display: none; }
+    .up-tab { position: relative; font-size: 13.5px; color: #8f8f96; padding: 4px 1px 11px; white-space: nowrap;
       font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
       transition: color .18s ease; }
     .up-tab b { font-size: 11.5px; font-weight: 700; color: inherit; opacity: .72; }
@@ -1388,6 +1417,12 @@
       text-overflow: ellipsis; white-space: nowrap; }
     .up-row-x { flex: none; color: #cdc7e0; }
     .up-row-x svg { width: 16px; height: 16px; display: block; }
+    /* 浏览记录顶部那条：几个 + 清空 */
+    .vh-bar { display: flex; align-items: center; justify-content: space-between;
+      padding: 2px 0 8px; font-size: 11.5px; color: var(--text-muted); }
+    .vh-clear { border: none; background: none; padding: 4px 2px; font-size: 12px; font-weight: 600;
+      color: var(--text-muted); cursor: pointer; }
+    .vh-clear:active { opacity: .55; }
     .up-list-empty { padding: 34px 16px; text-align: center; font-size: 13px; color: var(--text-muted); line-height: 1.9; }
 
     /* 关注 / 粉丝 列表弹窗 */
@@ -1906,9 +1941,11 @@
   <div class="toolbar">
     <div class="toolbar-left">
       <div class="filters">
-        <button class="filter-btn active" onclick="filterGender('全部', this)">全部</button>
-        <button class="filter-btn" onclick="filterGender('男', this)">男</button>
-        <button class="filter-btn" onclick="filterGender('女', this)">女</button>
+        <button class="filter-btn active" data-gf="1" onclick="filterGender('全部', this)">全部</button>
+        <button class="filter-btn" data-gf="1" onclick="filterGender('男', this)">男</button>
+        <button class="filter-btn" data-gf="1" onclick="filterGender('女', this)">女</button>
+        <!-- 只看我关注的人（v6.9.94）：跟小红书的「关注」页签一个意思 -->
+        <button class="filter-btn follow-only" id="followFilterBtn" onclick="toggleFollowFilter(this)">关注</button>
       </div>
 
       <select id="sortSelect" class="select-control" onchange="renderCards()">
@@ -3356,8 +3393,9 @@
   //   ✨ 一般新功能       → +0.1.0
   //   🔥 超大改动         → +1.0.0
   //   🔥🔥 超级大改动     → +1.0.0.0（四位版本号，整站级重构）
-  const APP_VERSION = '6.9.93';
+  const APP_VERSION = '6.9.94';
   const CHANGELOG = [
+    { v: '6.9.94', d: '2026-12-04', note: '<b>修掉「关掉一份资料、再开另一份，画面会停在上一份正在关掉的样子」，再加四样小红书式的东西。</b><br><br>① <b>那个 bug 怎么来的。</b>弹窗关闭不是立刻消失，而是先播 0.22 秒的收回动画，再等一个 340 毫秒的兜底定时器把元素藏起来。问题就在这个定时器：<b>它不认人</b>。你在 0.3 秒内关掉 A 又打开 B，它照样会把「详情」元素整个藏掉 —— 于是刚打开的 B 凭空消失，屏幕上留下的是 A 收到一半的样子。现在每次打开、关闭都会发一个递增令牌，关闭回调只在自己那一轮还有效时才动手，过期了就什么都不做。<br>② <b>顺带把残影清干净。</b>以前从主页点开一份资料，代码要硬等 260 毫秒「让主页先收完」。那段空档里主页正在往外滑，你看到的就是「上一张关到一半」。现在打开新弹窗时会立刻把正在收的旧弹窗收干净，不用等，也不会两张叠着。<br>③ <b>首页多了「关注」筛选。</b>和小红书的关注页签一个意思：点一下只看你关注的人发的资料，再点一下回到全部。名单还没读到时它会先拉一次，拉不到就老老实实回到全部，不会给你一片空白。<br>④ <b>「我的」页多了「看过」。</b>点开过谁的资料都会记一笔，显示「5 分钟前看过 / 2 小时前看过」。这份记录<b>只存在你这台设备上</b>，不上传、不告诉对方，清浏览器数据就没了，也可以随时点「清空」。<br>⑤ <b>资料完善度。</b>「我的」页顶上一条进度：填了哪些、还差哪几项，点一下直接跳进编辑。满 100% 就不再显示，不占地方。<br>⑥ <b>双击图片点赞。</b>小红书、抖音的招牌手势：在资料大图上双击，画面中间弹一颗心，同时点上赞。单击还是看大图 —— 为了区分两者，单击会压 250 毫秒（微信朋友圈也是这么做的），这点延迟换来不用在图上多加一个按钮。已经赞过的再双击只出心形，不会取消、也不会弹提示打断你。', type: 'major' },
     { v: '6.9.93', d: '2026-12-03', note: '<b>整站换成标识那套颜色，玻璃拟态彻底拆掉了。</b><br><br>① <b>「赞过」不再是一格一格的大图。</b>以前它和「资料」共用同一套 3:4 卡片，一屏只能看到 3 个人，翻起来像在逛相册。现在改成列表：左边 56px 缩略图，右边名字、年龄、城市职业、获赞数，一屏能扫到 7~8 个。「收藏」也一起换了 —— 这两处本来就是「回看」用的，看得全比看得大有用。<br>② <b>「关注」「粉丝」现在点得开了。</b>以前那两个数字只是个数字，点它没有任何反应。现在点进去是名单：头像是谁、有没有发过资料、点一下直接跳到对方主页。名单先用本地缓存立刻画出来，再悄悄拉一次最新的补上。<br>③ <b>「获赞」并成「获赞与收藏」。</b>别人给你点的赞、别人收藏你的资料，以前只算了前一半。现在合在一起算，跟小红书的口径一致。<br>④ <b>全站配色跟着标识走。</b>原来是靛蓝色加一堆各写各的灰，现在统一成标识上的那三档：紫蓝 #6E5BFF、紫 #A855F7、玫粉 #FB5C8E。页面底色也不是死白了，左上透一点紫、右下透一点粉；主按钮、新建按钮、筛选选中态、分段下划线、卡片悬停阴影全部换成这套。封面也直接用了标识的渐变，右上角压一枚淡淡的心形。<br>⑤ <b>Liquid Glass 全部删掉。</b>不是关掉开关，是把代码删干净了：那一整套玻璃材质、极光背景、六套玻璃主题、指针跟随高光、触摸涟漪、首屏防闪的预置脚本、后台的「外观」开关，一共四万七千多个字符全部移除。以前为了它做过的一堆性能补丁也跟着走了 —— 现在没有任何一层 backdrop-filter 在跑，滚动比以前更省。<br><br><span style="font-size:11px;">顺手把详情页底部那排 👍⭐💬✍️🪪 换成了内联图标：这几个 emoji 在部分安卓和微信内置浏览器里会变成空心方框，换成矢量图标后各平台长得一样。</span>', type: 'major' },
     { v: '6.9.92', d: '2026-12-03', note: '<b>弹窗不会再躲到页面后面了。</b><br><br>① <b>问题出在哪。</b>以前每个弹窗的层级是各自写死的数字：登录框 950、「我的」页 955、编辑资料 980、看大图 1000、聊天页 1200。数字看着都在往上走，但它们是<b>固定值</b>——先在「我的」页里点「登录 / 注册」，登录框只有 950，就乖乖待在了「我的」页（955）背后，人在前面点不到、也看不见。<br>② <b>现在怎么修的。</b>改成一套统一的层叠栈：<b>谁最后打开，谁就在最上面</b>，每开一层就把层级往上推一格，不再各写各的。登录注册、加微信、进群、举报、资料详情、看大图、私信聊天、设置页全部走这一套，所以不管你先开哪个、后开哪个，最新的那个一定在最前面。<br>③ <b>顺带把维护模式也接上了。</b>更新维护的遮罩层级是 10 万，以前只有弹窗被手动提到它之上；现在栈会自动从遮罩上面起步，维护页里点「退出更新模式」弹出的密码框照样看得见。<br><br><b>换了新标识。</b>原来那个蓝色圆圈配几颗绿点太像随手画的占位图，这次重新设计：渐变底（紫蓝到玫粉）+ 白色心形，心里嵌一枚<b>定位针</b>——「心之所向，就在某个位置」，正好对上「找对象」这件事；外面一圈淡淡的光环，取「正在定位」的意思。<br><br>全站统一换掉了：浏览器标签页图标、手机主屏图标（iOS / 安卓自适应）、微信和推特的分享大图、页头站名左侧的标识、登录注册页顶部的图标、后台登录页和侧栏。通知栏的小图标也单独换成了一枚纯白心形，安卓会按系统规范做单色蒙版，不会变成一块彩色方块。', type: 'feat' },
     { v: '6.9.91', d: '2026-12-03', note: '<b>私信和关注现在真的能用了。</b><br><br>上一版把注册修好之后，我顺着把「需要写入权限」这件事又过了一遍，发现私信 / 关注这两块还缺东西：<br>① <b>重复关注会报错</b>。关注用的是 upsert，已经关注过再点一次，数据库走的是更新分支，而关注表当时只有读、写、删三条规则，没有更新规则，于是弹「操作失败」。现在补上了，重复关注变成什么都不做。<br>② <b>连点两下「关注」会把取消吃掉</b>。第一版靠异步回填缓存判断当前是不是已关注，第二次点的时候缓存还没回来，于是又关注了一次，而不是取消。现在点完立刻就地更新，还加了连点保护。<br>③ <b>通知红点不会再自己长回来</b>。以前点进「赞和收藏 / 评论和@」，红点看着消了，其实只改在内存里，刷新或换设备又都变回未读。现在标已读会写回服务端，只动你自己收到的那些，别人的通知碰不到。<br><b>① 关掉网页也能收推送了（这次的主菜）。</b>以前的通知只在网页开着的时候才弹——关掉标签页就等于聋了。现在换成真正的 Web Push：点赞、评论、私信、送礼，就算没开网页、手机锁屏，也会从系统通知栏弹出来。技术上绕了一圈：浏览器把「往哪台设备推」的地址交给页面，页面报给服务器；服务器每分钟扫一次有没有新通知，用私钥签名、加密后推过去，浏览器再把 Service Worker 叫醒弹通知——所以私钥只在服务端，网页里拿不到。<br><b>② 「我的」页照小红书重做了。</b>头像下面加了<b>资料 / 收藏 / 赞过</b>三个分段，点一下原地切换，下面是一排快捷胶囊（我的留言、回收站、通知设置、检查更新）。原来压在页脚的版本号、版权、网站作者三块收进了设置页的「关于」里——主页只留内容，不再像一张说明书。未登录时点「我的」，登录提示下面多了一行「联系作者」，找不到人时不用再翻。<br><b>③ 所有弹窗统一做了一遍。</b>遮罩从死黑换成带模糊的深色玻璃，卡片圆角、三层阴影、关闭按钮从文字「×」变成圆形按钮，输入框聚焦时会亮起主色光晕，主按钮带渐变和按压反馈。另外弹窗标题里的 📄🔔📢 这类 emoji 在部分安卓上会变成空心方框，现在统一剥掉了。<br><b>④ 登录 / 注册页重做。</b>顶部是渐变品牌图标 + 站名，登录注册改成胶囊滑块切换（带滑动动画），每个输入框左侧带图标，主按钮是渐变紫，底下补了一句条款说明。注册页的头像选择也从一行小字改成了可点的卡片。<br><br><span style="font-size:11px;">推送这块：数据库、函数、密钥、每分钟定时任务都已经在线上配好了，你这边不用动手。只有一点要说清楚——<b>iPhone 必须先「添加到主屏幕」，从桌面图标打开才能收到</b>；微信内置浏览器收不到，这是微信和苹果的限制，页面里会直接告诉用户该怎么做。详细说明和排查方法在 supabase/README-push.md。</span><br>⑤ <b>消息页那几个「方框」修好了</b>。💬 👥 👍 🔔 这类 emoji 在部分安卓机型和微信内置浏览器里会渲染成空心方框——「登录后查看消息」上面那个大圈里就是一个框。现在消息页、通知列表、登录提示里的图标全部换成内联 SVG，跟四宫格一样，不再挑机型。<br><br><span style="font-size:11px;">数据库脚本 <code>6-一键开通.sql</code> 已同步补上关注表的更新规则，<code>4-私信与关注.sql</code> 也是，重跑不会影响现有数据。</span>', type: 'fix' },
@@ -5950,7 +5988,7 @@
     if (st.keyword && si) si.value = st.keyword;
     currentGender = (st.gender === '男' || st.gender === '女') ? st.gender : '全部';
     document.querySelectorAll('.filter-btn').forEach(b => {
-      b.classList.toggle('active', (b.textContent || '').trim() === currentGender);
+      if (b.hasAttribute('data-gf')) b.classList.toggle('active', (b.textContent || '').trim() === currentGender);
     });
     const ss = document.getElementById('sortSelect');
     if (ss && st.sortBy) ss.value = st.sortBy;
@@ -13080,9 +13118,12 @@
   function userPageEdit() { closeUserPage(); setTimeout(function () { openEditProfileModal(); }, 170); }
   function userPagePublish() { closeUserPage(); switchTab('publish'); }
   function openProfileFromUserPage(id) {
+    // v6.9.94：以前是「先关主页，硬等 260ms，再开详情」。
+    // 那段空档里主页正在往下/往外收，用户看到的就是「上一张关到一半」的样子；
+    // 连点两张卡片时还会排出两个 setTimeout，内容先后跳一下。
+    // 现在打开详情时由 toggleModal 立刻把正在收的主页收干净，不用等了。
+    openDetail(id);
     closeUserPage();
-    // 等主页的关闭动画（220ms）走完再开详情，否则两个弹窗会重叠、详情被压在下面
-    setTimeout(function () { openDetail(id); }, 260);
   }
 
   // 主页数据（弹窗与「我的」内嵌页共用）
@@ -13236,9 +13277,30 @@
         '<div class="up-tab on" data-up-tab="posts" onclick="switchUpTab(this,\'posts\')">资料' + upNum(d.shown.length) + '</div>' +
         '<div class="up-tab" data-up-tab="fav" onclick="switchUpTab(this,\'fav\')">收藏' + upNum(favN) + '</div>' +
         '<div class="up-tab" data-up-tab="like" onclick="switchUpTab(this,\'like\')">赞过' + upNum(likeN) + '</div>' +
+        '<div class="up-tab" data-up-tab="view" onclick="switchUpTab(this,\'view\')">看过' + upNum(readViewHistory().length) + '</div>' +
       '</div>';
 
-    return head + bio + stats + quick + tabs +
+    // 完善度卡：只在自己主页出现，且满分时不显示（没什么可说的了）
+    const finP = (d.shown || [])[0] || null;
+    let fin = '';
+    if (!finP) {
+      fin = '<div class="up-fin" onclick="userPagePublish()">'
+        + '<div class="up-fin-top"><b>你还没有发布资料</b><span>去发一份 ›</span></div>'
+        + '<div class="up-fin-miss">发一份，别人才找得到你</div></div>';
+    } else {
+      const c = profileCompleteness(finP);
+      if (c.pct < 100) {
+        const idJs = typeof finP.id === 'number' ? String(finP.id)
+          : "'" + String(finP.id).replace(/'/g, '') + "'";
+        fin = '<div class="up-fin" onclick="openEditForm(' + idJs + ')">'
+          + '<div class="up-fin-top"><b>资料完善度 ' + c.pct + '%</b><span>去补全 ›</span></div>'
+          + '<div class="up-fin-bar"><i style="width:' + c.pct + '%"></i></div>'
+          + (c.missing.length ? '<div class="up-fin-miss">还差：' + c.missing.join('、') + '</div>' : '')
+          + '</div>';
+      }
+    }
+
+    return head + bio + stats + fin + quick + tabs +
       '<div class="up-sec" style="padding-top:0;"><div class="up-grid-wrap" id="upGridWrap">' + gridHtml + '</div></div>' +
       (foot ? '<div class="up-foot">' + foot + '</div>' : '');
   }
@@ -13247,7 +13309,9 @@
   function upGridHTML(list, isMe) {
     list = list || [];
     if (!list.length) {
-      return '<div class="up-empty">' + (isMe === false ? '还没有公开的资料' : '这里还空着，去逛逛别人的资料吧') + '</div>';
+      return '<div class="up-empty">' + (isMe === false
+        ? '还没有公开的资料'
+        : '还没有发布资料<br>点下面的 ＋ 发一份，别人才找得到你') + '</div>';
     }
     return list.slice(0, 60).map(function (p) {
       const ml = Array.isArray(p.mediaList) ? p.mediaList : [];
@@ -13269,9 +13333,52 @@
     }).join('');
   }
 
+  /* 浏览记录（v6.9.94）
+     小红书里「我浏览过的」是本地记录，这里也一样：存在这台设备上，
+     最多 60 条，同一份资料再看到就提到最前面。清浏览器数据会一起消失。 */
+  const VIEW_KEY = 'view_history_v1';
+  function readViewHistory() {
+    try {
+      const raw = localStorage.getItem(VIEW_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr.filter(function (x) { return x && x.id != null; }) : [];
+    } catch (e) { return []; }
+  }
+  function pushViewHistory(id) {
+    if (id == null) return;
+    const key = String(id);
+    const list = readViewHistory().filter(function (x) { return String(x.id) !== key; });
+    list.unshift({ id: key, t: Date.now() });
+    try { localStorage.setItem(VIEW_KEY, JSON.stringify(list.slice(0, 60))); } catch (e) {}
+  }
+  // 「3 分钟前看过」这种人话时间，只在浏览记录里用
+  function vhAgo(ts) {
+    const d = Date.now() - (ts || 0);
+    if (d < 60000) return '刚刚看过';
+    if (d < 3600000) return Math.floor(d / 60000) + ' 分钟前看过';
+    if (d < 86400000) return Math.floor(d / 3600000) + ' 小时前看过';
+    if (d < 7 * 86400000) return Math.floor(d / 86400000) + ' 天前看过';
+    const t = new Date(ts);
+    return (t.getMonth() + 1) + '月' + t.getDate() + '日看过';
+  }
+  function clearViewHistory() {
+    try { localStorage.removeItem(VIEW_KEY); } catch (e) {}
+    const wrap = document.getElementById('upGridWrap');
+    if (wrap) wrap.innerHTML = '<div class="up-list-empty">已经清空了<br>再看资料时会重新记起来</div>';
+    showToast('浏览记录已清空');
+  }
+  // 记录 → 还存在的资料，按记录顺序
+  function viewHistoryProfiles() {
+    const hist = readViewHistory();
+    const byId = {};
+    (appState.profiles || []).forEach(function (p) { byId[String(p.id)] = p; });
+    return hist.map(function (x) { return byId[String(x.id)]; })
+      .filter(function (p) { return p && !p.isHidden; });
+  }
+
   // 紧凑列表：赞过 / 收藏 共用。
   // 这两个 tab 是「回看」用的 —— 一屏能扫到 7~8 个人，比 3:4 的大格子实用。
-  function upListHTML(list, emptyText) {
+  function upListHTML(list, emptyText, tmap) {
     list = list || [];
     if (!list.length) return '<div class="up-list-empty">' + (emptyText || '这里还空着') + '</div>';
     return '<div class="up-list">' + list.slice(0, 80).map(function (p) {
@@ -13297,7 +13404,8 @@
           + '<div class="up-row-t">' + pf(p, '姓名', '未填')
             + tags.map(function (t) { return '<em>' + t + '</em>'; }).join('')
           + '</div>'
-          + '<div class="up-row-m">' + line2 + ' · ♡ ' + (p.likes || []).length + '</div>'
+          + '<div class="up-row-m">' + line2 + ' · '
+            + (tmap && tmap[String(p.id)] ? vhAgo(tmap[String(p.id)]) : '♡ ' + (p.likes || []).length) + '</div>'
         + '</div>'
         + '<div class="up-row-x"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
           + 'stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></div>'
@@ -13366,6 +13474,26 @@
     showToast('这个人已经不在了');
   }
 
+  /* 资料完善度（v6.9.94）
+     小红书那套「资料完善度」的思路：告诉用户还差哪几项，比反复弹窗催「快去完善」有用。
+     权重合计 100：文字项 92 分，有照片再给 8 分。 */
+  const __FIN_FIELDS = [
+    ['姓名', 10], ['性别', 8], ['年龄', 10], ['国家/城市', 10], ['身高', 6],
+    ['体重', 4], ['星座', 4], ['职业/学生', 7], ['性格', 9], ['兴趣爱好', 7],
+    ['生活习惯', 6], ['要求', 7], ['一句话介绍', 4]
+  ];
+  function profileCompleteness(p) {
+    if (!p) return { pct: 0, missing: [] };
+    let score = 0;
+    const missing = [];
+    __FIN_FIELDS.forEach(function (f) {
+      const v = String(pf(p, f[0], '') || '').trim();
+      if (v && v !== '-') score += f[1]; else missing.push(f[0]);
+    });
+    if ((p.mediaList || []).length > 0) score += 8; else missing.push('照片');
+    return { pct: Math.min(100, score), missing: missing };
+  }
+
   // 分段 tab 上的计数：0 就不显示，避免一片红色的「0」比内容还抢眼
   function upNum(n) {
     const v = Number(n) || 0;
@@ -13398,6 +13526,19 @@
         return !p.isHidden && (p.likes || []).some(function (x) { return String(x) === String(u.id); });
       });
       html = upListHTML(list, '还没点过赞<br>喜欢就点一下 ♡，这里会留个记录');
+    } else if (kind === 'view') {
+      const list = viewHistoryProfiles();
+      const hist = readViewHistory();
+      // 带时间的紧凑列表：告诉用户「什么时候看的」，比单纯一排图有用
+      const tmap = {};
+      hist.forEach(function (x) { tmap[String(x.id)] = x.t; });
+      const body = list.length
+        ? upListHTML(list, '', tmap)
+        : '<div class="up-list-empty">还没有看过谁的资料<br>点开一张卡片就会记在这里</div>';
+      html = (hist.length
+          ? '<div class="vh-bar"><span>' + list.length + ' 位 · 只保存在这台设备上</span>'
+            + '<button class="vh-clear" onclick="clearViewHistory()">清空</button></div>'
+          : '') + body;
     } else if (kind === 'cmt') {
       const d = userPageData(u.id);
       html = d.myComments.length ? d.myComments.slice(0, 40).map(function (x) {
@@ -14094,8 +14235,37 @@
 
   function filterGender(gender, btn) {
     currentGender = gender;
-    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
+    // 只清同一组的性别按钮：以前用全局 .filter-btn，会把「关注」那个独立开关一起清掉
+    const box = btn && btn.parentNode;
+    (box ? box.querySelectorAll('.filter-btn[data-gf]') : []).forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    renderCards();
+  }
+
+  /* 只看关注（v6.9.94）
+     和小红书一样：点一下只看关注的人，再点一下回到全部。
+     关注名单来自 __followCache，没有就先拉一次。 */
+  let __onlyFollow = false;
+  let __followFilterLoading = false;
+  async function toggleFollowFilter(btn) {
+    const me = getCurrentUser();
+    if (!me) { toggleModal('userModal', true); return; }
+    if (!dmReady()) { showAlert('关注功能还没开通：请在 Supabase 里跑一遍「4-私信与关注.sql」'); return; }
+    __onlyFollow = !__onlyFollow;
+    if (btn) btn.classList.toggle('active', __onlyFollow);
+    if (__onlyFollow) {
+      const c = __followCache[String(me.id)];
+      if (!c || !Array.isArray(c.following)) {
+        if (!__followFilterLoading) {
+          __followFilterLoading = true;
+          showToast('正在读取关注名单…');
+          try { await loadFollowStats(me.id); } catch (e) {}
+          __followFilterLoading = false;
+        }
+      }
+      const n = ((__followCache[String(me.id)] || {}).following || []).length;
+      if (!n) showToast('还没有关注任何人，看到喜欢的资料点「关注」');
+    }
     renderCards();
   }
 
@@ -14555,17 +14725,26 @@
     const container = document.getElementById('cardsContainer');
 
     // 首页只展示已通过且未隐藏的档案；待审核/已隐藏统一到独立管理视图
+    // 「只看关注」用的名单：没登录或没拉到数据时该开关自动失效，不至于整页空白
+    let followSet = null;
+    if (__onlyFollow) {
+      const me = getCurrentUser();
+      const fs = me ? ((__followCache[String(me.id)] || {}).following || []) : [];
+      followSet = new Set(fs.map(String));
+    }
     let filtered = (appState.profiles || []).filter(item => {
       if (item.status === 'pending' || item.isHidden || item.status === 'applied' || item._deleted === true) return false;
       const matchGender = currentGender === '全部' || item['性别'] === currentGender;
+      const matchFollow = !followSet || followSet.has(String(item.uploaderUid || ''));
       const fullStr = Object.values(item).filter(v => typeof v === 'string').join(' ').toLowerCase();
-      return matchGender && (!keyword || fullStr.includes(keyword));
+      return matchGender && matchFollow && (!keyword || fullStr.includes(keyword));
     });
 
     filtered = sortByPosition(filtered);
 
     if (filtered.length === 0) {
-      container.innerHTML = `<p style="grid-column: 1/-1; text-align:center; color: var(--text-muted); padding: 40px;">暂无匹配的嘉宾档案</p>`;
+      container.innerHTML = `<p style="grid-column: 1/-1; text-align:center; color: var(--text-muted); padding: 40px;">`
+        + (followSet ? '你关注的人还没有公开资料，<br>再逛逛、关注几个喜欢的吧' : '暂无匹配的嘉宾档案') + `</p>`;
       filteredTotal = 0;
       __lmItems = [];
       displayedCount = 0;
@@ -14580,7 +14759,7 @@
 
     // 筛选指纹变了（换性别/改排序/改搜索词）才回到第一批；数据轮询刷新等场景保留已滑出的内容，
     // 否则用户滑到第 40 张时被后台同步一冲，列表会突然缩回 12 张。
-    const sig = currentGender + '|' + sortBy + '|' + keyword;
+    const sig = currentGender + '|' + sortBy + '|' + keyword + '|' + (__onlyFollow ? 'F' : '');
     const reset = (sig !== __lmFilterSig);
     if (reset) { __lmFilterSig = sig; displayedCount = 0; }
     if (displayedCount <= 0) {
@@ -15416,6 +15595,9 @@
 
     currentDetailId = item.id;
     currentDetailMediaList = item.mediaList || [];
+    // 记一笔「看过谁」（v6.9.94）。只存在本机 localStorage，不上传，
+    // 也不会让对方知道你看了他 —— 隐私这块跟原来一样，别偷偷改成服务端。
+    try { pushViewHistory(item.id); } catch (e) {}
 
     const modalBody = document.getElementById('modalBody');
     modalBody.innerHTML = `
@@ -15554,6 +15736,54 @@
     }
   }
 
+  /* 双击大图点赞（v6.9.94）
+     小红书、抖音的招牌手势：双击图片冒一颗心。
+     麻烦在于同一张图单击是「看大图」，两者会抢事件。
+     做法和微信朋友圈一样：单击先压 250ms，期间来了第二次点击就当作双击，
+     把「看大图」撤掉，改成点赞 —— 换来的是不用在图上再加一个点赞按钮。 */
+  let __mvTapTimer = null;
+  let __mvTapIdx = -1;
+  function mvTapImage(idx, el) {
+    if (__mvTapTimer) {
+      clearTimeout(__mvTapTimer);
+      __mvTapTimer = null;
+      mvDoubleLike(el);
+      return;
+    }
+    __mvTapIdx = idx;
+    const openId = currentDetailId;
+    __mvTapTimer = setTimeout(function () {
+      __mvTapTimer = null;
+      // 这 250ms 里用户可能已经把详情关了、或者翻到别人那儿了，别再弹大图出来
+      const dm = document.getElementById('detailModal');
+      if (!dm || dm.style.display === 'none' || dm.classList.contains('closing')) return;
+      if (String(currentDetailId) !== String(openId)) return;
+      openLightbox(__mvTapIdx);
+    }, 250);
+  }
+  function mvDoubleLike(el) {
+    const item = appState.profiles.find(function (p) { return String(p.id) === String(currentDetailId); });
+    if (!item) return;
+    const me = getCurrentUser();
+    if (!me) { showAlert('请先登录，才能点赞'); toggleModal('userModal', true); return; }
+    // 心形先飞出来，别等接口回来 —— 手指按下去就得有反馈
+    mvHeartBurst(el);
+    // 已经赞过的：只播心形，不取消、不提示 —— 双击本来就是个「表达喜欢」的手势，
+    // 弹一句「已经赞过啦」反而打断情绪
+    if (!isLikedByMe(item)) toggleLike(item.id);
+  }
+  function mvHeartBurst(el) {
+    const stage = el && el.closest ? el.closest('.mv-stage') : null;
+    if (!stage) return;
+    const old = stage.querySelector('.mv-heart');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    const h = document.createElement('div');
+    h.className = 'mv-heart';
+    h.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 20.1s-7.3-4.6-7.3-9.5a4 4 0 0 1 7.3-2.4 4 4 0 0 1 7.3 2.4c0 4.9-7.3 9.5-7.3 9.5z" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+    stage.appendChild(h);
+    setTimeout(function () { if (h.parentNode) h.parentNode.removeChild(h); }, 780);
+  }
+
   function renderGallery() {
     const viewer = document.getElementById('mainViewer');
     const thumbBar = document.getElementById('thumbBar');
@@ -15580,7 +15810,7 @@
            </div>`
         : `<div class="mv-stage">
              <div class="mv-blur" style="background-image:url('${safeMediaUrl(m.url)}')"></div>
-             <img src="${safeMediaUrl(m.url)}" alt="大图" loading="${idx === mainIdx ? 'eager' : 'lazy'}" decoding="async" style="cursor:zoom-in;" onclick="openLightbox(${idx})">
+             <img src="${safeMediaUrl(m.url)}" alt="大图" loading="${idx === mainIdx ? 'eager' : 'lazy'}" decoding="async" style="cursor:zoom-in;" onclick="event.stopPropagation(); mvTapImage(${idx}, this)">
            </div>`;
       return `<div class="mv-slide" data-idx="${idx}">${inner}</div>`;
     }).join('');
@@ -16353,6 +16583,28 @@
           try { toggleModal('customDialog', false); } catch (e) {}
         }
       }
+      /* v6.9.94 修「关了 A 立刻开 B，B 会跟着 A 一起消失」：
+         关弹窗不是立刻隐藏，而是先播 0.22s 收回动画，再靠 animationend
+         加一个 340ms 兜底定时器把 display 设为 none。
+         问题就在那个兜底定时器 —— 它不认人。快速关掉 A 再打开 B（很多时候
+         A、B 是同一个 detailModal，只是内容换了人），定时器照样在三秒后
+         把元素 display:none 掉，于是刚打开的 B 凭空消失，用户看到的是
+         「上一个关到一半的样子」。这里给每次打开/关闭发一个递增令牌，
+         关闭回调只在自己那一轮还有效时才动手。 */
+      modal.__openSeq = (modal.__openSeq || 0) + 1;
+
+      /* 顺手把别的、正在播收回动画的弹窗立刻收干净。
+         不这么做的话，上一张的淡出会和这一张的淡入叠在一起 —— 视觉上就是
+         两个弹窗同时出现，也就是用户说的「里外一个关掉的阶段」。 */
+      try {
+        document.querySelectorAll('.modal-overlay.closing').forEach(function (other) {
+          if (other === modal) return;
+          other.classList.remove('closing');
+          other.style.display = 'none';
+          if (window.__modalOpenSet) window.__modalOpenSet.delete(other.id);
+        });
+      } catch (e) {}
+
       modal.classList.remove('closing');
       modal.style.display = 'flex';
       // 最后打开的那个永远在最前面
@@ -16365,14 +16617,18 @@
     }
     // 关闭：先播收回动画，结束后再隐藏（带兜底定时器，防止动画未触发时卡住）
     if (modal.style.display === 'none') return;
+    const seq = (modal.__openSeq = (modal.__openSeq || 0) + 1);
     modal.classList.add('closing');
     let finished = false;
     const done = function () {
       if (finished) return;
       finished = true;
+      modal.removeEventListener('animationend', onEnd);
+      // 这一轮关闭已经过期（期间元素又被打开了）：什么都不做，
+      // 尤其不能把 display 改成 none —— 那正是「刚打开就消失」的元凶。
+      if (modal.__openSeq !== seq) return;
       modal.style.display = 'none';
       modal.classList.remove('closing');
-      modal.removeEventListener('animationend', onEnd);
       // 所有弹窗都关完后，再把底部导航放回来
       if (window.__modalOpenSet) {
         window.__modalOpenSet.delete(id);
