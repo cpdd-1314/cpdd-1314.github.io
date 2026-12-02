@@ -27,7 +27,7 @@
 
   <!-- 数据同步层：优先 Supabase 实时，未配置或不可达时自动降级为 GitHub 轮询。
        单独成文件而不是内联，是为了让 admin.html 也能复用同一套读写逻辑。 -->
-  <script src="sync.js?v=6.9.89" onerror="window.__SYNC_MISSING__=true"></script>
+  <script src="sync.js?v=6.9.90" onerror="window.__SYNC_MISSING__=true"></script>
 
   <!-- 搜索与分享信息 -->
   <meta name="description" content="全球找对象 —— 面向全球华人的公开交友资料展示平台。真人照片视频、城市筛选、条件说清、人工审核，加微信或进群直接联系。">
@@ -3954,9 +3954,9 @@ window.__glassBootDone = function () {
   //   ✨ 一般新功能       → +0.1.0
   //   🔥 超大改动         → +1.0.0
   //   🔥🔥 超级大改动     → +1.0.0.0（四位版本号，整站级重构）
-  const APP_VERSION = '6.9.89';
+  const APP_VERSION = '6.9.90';
   const CHANGELOG = [
-    { v: '6.9.89', d: '2026-12-03', note: '<b>私信和关注现在真的能用了。</b><br><br>上一版把注册修好之后，我顺着把「需要写入权限」这件事又过了一遍，发现私信 / 关注这两块还缺东西：<br>① <b>重复关注会报错</b>。关注用的是 upsert，已经关注过再点一次，数据库走的是更新分支，而关注表当时只有读、写、删三条规则，没有更新规则，于是弹「操作失败」。现在补上了，重复关注变成什么都不做。<br>② <b>连点两下「关注」会把取消吃掉</b>。第一版靠异步回填缓存判断当前是不是已关注，第二次点的时候缓存还没回来，于是又关注了一次，而不是取消。现在点完立刻就地更新，还加了连点保护。<br>③ <b>消息页那几个「方框」修好了</b>。💬 👥 👍 🔔 这类 emoji 在部分安卓机型和微信内置浏览器里会渲染成空心方框——「登录后查看消息」上面那个大圈里就是一个框。现在消息页、通知列表、登录提示里的图标全部换成内联 SVG，跟四宫格一样，不再挑机型。<br><br><span style="font-size:11px;">数据库脚本 <code>6-一键开通.sql</code> 已同步补上关注表的更新规则，<code>4-私信与关注.sql</code> 也是，重跑不会影响现有数据。</span>', type: 'fix' },
+    { v: '6.9.90', d: '2026-12-03', note: '<b>私信和关注现在真的能用了。</b><br><br>上一版把注册修好之后，我顺着把「需要写入权限」这件事又过了一遍，发现私信 / 关注这两块还缺东西：<br>① <b>重复关注会报错</b>。关注用的是 upsert，已经关注过再点一次，数据库走的是更新分支，而关注表当时只有读、写、删三条规则，没有更新规则，于是弹「操作失败」。现在补上了，重复关注变成什么都不做。<br>② <b>连点两下「关注」会把取消吃掉</b>。第一版靠异步回填缓存判断当前是不是已关注，第二次点的时候缓存还没回来，于是又关注了一次，而不是取消。现在点完立刻就地更新，还加了连点保护。<br>③ <b>通知红点不会再自己长回来</b>。以前点进「赞和收藏 / 评论和@」，红点看着消了，其实只改在内存里，刷新或换设备又都变回未读。现在标已读会写回服务端，只动你自己收到的那些，别人的通知碰不到。<br>④ <b>消息页那几个「方框」修好了</b>。💬 👥 👍 🔔 这类 emoji 在部分安卓机型和微信内置浏览器里会渲染成空心方框——「登录后查看消息」上面那个大圈里就是一个框。现在消息页、通知列表、登录提示里的图标全部换成内联 SVG，跟四宫格一样，不再挑机型。<br><br><span style="font-size:11px;">数据库脚本 <code>6-一键开通.sql</code> 已同步补上关注表的更新规则，<code>4-私信与关注.sql</code> 也是，重跑不会影响现有数据。</span>', type: 'fix' },
     { v: '6.9.86', d: '2026-12-03', note: '<b>注册又能用了</b>——这是这次最要紧的一条。<br><br>① <b>注册失败：写入密钥未配置</b>。注册、签到、兑换码、兑红包、送金币、改密码，这六件事原来都是同一个写法：把整份数据读到内存、改一个字段、再整份写回。整份写回要管理员写入密钥，普通访客手里只有公开密钥，所以第一个动作「注册」就把新用户挡在门外，后面五个更是一个都用不了。现在都改走服务端通道：只动自己那一条记录，金豆金额、连签天数由数据库算，客户端既改不了别人的、也刷不出钱。<br>② <b>报错说人话</b>。昵称重复不再顺带一句「请检查网络后重试」（明明不是网络问题）；通道没建好会直接告诉你跑哪份 SQL。<br>③ 普通账号误触到「需要整份写入」的功能时，提示改成「这个操作需要管理员写入权限」，不再丢一句写入密钥未配置让人瞎猜。<br><br><span style="font-size:11px;">上线前要在 Supabase 的 SQL Editor 里跑一遍 <code>5-注册与金币.sql</code>，否则注册会提示「账号功能还没开通」。跑完刷新页面即可，可重复执行。</span>', type: 'fix' },
     { v: '6.9.85', d: '2026-12-03', note: '修掉两个用着难受的地方。<br><br>① <b>点赞 / 收藏不再「闪一下」了</b>。以前点完赞，服务端一推送过来，整张详情卡就被重新拼一遍——图片重新解码、留言区滚回顶部、你在哪看就丢到哪。现在只把<b>按钮上的数字</b>和<b>有新留言的列表</b>补一下，正文和图片一动不动，滚动位置也不跳。顺带修了个更烦的：详情关掉以后，<code>currentDetailId</code> 还留着，别人一点赞，详情会<b>自己弹出来</b>。<br>② <b>管理员点赞也走快通道了</b>。以前管理员手里有写入密钥，点个赞要先读一遍整库（近 1MB）、改内存、再写回整库，慢且重。现在跟普通用户一样只改那一行。<br>③ <b>「退出更新模式」不会再卡住</b>。这个按钮要写整份数据，得有写入密钥；换了设备、清了缓存、或者只在另一个标签页登录过，密钥就没了，一点就报<b>写入密钥未配置</b>——人被锁在维护页里出不来。现在会当场问一次后台密码，去 Supabase 换回密钥再接着做，换到的密钥记在这台设备上，下次不用再输。<br>④ 维护遮罩的层级是 10 万，把所有弹窗（950 起）都压在底下了：在维护页上点按钮弹出的框其实一直看不见。现在维护模式下弹窗自动提到遮罩之上。<br>⑤ 顺手修：「清理缓存」不会再把写入密钥清掉（那等于把管理员变成只读）。', type: 'fix' },
     { v: '6.9.84', d: '2026-12-03', note: '「我的」页原来堆在底下的<b>「更多」折叠区</b>和单独一块「性能设置」，现在合成一个真正的<b>设置页</b>，跟小红书一样：浅灰底、分组白卡片、一行一项，右边是当前值加箭头。<br><br>入口在「我的」页右上角那枚 <b>≡</b>，跟小红书自己的主页一个位置。里面分四组——<br>· <b>账号</b>：编辑资料 / 修改密码 / 我的收藏（带条数）/ 回收站（带条数，点进去看，能恢复也能彻底删）<br>· <b>消息</b>：私信与互动 / 通知中心（未读红点）/ 通知设置（系统通知能不能用，直接标出来）<br>· <b>通用</b>：流畅度（帧率档位单独一页，说明白了「档位高于屏幕不会更快」）/ 清理缓存（显示实际占用，点一下清掉）<br>· <b>关于</b>：关于我们 / 使用条款 / 检查更新<br><br>最底下是<b>退出登录</b>，红字居中，跟小红书一样。<br><br><b>检查更新</b>这次是真干活：直接读线上页面里的版本号，跟你手机上的比，不一致就问你一句「要现在刷新吗」——以后不用再教人长按强刷了。<br><b>清理缓存</b>只清能再生的东西，登录状态、主题、通知偏好一律留着，不会把人踢下线。<br><br><span style="font-size:11px;">顺手把「更多」那块里重复的入口并掉了；设置页层级压在底部导航上面、弹窗下面，所以在设置里点「通知设置」，弹出来的框照常盖在最上层。</span>', type: 'major' },
@@ -13547,6 +13547,8 @@ window.__glassBootDone = function () {
     if (!u) { list.innerHTML = ''; return; }
     if (section === 'follow') { renderFollowSection(); return; }
 
+    const markedIds = [];   // 这一轮刚标成已读的 id，渲染完统一写回服务端
+
     let notifs = (appState.notifications || []).filter(function (n) { return String(n.toUid) === String(u.id); });
     if (section === 'like') notifs = notifs.filter(function (n) { return n.type === 'like' || n.type === 'favorite'; });
     else if (section === 'comment') notifs = notifs.filter(function (n) { return n.type === 'comment'; });
@@ -13572,7 +13574,7 @@ window.__glassBootDone = function () {
       // 结果点进「赞和收藏」会把还没看的评论也一起吃掉。
       const matches = section === 'like' ? (n.type === 'like' || n.type === 'favorite')
         : section === 'comment' ? (n.type === 'comment') : true;
-      if (matches && !n.read) n.read = true;
+      if (matches && !n.read) { n.read = true; markedIds.push(String(n.id)); }
       const clickFn = isReview ? 'openRewriteFromNotif()' : isGift ? "switchTab('profile')" : 'notifOpenProfile(' + n.profileId + ')';
       return '<div class="notif-item" style="' + ((isReview || isGift) ? 'cursor:pointer;' : '') + '" onclick="' + clickFn + '">' +
         '<span class="notif-dot"></span>' +
@@ -13585,6 +13587,10 @@ window.__glassBootDone = function () {
     // 标记已读后同步角标
     updateInboxBadge();
     refreshMsgIcons();
+    // 以前只改内存里的 read，一刷新红点就回来了。现在落库一次，换设备也不会复发。
+    if (markedIds.length && useUserChannel()) {
+      SyncLayer.userAction('notif_read', u.id, { ids: markedIds }).catch(function () { });
+    }
   }
 
   function notifOpenProfile(profileId) {
