@@ -80,7 +80,11 @@
       padding: 24px 16px 80px;
       line-height: 1.5;
     }
-    @media (max-width: 768px) { body { padding: 16px 12px calc(94px + env(safe-area-inset-bottom, 0px)); } }
+    @media (max-width: 768px) {
+      body { padding: 16px 12px calc(94px + env(safe-area-inset-bottom, 0px)); }
+      /* iOS 上 background-attachment: fixed 会跟着滚动反复重绘，小屏改回普通附着 */
+      body { background-attachment: scroll; }
+    }
     .container { max-width: 1100px; margin: 0 auto; }
 
     header {
@@ -1314,7 +1318,7 @@
     .up-ava { width: 80px; height: 80px; border-radius: 50%; overflow: hidden; flex-shrink: 0; background: #fff; border: 3px solid #fff; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
     .up-id { flex: 1; min-width: 0; padding-bottom: 2px; }
     .up-id h1 { font-size: 19px; font-weight: 800; letter-spacing: -.2px; margin: 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; color: #1a1a1a; }
-    .up-badge { font-size: 10px; font-weight: 600; color: #a16207; background: #fdf3e3; border-radius: 999px; padding: 2px 7px; }
+    .up-badge { font-size: 10px; font-weight: 700; color: #7C3AED; background: #F1E9FF; border-radius: 999px; padding: 2px 7px; }
     .up-sub { font-size: 12px; color: #9a9a9a; margin-top: 4px; line-height: 1.5; }
     .up-actions { flex-shrink: 0; display: flex; gap: 6px; padding-bottom: 4px; }
     .up-actions .btn { font-size: 12px; padding: 6px 12px; }
