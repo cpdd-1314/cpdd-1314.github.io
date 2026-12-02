@@ -13236,7 +13236,7 @@
     if (!isMe) {
       return head + bio + stats +
         '<div class="up-sec"><h3>Ta 的资料' + (d.shown.length ? ' <small>' + d.shown.length + ' 份</small>' : '') + '</h3>' +
-          '<div class="up-grid">' + gridHtml + '</div></div>' +
+          gridHtml + '</div>' +
         '<div class="up-sec"><h3>Ta 的留言' + (d.myComments.length ? ' <small>' + d.myComments.length + ' 条</small>' : '') + '</h3>' +
           '<div>' + cmtHtml + '</div></div>' +
         (foot ? '<div class="up-foot">' + foot + '</div>' : '');
@@ -13313,7 +13313,8 @@
         ? '还没有公开的资料'
         : '还没有发布资料<br>点下面的 ＋ 发一份，别人才找得到你') + '</div>';
     }
-    return list.slice(0, 60).map(function (p) {
+    // 注意要有 .up-grid 这层包裹：少了它，卡片会变成一行一张、撑满整屏
+    return '<div class="up-grid">' + list.slice(0, 60).map(function (p) {
       const ml = Array.isArray(p.mediaList) ? p.mediaList : [];
       const first = ml[0] || null;
       let cover = '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#c8c8c8;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" style="width:26px;height:26px;"><rect x="3.4" y="4.6" width="17.2" height="14.8" rx="2.4"/><circle cx="8.6" cy="9.6" r="1.5"/><path d="M4.2 17.2l4.6-4.2 3.4 3 3-2.6 4.4 4"/></svg></div>';
@@ -13330,7 +13331,7 @@
         '<div class="up-item-t">' + escapeHtml(pf(p, '姓名', '未填')) + '</div>' +
         '<div class="up-item-m">' + escapeHtml(metaBits + hiddenTag) + ' · ♡ ' + (p.likes || []).length + '</div>' +
         '</div>';
-    }).join('');
+    }).join('') + '</div>';
   }
 
   /* 浏览记录（v6.9.94）
