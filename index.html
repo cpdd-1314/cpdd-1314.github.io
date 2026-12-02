@@ -16421,7 +16421,12 @@ window.__glassBootDone = function () {
   function dmErrText(e) {
     const m = (e && e.message) || String(e || '');
     if (m.indexOf('supabase_disabled') >= 0) return '站点还没接上数据库，私信暂时用不了';
-    if (m.indexOf('4-私信与关注.sql') >= 0) return '私信功能还没开通：请在 Supabase 里跑一遍「4-私信与关注.sql」';
+    // 表还没建时 PostgREST 会回 PGRST205 / 404，原文是一大段英文 JSON，
+    // 直接甩给用户没用，这里统一换成「去跑那份 SQL」
+    if (m.indexOf('4-私信与关注.sql') >= 0 || m.indexOf('PGRST205') >= 0
+      || m.indexOf('Could not find the table') >= 0 || m.indexOf('HTTP 404') >= 0) {
+      return '私信功能还没开通：请在 Supabase 里跑一遍「4-私信与关注.sql」';
+    }
     return m || '网络出了点问题，稍后再试';
   }
   function dmUserName(uid) {
