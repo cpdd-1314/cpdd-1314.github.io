@@ -27,7 +27,7 @@
 
   <!-- 数据同步层：优先 Supabase 实时，未配置或不可达时自动降级为 GitHub 轮询。
        单独成文件而不是内联，是为了让 admin.html 也能复用同一套读写逻辑。 -->
-  <script src="sync.js?v=6.9.88" onerror="window.__SYNC_MISSING__=true"></script>
+  <script src="sync.js?v=6.9.89" onerror="window.__SYNC_MISSING__=true"></script>
 
   <!-- 搜索与分享信息 -->
   <meta name="description" content="全球找对象 —— 面向全球华人的公开交友资料展示平台。真人照片视频、城市筛选、条件说清、人工审核，加微信或进群直接联系。">
@@ -2291,6 +2291,12 @@
     .dm-empty { text-align: center; color: var(--text-muted); font-size: 12.5px;
       padding: 34px 12px; line-height: 1.9; }
     .dm-empty b { display: block; font-size: 26px; margin-bottom: 8px; }
+    .msg-ico { display: inline-flex; align-items: center; justify-content: center; vertical-align: -5px; }
+    .msg-ico svg { width: 100%; height: 100%; display: block; }
+    .dm-empty .msg-ico { color: #c9ccd6; margin: 0 auto 10px; }
+    .msg-n-ico { display: inline-flex; align-items: center; justify-content: center;
+      width: 34px; height: 34px; border-radius: 50%; flex: 0 0 34px; margin-right: 2px; }
+    .msg-n-ico svg { width: 18px; height: 18px; display: block; }
 
     /* —— 子页（赞和收藏 / 评论 / 关注 / 通知）—— */
     .msg-sub-head { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
@@ -2577,7 +2583,7 @@ window.__glassBootDone = function () {
   <h2>发布我的资料</h2>
   <div id="publishNeedLogin" style="display:none;">
     <div class="login-prompt">
-      <div class="login-prompt-icon">📤</div>
+      <div class="login-prompt-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="width:34px;height:34px;color:#3b82f6;"><path d="M12 16V4.6"/><path d="M7.4 9.2L12 4.6l4.6 4.6"/><path d="M4.4 15v3.6a1.6 1.6 0 0 0 1.6 1.6h12a1.6 1.6 0 0 0 1.6-1.6V15"/></svg></div>
       <h3>登录后发布资料</h3>
       <p>资料会关联到你的账号：被点赞、评论、收藏时收到通知，也能随时在「我的」里修改或下架</p>
       <div class="login-prompt-btns">
@@ -2620,7 +2626,7 @@ window.__glassBootDone = function () {
 
   <div id="inboxNeedLogin" style="display:none;">
     <div class="login-prompt">
-      <div class="login-prompt-icon">💬</div>
+      <div class="login-prompt-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" style="width:34px;height:34px;color:#3b82f6;"><path d="M21 11.7c0 4-3.9 7.3-8.7 7.3-1 0-2-.1-2.9-.4L4 20.5l1.4-3.9A6.9 6.9 0 0 1 3.6 11.7C3.6 7.7 7.5 4.4 12.3 4.4S21 7.7 21 11.7z"/></svg></div>
       <h3>登录后查看消息</h3>
       <p>收到点赞、评论、私信时，我们会第一时间通知你</p>
       <div class="login-prompt-btns">
@@ -2666,7 +2672,7 @@ window.__glassBootDone = function () {
   <!-- v6.9.80：这一页直接就是自己的主页，顶部不再重复「我的」标题 -->
   <div id="profileNeedLogin" style="display:none;">
     <div class="login-prompt">
-      <div class="login-prompt-icon">👤</div>
+      <div class="login-prompt-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="width:34px;height:34px;color:#3b82f6;"><circle cx="12" cy="8.4" r="3.6"/><path d="M4.6 20.2c0-3.6 3.3-6 7.4-6s7.4 2.4 7.4 6"/></svg></div>
       <h3>登录后管理个人主页</h3>
       <p>查看收藏、留言、发布记录，管理你的嘉宾资料</p>
       <div class="login-prompt-btns">
@@ -3948,9 +3954,9 @@ window.__glassBootDone = function () {
   //   ✨ 一般新功能       → +0.1.0
   //   🔥 超大改动         → +1.0.0
   //   🔥🔥 超级大改动     → +1.0.0.0（四位版本号，整站级重构）
-  const APP_VERSION = '6.9.88';
+  const APP_VERSION = '6.9.89';
   const CHANGELOG = [
-    { v: '6.9.88', d: '2026-12-03', note: '<b>私信和关注现在真的能用了。</b><br><br>上一版把注册修好之后，我顺着把「需要写入权限」这件事又过了一遍，发现私信 / 关注这两块还缺东西：<br>① <b>重复关注会报错</b>。关注用的是 upsert，已经关注过再点一次，数据库走的是更新分支，而关注表当时只有读、写、删三条规则，没有更新规则，于是弹「操作失败」。现在补上了，重复关注变成什么都不做。<br>② <b>连点两下「关注」会把取消吃掉</b>。第一版靠异步回填缓存判断当前是不是已关注，第二次点的时候缓存还没回来，于是又关注了一次，而不是取消。现在点完立刻就地更新，还加了连点保护。<br><br><span style="font-size:11px;">这次改动全部在数据库和服务端脚本里，页面代码只动了关注按钮那一小段。<code>6-一键开通.sql</code> 已同步更新，重新跑一遍也不会影响现有数据。</span>', type: 'fix' },
+    { v: '6.9.89', d: '2026-12-03', note: '<b>私信和关注现在真的能用了。</b><br><br>上一版把注册修好之后，我顺着把「需要写入权限」这件事又过了一遍，发现私信 / 关注这两块还缺东西：<br>① <b>重复关注会报错</b>。关注用的是 upsert，已经关注过再点一次，数据库走的是更新分支，而关注表当时只有读、写、删三条规则，没有更新规则，于是弹「操作失败」。现在补上了，重复关注变成什么都不做。<br>② <b>连点两下「关注」会把取消吃掉</b>。第一版靠异步回填缓存判断当前是不是已关注，第二次点的时候缓存还没回来，于是又关注了一次，而不是取消。现在点完立刻就地更新，还加了连点保护。<br>③ <b>消息页那几个「方框」修好了</b>。💬 👥 👍 🔔 这类 emoji 在部分安卓机型和微信内置浏览器里会渲染成空心方框——「登录后查看消息」上面那个大圈里就是一个框。现在消息页、通知列表、登录提示里的图标全部换成内联 SVG，跟四宫格一样，不再挑机型。<br><br><span style="font-size:11px;">数据库脚本 <code>6-一键开通.sql</code> 已同步补上关注表的更新规则，<code>4-私信与关注.sql</code> 也是，重跑不会影响现有数据。</span>', type: 'fix' },
     { v: '6.9.86', d: '2026-12-03', note: '<b>注册又能用了</b>——这是这次最要紧的一条。<br><br>① <b>注册失败：写入密钥未配置</b>。注册、签到、兑换码、兑红包、送金币、改密码，这六件事原来都是同一个写法：把整份数据读到内存、改一个字段、再整份写回。整份写回要管理员写入密钥，普通访客手里只有公开密钥，所以第一个动作「注册」就把新用户挡在门外，后面五个更是一个都用不了。现在都改走服务端通道：只动自己那一条记录，金豆金额、连签天数由数据库算，客户端既改不了别人的、也刷不出钱。<br>② <b>报错说人话</b>。昵称重复不再顺带一句「请检查网络后重试」（明明不是网络问题）；通道没建好会直接告诉你跑哪份 SQL。<br>③ 普通账号误触到「需要整份写入」的功能时，提示改成「这个操作需要管理员写入权限」，不再丢一句写入密钥未配置让人瞎猜。<br><br><span style="font-size:11px;">上线前要在 Supabase 的 SQL Editor 里跑一遍 <code>5-注册与金币.sql</code>，否则注册会提示「账号功能还没开通」。跑完刷新页面即可，可重复执行。</span>', type: 'fix' },
     { v: '6.9.85', d: '2026-12-03', note: '修掉两个用着难受的地方。<br><br>① <b>点赞 / 收藏不再「闪一下」了</b>。以前点完赞，服务端一推送过来，整张详情卡就被重新拼一遍——图片重新解码、留言区滚回顶部、你在哪看就丢到哪。现在只把<b>按钮上的数字</b>和<b>有新留言的列表</b>补一下，正文和图片一动不动，滚动位置也不跳。顺带修了个更烦的：详情关掉以后，<code>currentDetailId</code> 还留着，别人一点赞，详情会<b>自己弹出来</b>。<br>② <b>管理员点赞也走快通道了</b>。以前管理员手里有写入密钥，点个赞要先读一遍整库（近 1MB）、改内存、再写回整库，慢且重。现在跟普通用户一样只改那一行。<br>③ <b>「退出更新模式」不会再卡住</b>。这个按钮要写整份数据，得有写入密钥；换了设备、清了缓存、或者只在另一个标签页登录过，密钥就没了，一点就报<b>写入密钥未配置</b>——人被锁在维护页里出不来。现在会当场问一次后台密码，去 Supabase 换回密钥再接着做，换到的密钥记在这台设备上，下次不用再输。<br>④ 维护遮罩的层级是 10 万，把所有弹窗（950 起）都压在底下了：在维护页上点按钮弹出的框其实一直看不见。现在维护模式下弹窗自动提到遮罩之上。<br>⑤ 顺手修：「清理缓存」不会再把写入密钥清掉（那等于把管理员变成只读）。', type: 'fix' },
     { v: '6.9.84', d: '2026-12-03', note: '「我的」页原来堆在底下的<b>「更多」折叠区</b>和单独一块「性能设置」，现在合成一个真正的<b>设置页</b>，跟小红书一样：浅灰底、分组白卡片、一行一项，右边是当前值加箭头。<br><br>入口在「我的」页右上角那枚 <b>≡</b>，跟小红书自己的主页一个位置。里面分四组——<br>· <b>账号</b>：编辑资料 / 修改密码 / 我的收藏（带条数）/ 回收站（带条数，点进去看，能恢复也能彻底删）<br>· <b>消息</b>：私信与互动 / 通知中心（未读红点）/ 通知设置（系统通知能不能用，直接标出来）<br>· <b>通用</b>：流畅度（帧率档位单独一页，说明白了「档位高于屏幕不会更快」）/ 清理缓存（显示实际占用，点一下清掉）<br>· <b>关于</b>：关于我们 / 使用条款 / 检查更新<br><br>最底下是<b>退出登录</b>，红字居中，跟小红书一样。<br><br><b>检查更新</b>这次是真干活：直接读线上页面里的版本号，跟你手机上的比，不一致就问你一句「要现在刷新吗」——以后不用再教人长按强刷了。<br><b>清理缓存</b>只清能再生的东西，登录状态、主题、通知偏好一律留着，不会把人踢下线。<br><br><span style="font-size:11px;">顺手把「更多」那块里重复的入口并掉了；设置页层级压在底部导航上面、弹窗下面，所以在设置里点「通知设置」，弹出来的框照常盖在最上层。</span>', type: 'major' },
@@ -13546,10 +13552,10 @@ window.__glassBootDone = function () {
     else if (section === 'comment') notifs = notifs.filter(function (n) { return n.type === 'comment'; });
 
     if (notifs.length === 0) {
-      const ico = section === 'like' ? '👍' : section === 'comment' ? '💬' : '🔔';
+      const ico = section === 'like' ? msgIco('like', 34) : section === 'comment' ? msgIco('chat', 34) : msgIco('bell', 34);
       const tip = section === 'like' ? '还没有人赞过你'
         : section === 'comment' ? '还没有人给你留言' : '这里还空着';
-      list.innerHTML = '<div class="dm-empty"><b>' + ico + '</b>' + tip
+      list.innerHTML = '<div class="dm-empty">' + ico + tip
         + '<br>当别人点赞 / 收藏 / 留言你发布的嘉宾资料时，会出现在这里</div>';
       return;
     }
@@ -13557,7 +13563,9 @@ window.__glassBootDone = function () {
       const t = new Date(n.time);
       const pad = function(x) { return String(x).padStart(2, '0'); };
       const ts = (t.getMonth() + 1) + '月' + t.getDate() + '日 ' + t.getHours() + ':' + pad(t.getMinutes());
-      const icon = n.type === 'like' ? '👍' : n.type === 'favorite' ? '⭐' : n.type === 'comment' ? '💬' : n.type === 'review' ? '📝' : n.type === 'gift' ? '🎁' : '🔔';
+      const icon = msgIco(n.type === 'like' ? 'like' : n.type === 'favorite' ? 'star'
+        : n.type === 'comment' ? 'chat' : n.type === 'review' ? 'memo'
+        : n.type === 'gift' ? 'gift' : 'bell', 18);
       const isReview = n.type === 'review';
       const isGift = n.type === 'gift';
       // 只看这一类的就只标这一类已读 —— 以前是整个列表全标，
@@ -13568,7 +13576,7 @@ window.__glassBootDone = function () {
       const clickFn = isReview ? 'openRewriteFromNotif()' : isGift ? "switchTab('profile')" : 'notifOpenProfile(' + n.profileId + ')';
       return '<div class="notif-item" style="' + ((isReview || isGift) ? 'cursor:pointer;' : '') + '" onclick="' + clickFn + '">' +
         '<span class="notif-dot"></span>' +
-        '<span style="font-size:20px; line-height:1.2;">' + icon + '</span>' +
+        '<span class="msg-n-ico" style="background:#f2f3f7; color:#6b7280;">' + icon + '</span>' +
         '<div style="flex:1;">' +
         '<div><b>' + escapeHtml(n.actorName) + '</b> <span style="color:var(--text);">' + escapeHtml(n.text) + '</span></div>' +
         '<div style="font-size:11px; color:var(--text-muted); margin-top:2px;">' + ts + (isReview ? ' · 点此去重新填写' : '') + '</div>' +
@@ -16959,6 +16967,22 @@ window.__glassBootDone = function () {
   // 会渲染成一个空心方框，「🔥3」直接变成「□3」，火花的意思就没了。
   var DM_FIRE_SVG = '<svg viewBox="5 1 14 14.2" fill="currentColor" aria-hidden="true"><path d="M12 2.2s4.3 4.3 4.3 8.2a4.3 4.3 0 11-8.6 0c0-1.7.7-3.1 1.6-4.3.3 1.4 1 2.2 1.9 2.5-.3-2.3.1-4.4.8-6.4z"/></svg>';
 
+  // 消息中心的小图标同样用内联 SVG：👍 / 💬 / 🔔 这类 emoji 在部分安卓机型
+  // 和微信内置浏览器里会变成空心方框，列表里一排「□□□」等于没有图标。
+  var MSG_ICO = {
+    like:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v10H4a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1h3z"/><path d="M7 10l4.2-6.2a1.6 1.6 0 0 1 1.4-.8c1 0 1.8.9 1.7 1.9l-.4 3.1h4.3a2 2 0 0 1 2 2.3l-1 6a2 2 0 0 1-2 1.7H7"/></svg>',
+    star:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3.5l2.7 5.4 6 .9-4.3 4.2 1 6-5.4-2.8-5.4 2.8 1-6L3.3 9.8l6-.9z"/></svg>',
+    chat:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M21 11.7c0 4-3.9 7.3-8.7 7.3-1 0-2-.1-2.9-.4L4 20.5l1.4-3.9A6.9 6.9 0 0 1 3.6 11.7C3.6 7.7 7.5 4.4 12.3 4.4S21 7.7 21 11.7z"/></svg>',
+    bell:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 1 0-12 0c0 5.2-2 6.7-2 6.7h16s-2-1.5-2-6.7z"/><path d="M10.3 19a2 2 0 0 0 3.4 0"/></svg>',
+    gift:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M20 12v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-8"/><path d="M3 8h18v4H3z"/><path d="M12 8v13"/><path d="M12 8S10.5 3.5 8.2 3.5A2.2 2.2 0 0 0 8.2 8"/><path d="M12 8s1.5-4.5 3.8-4.5A2.2 2.2 0 0 1 15.8 8"/></svg>',
+    people: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M2.8 20c0-3.4 2.8-5.6 6.2-5.6s6.2 2.2 6.2 5.6"/><path d="M16.5 5.2a3 3 0 0 1 0 5.6"/><path d="M17.4 14.6c1.9.5 3.3 1.9 3.3 4"/></svg>',
+    memo:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11l3 3v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M8 10h8M8 14h5"/></svg>'
+  };
+  function msgIco(name, size) {
+    var s = MSG_ICO[name] || MSG_ICO.bell;
+    return '<span class="msg-ico" style="width:' + (size || 26) + 'px;height:' + (size || 26) + 'px;">' + s + '</span>';
+  }
+
   function dmReady() {
     return !!(window.SyncLayer && SyncLayer.enabled && typeof SyncLayer.dmList === 'function');
   }
@@ -17080,7 +17104,7 @@ window.__glassBootDone = function () {
     const box = document.getElementById('dmConvList');
     if (!u) { if (box) box.innerHTML = ''; return; }
     if (!dmReady()) {
-      if (box) box.innerHTML = '<div class="dm-empty"><b>💬</b>私信还没接通'
+      if (box) box.innerHTML = '<div class="dm-empty">' + msgIco('chat', 34) + '私信还没接通'
         + '<br><span style="font-size:11.5px;">在 Supabase 里跑一遍「4-私信与关注.sql」就能用</span></div>';
       return;
     }
@@ -17093,7 +17117,7 @@ window.__glassBootDone = function () {
       updateInboxBadge();
       loadFollowStats(u.id);
     }).catch(function (e) {
-      if (box && !box.dataset.done) box.innerHTML = '<div class="dm-empty"><b>💬</b>' + escapeHtml(dmErrText(e)) + '</div>';
+      if (box && !box.dataset.done) box.innerHTML = '<div class="dm-empty">' + msgIco('chat', 34) + escapeHtml(dmErrText(e)) + '</div>';
     });
     __dmLoading.then(function () { __dmLoading = null; }, function () { __dmLoading = null; });
     return __dmLoading;
@@ -17109,7 +17133,7 @@ window.__glassBootDone = function () {
     const hint = document.getElementById('dmHomeHint');
     if (hint) hint.textContent = groups.length ? (groups.length + ' 个会话') : '';
     if (!groups.length) {
-      box.innerHTML = '<div class="dm-empty"><b>💬</b>还没有私信'
+      box.innerHTML = '<div class="dm-empty">' + msgIco('chat', 34) + '还没有私信'
         + '<br>去首页翻翻，看到合眼缘的点「私信」'
         + '<br><span style="font-size:11.5px; color:#b8b8b8;">同一天互相都说过话，这里会亮起 🔥</span></div>';
       return;
@@ -17530,7 +17554,7 @@ window.__glassBootDone = function () {
     if (!list) return;
     const u = getCurrentUser();
     if (!u) return;
-    if (!dmReady()) { list.innerHTML = '<div class="dm-empty"><b>👥</b>关注功能还没开通</div>'; return; }
+    if (!dmReady()) { list.innerHTML = '<div class="dm-empty">' + msgIco('people', 34) + '关注功能还没开通</div>'; return; }
     list.innerHTML = '<div class="dm-empty">正在加载…</div>';
     try {
       const g = await SyncLayer.followGraph(u.id);
@@ -17542,7 +17566,7 @@ window.__glassBootDone = function () {
       const rows = (g.rows || []).filter(function (x) { return String(x.followee) === String(u.id); })
         .sort(function (a, b) { return dmTs(b.created_at) - dmTs(a.created_at); });
       if (!rows.length) {
-        list.innerHTML = '<div class="dm-empty"><b>👥</b>还没有人关注你<br>多发点资料，让别人认识你</div>';
+        list.innerHTML = '<div class="dm-empty">' + msgIco('people', 34) + '还没有人关注你<br>多发点资料，让别人认识你</div>';
         refreshMsgIcons();
         return;
       }
@@ -17561,7 +17585,7 @@ window.__glassBootDone = function () {
       }).join('');
       refreshMsgIcons();
     } catch (e) {
-      list.innerHTML = '<div class="dm-empty"><b>👥</b>' + escapeHtml(dmErrText(e)) + '</div>';
+      list.innerHTML = '<div class="dm-empty">' + msgIco('people', 34) + escapeHtml(dmErrText(e)) + '</div>';
     }
   }
 
