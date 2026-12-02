@@ -27,7 +27,7 @@
 
   <!-- 数据同步层：优先 Supabase 实时，未配置或不可达时自动降级为 GitHub 轮询。
        单独成文件而不是内联，是为了让 admin.html 也能复用同一套读写逻辑。 -->
-  <script src="sync.js?v=6.9.84" onerror="window.__SYNC_MISSING__=true"></script>
+  <script src="sync.js?v=6.9.85" onerror="window.__SYNC_MISSING__=true"></script>
 
   <!-- 搜索与分享信息 -->
   <meta name="description" content="全球找对象 —— 面向全球华人的公开交友资料展示平台。真人照片视频、城市筛选、条件说清、人工审核，加微信或进群直接联系。">
@@ -388,6 +388,12 @@
     #wechatModal, #groupModal, #customDialog { z-index: 960; }
     /* 举报弹窗（含管理端的举报管理）同样要压在嘉宾详情弹窗之上，点击举报时不会被资料挡住 */
     #reportModal, #reportAdminModal { z-index: 970; }
+    /* 更新模式的维护遮罩是 z-index:100000，会把所有弹窗（950 起）压在底下：
+       管理员在维护页上点「退出更新模式」，要输密码的框根本看不见。
+       这里只在维护模式把弹窗层提上来。 */
+    /* 要 !important：#customDialog 等是 id 选择器（z-index:960），优先级比这条高 */
+    body.update-mode-on .modal-overlay { z-index: 100001 !important; }
+    body.update-mode-on #__toast { z-index: 100002 !important; }
     /* 页面切换：淡入 + 轻微上滑（让 Tab 切换有"翻页"感） */
     .tab-page { animation: tabIn .28s cubic-bezier(.22,1,.36,1) both; }
     @keyframes tabIn {
@@ -3942,8 +3948,9 @@ window.__glassBootDone = function () {
   //   ✨ 一般新功能       → +0.1.0
   //   🔥 超大改动         → +1.0.0
   //   🔥🔥 超级大改动     → +1.0.0.0（四位版本号，整站级重构）
-  const APP_VERSION = '6.9.84';
+  const APP_VERSION = '6.9.85';
   const CHANGELOG = [
+    { v: '6.9.85', d: '2026-12-03', note: '修掉两个用着难受的地方。<br><br>① <b>点赞 / 收藏不再「闪一下」了</b>。以前点完赞，服务端一推送过来，整张详情卡就被重新拼一遍——图片重新解码、留言区滚回顶部、你在哪看就丢到哪。现在只把<b>按钮上的数字</b>和<b>有新留言的列表</b>补一下，正文和图片一动不动，滚动位置也不跳。顺带修了个更烦的：详情关掉以后，<code>currentDetailId</code> 还留着，别人一点赞，详情会<b>自己弹出来</b>。<br>② <b>管理员点赞也走快通道了</b>。以前管理员手里有写入密钥，点个赞要先读一遍整库（近 1MB）、改内存、再写回整库，慢且重。现在跟普通用户一样只改那一行。<br>③ <b>「退出更新模式」不会再卡住</b>。这个按钮要写整份数据，得有写入密钥；换了设备、清了缓存、或者只在另一个标签页登录过，密钥就没了，一点就报<b>写入密钥未配置</b>——人被锁在维护页里出不来。现在会当场问一次后台密码，去 Supabase 换回密钥再接着做，换到的密钥记在这台设备上，下次不用再输。<br>④ 维护遮罩的层级是 10 万，把所有弹窗（950 起）都压在底下了：在维护页上点按钮弹出的框其实一直看不见。现在维护模式下弹窗自动提到遮罩之上。<br>⑤ 顺手修：「清理缓存」不会再把写入密钥清掉（那等于把管理员变成只读）。', type: 'fix' },
     { v: '6.9.84', d: '2026-12-03', note: '「我的」页原来堆在底下的<b>「更多」折叠区</b>和单独一块「性能设置」，现在合成一个真正的<b>设置页</b>，跟小红书一样：浅灰底、分组白卡片、一行一项，右边是当前值加箭头。<br><br>入口在「我的」页右上角那枚 <b>≡</b>，跟小红书自己的主页一个位置。里面分四组——<br>· <b>账号</b>：编辑资料 / 修改密码 / 我的收藏（带条数）/ 回收站（带条数，点进去看，能恢复也能彻底删）<br>· <b>消息</b>：私信与互动 / 通知中心（未读红点）/ 通知设置（系统通知能不能用，直接标出来）<br>· <b>通用</b>：流畅度（帧率档位单独一页，说明白了「档位高于屏幕不会更快」）/ 清理缓存（显示实际占用，点一下清掉）<br>· <b>关于</b>：关于我们 / 使用条款 / 检查更新<br><br>最底下是<b>退出登录</b>，红字居中，跟小红书一样。<br><br><b>检查更新</b>这次是真干活：直接读线上页面里的版本号，跟你手机上的比，不一致就问你一句「要现在刷新吗」——以后不用再教人长按强刷了。<br><b>清理缓存</b>只清能再生的东西，登录状态、主题、通知偏好一律留着，不会把人踢下线。<br><br><span style="font-size:11px;">顺手把「更多」那块里重复的入口并掉了；设置页层级压在底部导航上面、弹窗下面，所以在设置里点「通知设置」，弹出来的框照常盖在最上层。</span>', type: 'major' },
     { v: '6.9.83', d: '2026-12-03', note: '「收件箱」改成了<b>消息</b>，整页照小红书重做：顶部是<b>赞和收藏 / 评论和@ / 新增关注 / 站内通知</b>四个方块，下面直接是私信列表，谁发了什么、几条没看、连续聊了几天一眼看到。<br><br>① <b>私信真的能聊了</b>——嘉宾资料页中间那格「💬 私信」、别人主页上的「私信」按钮都能开聊，整屏聊天界面，气泡分左右、按天分隔，发出去立刻显示（弱网也不卡），对方回过来几秒内就冒出来。<br>② <b>续火花</b>——同一天里你们俩都说过话，这天就算「续上」；从今天往前连续数，就是火花天数。会话列表里亮 🔥 天数，聊天页底部一条提示告诉你「今天还没聊，说句话就续上了」。断一天就归零，跟 QQ 那套一样。<br>③ <b>关注</b>——别人主页上有「关注」按钮，主页顶部显示关注数 / 粉丝数 / 获赞数；「新增关注」里能看到谁关注了你，可以一键回关。<br>④ 详情页操作条改成<b>点赞 / 收藏 / 私信 / 留言 / 名片</b>五格，举报移到页面最底；底部导航那个「收件箱」换成对话气泡图标，未读红点把私信也算进去了。<br><br><span style="font-size:11px;">上线前要在 Supabase 的 SQL Editor 里跑一遍 <code>4-私信与关注.sql</code>（建两张表：私聊消息、关注关系），跑完刷新页面即可，随时可重复执行。</span>', type: 'major' },
     { v: '6.9.82', d: '2026-12-02', note: '首页重做成真正的<b>瀑布流</b>：图片按原比例显示、不再裁成一样的 3:4 方块，双列高低错落，谁矮往谁那列塞；转手机横屏会自动改列数（手机 2 列 / 平板 3 列 / 电脑 4 列）。<br>没照片的资料不再是<b>一整块死灰</b>，换成按性别配色的渐变卡片 + 姓名首字。<br>顶栏从 104px 压到 85px，把屏幕还给内容。<br>嘉宾资料页支持<b>多图左右滑</b>，右下角显示「1/3」，底部圆点跟随；点赞收藏那一排<b>固定在屏幕底部</b>，滑到哪儿都能点；关闭按钮改成左上角返回箭头。', type: 'feat' },
@@ -5291,14 +5298,29 @@ window.__glassBootDone = function () {
     return !!getWriteToken();
   }
 
-  // 没有整份写入权限时，点赞/收藏/留言/举报走服务端的 interact，
-  // 只改这一条记录，不需要密钥。
+  // 点赞 / 收藏 / 留言 / 举报一律走服务端的 interact：只改这一条记录，不需要密钥。
+  //
+  // 以前这里带了个「没有整份写入权限」的前缀，本意是让管理员走整份写入。
+  // 结果管理员每点一个赞都要：读一遍整库（近 1MB）→ 改内存 → 写回整库 →
+  // 服务端再推一次变更 → 全站重绘。观感就是「点个赞页面闪一下、滑到哪都不见了」。
+  // interact 只改一行，又快又不会牵动别人的数据，对管理员同样适用。
   function useRestrictedChannel() {
-    return !canWriteWholeState() && !!(window.SyncLayer && SyncLayer.enabled &&
+    return !!(window.SyncLayer && SyncLayer.enabled &&
       typeof SyncLayer.interact === 'function');
   }
 
   async function patchRemoteState(patchFn, commitMsg) {
+    // 管理员在这台设备上没换过写入钥匙（换了设备 / 清了缓存 / 只在别的标签页登录过），
+    // 直接往下走必然报「写入密钥未配置」。先当场问一次密码把钥匙换回来，再继续原操作。
+    // 普通用户不弹这个框：他们压根没有后台密码，该走的是 interact 那条路。
+    if (SYNC.enabled && !canWriteWholeState()) {
+      const adminIdent = (typeof isSuper === 'function' && isSuper()) || (typeof isStaff === 'function' && isStaff());
+      if (adminIdent && typeof ensureWriteKey === 'function') {
+        await new Promise(function (resolve, reject) {
+          ensureWriteKey(resolve, function () { reject(new Error('已取消：这次改动需要写入权限')); });
+        });
+      }
+    }
     // ---- Supabase 通道：读 → 打补丁 → 写，版本冲突时重读重试 ----
     if (SYNC.enabled) {
       let attempts = 0;
@@ -5629,8 +5651,118 @@ window.__glassBootDone = function () {
   }
 
   // 管理员切换更新模式（写入远端，所有访客同步）
+  // ==========================================================================
+  // 写入密钥兜底（v6.9.85）
+  // 管理员写整份数据（更新模式、玻璃主题、审核……）需要「写入密钥」。
+  // 这把钥匙只在后台登录时由 admin_login 换回来，存在本机；换了设备、
+  // 清了缓存、或者只在 sessionStorage 里，就不见了。
+  // 以前这时候直接甩一句「写入密钥未配置」，人就被锁在维护页里关都关不掉。
+  // 现在当场问一次后台密码，换回钥匙继续做原来的事。
+  // ==========================================================================
+  function ensureWriteKey(onOk, onCancel) {
+    if (canWriteWholeState()) { onOk(); return; }
+    if (!(window.SyncLayer && SyncLayer.enabled)) {
+      showAlert('这个操作要写站点数据，但本站还没接上数据库。');
+      if (typeof onCancel === 'function') onCancel();
+      return;
+    }
+    askAdminPass(onOk, onCancel);
+  }
+
+  function cancelAskPwd() {
+    const fn = window.__askPwdCancel;
+    window.__askPwdOk = null;
+    window.__askPwdCancel = null;
+    closeCustomDialog();
+    if (typeof fn === 'function') fn();
+  }
+
+  function askAdminPass(onOk, onCancel) {
+    window.__askPwdOk = onOk;
+    window.__askPwdCancel = onCancel || null;
+    let savedUser = 'admin';
+    try { savedUser = localStorage.getItem('admin_user_name') || 'admin'; } catch (e) { }
+    showAlertHtml(
+      '<div style="text-align:left;font-size:13px;line-height:1.75;">'
+      + '这一步要写入站点数据，需要一次后台管理员密码。'
+      + '<div style="color:var(--text-muted);font-size:12px;margin-top:2px;">'
+      + '密码本身不保存，只是拿去 Supabase 换一把写入钥匙，钥匙记在这台设备上。</div>'
+      + '<div style="margin-top:12px;"><input id="askPwdInput" type="password" autocomplete="current-password" placeholder="后台密码" '
+      + 'style="width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--border);border-radius:10px;font-size:14px;" '
+      + 'onkeydown="if(event.key===\'Enter\'){event.preventDefault();submitAdminPass();}"></div>'
+      + '<div style="margin-top:9px;display:flex;align-items:center;gap:8px;">'
+      + '<input id="askPwdUser" type="text" value="' + escapeHtml(savedUser) + '" placeholder="账号" '
+      + 'style="width:112px;box-sizing:border-box;padding:7px 10px;border:1px solid var(--border);border-radius:9px;font-size:12.5px;">'
+      + '<span style="font-size:11.5px;color:var(--text-muted);">后台账号，默认 admin</span></div>'
+      + '<div id="askPwdErr" style="color:#dc2626;font-size:12px;margin-top:8px;display:none;"></div></div>',
+      '需要写入权限',
+      '<button class="btn btn-outline" style="flex:1;" onclick="cancelAskPwd()">取消</button>'
+      + '<button class="btn btn-primary" style="flex:1;" onclick="submitAdminPass()">确定</button>'
+    );
+    setTimeout(function () { const i = document.getElementById('askPwdInput'); if (i) i.focus(); }, 240);
+  }
+
+  async function submitAdminPass() {
+    const pwdEl = document.getElementById('askPwdInput');
+    const userEl = document.getElementById('askPwdUser');
+    const errEl = document.getElementById('askPwdErr');
+    const pwd = ((pwdEl && pwdEl.value) || '').trim();
+    const user = (((userEl && userEl.value) || 'admin').trim()) || 'admin';
+    const fail = function (msg) {
+      if (errEl) { errEl.textContent = msg; errEl.style.display = 'block'; }
+      else showAlert(msg);
+    };
+    if (!pwd) { fail('先填密码'); return; }
+    const btns = document.querySelectorAll('#customDialogBtns .btn');
+    const okBtn = btns.length ? btns[btns.length - 1] : null;
+    const oldTxt = okBtn ? okBtn.textContent : '';
+    if (okBtn) { okBtn.disabled = true; okBtn.textContent = '验证中…'; }
+    try {
+      const key = await adminLoginWithPass(user, pwd);
+      if (window.SyncLayer && SyncLayer.setWriteKey) SyncLayer.setWriteKey(key);
+      try { localStorage.setItem('admin_user_name', user); } catch (e) { }
+      try { localStorage.setItem('admin_write_key', key); } catch (e) { }
+      closeCustomDialog();
+      toast('写入权限已恢复');
+      const fn = window.__askPwdOk;
+      window.__askPwdOk = null;
+      window.__askPwdCancel = null;
+      if (typeof fn === 'function') setTimeout(fn, 300);
+    } catch (e) {
+      fail(e && e.message ? e.message : '验证失败，稍后再试');
+      if (okBtn) { okBtn.disabled = false; okBtn.textContent = oldTxt || '确定'; }
+    }
+  }
+
+  // 直接打 admin_login，拿到 write_key。admin.html 里也是同一个接口。
+  async function adminLoginWithPass(user, pass) {
+    const cfg = window.__SITE_CONFIG__ || {};
+    const base = String(cfg.supabaseUrl || '').replace(/\/+$/, '');
+    if (!base) throw new Error('本站还没接上数据库，无法写入');
+    const r = await fetch(base + '/rest/v1/rpc/admin_login', {
+      method: 'POST',
+      headers: { 'apikey': cfg.supabaseAnonKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_user: user, p_pass: pass })
+    });
+    let j = null;
+    try { j = await r.json(); } catch (e) { }
+    const raw = (j && (j.message || j.hint)) || ('HTTP ' + r.status);
+    if (r.status === 404 || raw.indexOf('Could not find the function') >= 0) {
+      throw new Error('后台登录接口还没建好，先在 Supabase 跑一遍 schema.sql');
+    }
+    if (raw.indexOf('write_key_not_set') >= 0 || (j && j.reason === 'write_key_not_set')) {
+      throw new Error('Supabase 里的写入密钥还是初始占位值，要先去 app_secrets 里换掉');
+    }
+    if (!r.ok) throw new Error(raw);
+    if (!j || !j.ok) throw new Error('账号或密码不正确');
+    return j.write_key || '';
+  }
+
   async function toggleUpdateMode() {
     if (!isSuper() && !isStaff()) { showAlert('只有管理员可以开启更新模式'); return; }
+    // 手里没有写入密钥就先换一把再继续 —— 否则维护页上这个按钮点了只会报错，
+    // 人就被卡在「网站正在更新维护」里出不来了。
+    if (!canWriteWholeState()) { ensureWriteKey(function () { toggleUpdateMode(); }); return; }
     const btn = document.getElementById('updateModeBtn');
     const target = appState.updateMode !== true;
     if (btn) { btn.disabled = true; btn.textContent = target ? '开启中…' : '关闭中…'; }
@@ -5660,6 +5792,7 @@ window.__glassBootDone = function () {
   // 管理员切换玻璃风格（写入远端，所有访客同步）
   async function setGlassTheme(theme) {
     if (!isSuper() && !isStaff()) { showAlert('只有管理员可以切换玻璃风格'); return; }
+    if (!canWriteWholeState()) { ensureWriteKey(function () { setGlassTheme(theme); }); return; }
     if (GLASS_THEMES.indexOf(theme) < 0) return;
     const sel = document.getElementById('glassThemeSelect');
     if (sel) sel.disabled = true;
@@ -6803,12 +6936,18 @@ window.__glassBootDone = function () {
       updateInboxBadge();
       updateVersionWidget();
       if (!editing) {
-        renderCards();
         if (adminMode === 'users') renderUserCards();
-        // 详情弹窗打开且档案仍在，则刷新其内容
-        if (currentDetailId != null) {
+        // 详情页开着时只补变化的那几块，不重建整个弹窗。
+        // 以前这里无条件 openDetail()：画廊重建、图片重新解码、留言区滚回顶部，
+        // 别人点个赞自己这边就「闪一下」；更糟的是详情关掉后 currentDetailId 还在，
+        // 有人一点赞弹窗会自己跳出来。
+        const dm = document.getElementById('detailModal');
+        const detailOpen = !!(dm && dm.style.display !== 'none' && !dm.classList.contains('closing'));
+        if (detailOpen && currentDetailId != null) {
           const still = (appState.profiles || []).find(p => String(p.id) === String(currentDetailId));
-          if (still) openDetail(currentDetailId); else toggleModal('detailModal', false);
+          if (still) paintDetailInPlace(still); else toggleModal('detailModal', false);
+        } else {
+          renderCards();
         }
       }
       if (badge) badge.textContent = '已同步 ' + new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
@@ -13742,7 +13881,7 @@ window.__glassBootDone = function () {
   function clearAppCache() {
     // 登录态、主题、通知偏好留着 —— 清个缓存把用户踢下线是最讨人厌的那种 bug
     const KEEP = ['current_user', 'glass_mode_cache', 'glass_theme_cache',
-      'notice_local_on', 'notice_range', 'saved_identity'];
+      'notice_local_on', 'notice_range', 'saved_identity', 'admin_write_key'];
     let n = 0;
     try {
       const keys = [];
@@ -15595,9 +15734,44 @@ window.__glassBootDone = function () {
     renderGallery();
     renderActionBar(item);
     renderComments(item);
+    __detailFp = detailContentFp(item);
+    __detailCmtSig = detailCommentsSig(item);
     // 同步 URL 直达参数，方便直接复制地址栏分享给朋友
     try { history.replaceState(null, '', '?guest=' + item.id); } catch (e) {}
     toggleModal('detailModal', true);
+  }
+
+  // ---- 详情页局部刷新（v6.9.85） ----
+  // 别人的点赞/留言实时推过来时，只把操作条和留言区补一下。
+  // 整页重建会把用户正在看的图片和滚动位置全部重置，那一下就是「闪」。
+  let __detailFp = '';
+  let __detailCmtSig = '';
+
+  // 只有「内容本身」变了才值得整页重建：改了资料、换了照片、下架/置顶
+  function detailContentFp(item) {
+    return [
+      pf(item, '姓名', ''), pf(item, '性格', ''), pf(item, '兴趣爱好', ''),
+      pf(item, '生活习惯', ''), pf(item, '要求', ''), pf(item, '一句话介绍', ''),
+      (item.mediaList || []).length,
+      item.status || '', item.isHidden ? 1 : 0, item.isPinned ? 1 : 0
+    ].join('\u0001');
+  }
+
+  function detailCommentsSig(item) {
+    return visibleComments(item).map(function (c) {
+      return String(c.id) + ':' + String(c.time || 0) + ':' + String((c.text || '').length);
+    }).join('|');
+  }
+
+  function paintDetailInPlace(item) {
+    if (detailContentFp(item) !== __detailFp) { openDetail(item.id); return; }
+    renderActionBar(item);
+    // 留言没变就别重排：不然正在翻留言的人会被顶回顶部
+    const cs = detailCommentsSig(item);
+    if (cs !== __detailCmtSig) {
+      __detailCmtSig = cs;
+      renderComments(item);
+    }
   }
 
   function renderGallery() {
