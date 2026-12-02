@@ -6790,6 +6790,11 @@
       setTimeout(function () {
         try { if (typeof syncPushBinding === 'function') syncPushBinding(); } catch (e) { }
       }, 800);
+      // 官方群：登录后就把成员行补上，不用等用户点进消息页。
+      // 这样即使他一直待在首页，官方群的消息推送也能落到他手机上。
+      setTimeout(function () {
+        try { if (typeof grpEnsureOfficial === 'function') grpEnsureOfficial(); } catch (e) { }
+      }, 1300);
     }
   }
 
@@ -18474,6 +18479,24 @@
     __grpMsgs = arr.slice(-800);
   }
 
+  // 把「我在官方群」这件事补上。登录时调一次，消息页刷新时再兜一次。
+  // 用 localStorage 记「这台设备已经给这个账号补过 gid 了」，避免每次刷新都写一行。
+  const GRP_OFF_KEY = 'grp_off_member_v1';
+  function grpEnsureOfficial() {
+    const u = getCurrentUser();
+    if (!u || !dmReady() || typeof SyncLayer.grpOfficial !== 'function') return Promise.resolve(false);
+    return SyncLayer.grpOfficial().then(function (g) {
+      if (!g) return false;
+      __grpOfficial = g;
+      const flag = String(u.id) + ':' + String(g.id);
+      try { if (localStorage.getItem(GRP_OFF_KEY) === flag) return true; } catch (e) { }
+      return SyncLayer.grpJoin(g.id, u.id).then(function () {
+        try { localStorage.setItem(GRP_OFF_KEY, flag); } catch (e) { }
+        return true;
+      });
+    }).catch(function () { return false; });
+  }
+
   async function grpLoad(force) {
     const u = getCurrentUser();
     if (!u || !dmReady() || typeof SyncLayer.grpMine !== 'function') return;
@@ -18491,6 +18514,9 @@
         if (__grpOfficial && !mine.some(function (x) { return String(x.gid) === String(__grpOfficial.id); })) {
           await SyncLayer.grpJoin(__grpOfficial.id, u.id);
           mine.unshift({ gid: __grpOfficial.id, role: 'member', last_read: 0, muted: false });
+          try { localStorage.setItem(GRP_OFF_KEY, String(u.id) + ':' + String(__grpOfficial.id)); } catch (e) { }
+        } else if (__grpOfficial) {
+          try { localStorage.setItem(GRP_OFF_KEY, String(u.id) + ':' + String(__grpOfficial.id)); } catch (e) { }
         }
       } catch (e) { /* 表还没建 / 网络抖一下都不影响下面 */ }
       __grpMine = mine;
