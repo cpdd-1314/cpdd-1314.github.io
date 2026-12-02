@@ -30,7 +30,7 @@
 
   <!-- 数据同步层：优先 Supabase 实时，未配置或不可达时自动降级为 GitHub 轮询。
        单独成文件而不是内联，是为了让 admin.html 也能复用同一套读写逻辑。 -->
-  <script src="sync.js?v=6.9.95" onerror="window.__SYNC_MISSING__=true"></script>
+  <script src="sync.js?v=6.9.96" onerror="window.__SYNC_MISSING__=true"></script>
 
   <!-- 搜索与分享信息 -->
   <meta name="description" content="全球找对象 —— 面向全球华人的公开交友资料展示平台。真人照片视频、城市筛选、条件说清、人工审核，加微信或进群直接联系。">
@@ -1323,6 +1323,21 @@
       background: linear-gradient(120deg, #6E5BFF 0%, #A855F7 52%, #FB5C8E 100%); }
     .up-hero::before { content: ''; position: absolute; right: -6px; top: -14px; width: 132px; height: 120px;
       background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M128 205C120 195 42 142 42 100 42 74 61 54 88 54 106 54 121 64 128 78 135 64 150 54 168 54 195 54 214 74 214 100 214 142 136 195 128 205Z' fill='%23ffffff' fill-opacity='.18'/%3E%3C/svg%3E") no-repeat center / contain; }
+    /* 自定义主页背景（v6.9.96）：有图就用图，没图留着那层品牌渐变。
+       照片上不再盖心形水印 —— 那是给纯色底用的，压在实拍图上很脏。 */
+    .up-hero.has-cover { background-size: cover; background-position: center; background-repeat: no-repeat; }
+    .up-hero.has-cover::before { display: none; }
+    .up-hero.has-cover::after { background: linear-gradient(180deg, rgba(0,0,0,.02), rgba(0,0,0,.22)); }
+    .edit-cover { position: relative; width: 100%; height: 92px; border-radius: 12px; overflow: hidden;
+      background: linear-gradient(120deg, #6E5BFF 0%, #A855F7 52%, #FB5C8E 100%);
+      display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .edit-cover img { position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: cover; display: none; }
+    .edit-cover.has-img img { display: block; }
+    .edit-cover.has-img .edit-cover-t { display: none; }
+    .edit-cover-t { font-size: 12px; color: rgba(255,255,255,.92); position: relative; z-index: 1; }
+    .edit-cover-clear { margin-top: 6px; border: none; background: none; color: var(--text-muted);
+      font-size: 11.5px; cursor: pointer; text-decoration: underline; font-family: inherit; padding: 0; }
     .up-hero::after { content: ''; position: absolute; inset: 0; pointer-events: none;
       background:
         radial-gradient(240px 130px at 88% 10%, rgba(255,255,255,.3), transparent 70%),
@@ -1572,6 +1587,46 @@
     .dm-time { font-size: 10.5px; color: #b8b8b8; }
     .dm-unread { background: #F2406B; color: #fff; font-size: 10px; font-weight: 700;
       min-width: 17px; height: 17px; line-height: 17px; border-radius: 999px; padding: 0 5px; text-align: center; }
+    /* 举报弹窗（v6.9.96） */
+    .rp-ex { font-size: 11.5px; line-height: 1.7; color: var(--text-muted);
+      background: var(--bg); border-radius: 10px; padding: 9px 11px; margin-bottom: 11px;
+      overflow: hidden; text-overflow: ellipsis; }
+    .rp-rs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .rp-r { border: 1px solid var(--border); background: #fff; color: var(--text);
+      font-size: 12.5px; font-family: inherit; padding: 7px 12px; border-radius: 99px;
+      cursor: pointer; transition: .16s; }
+    .rp-r.on { background: var(--brand-grad); color: #fff; border-color: transparent;
+      box-shadow: 0 6px 14px -10px rgba(110,91,255,.9); }
+    .rp-tip { font-size: 11px; color: var(--text-muted); line-height: 1.6; margin-top: 10px; }
+    /* 黑名单列表（设置里） */
+    /* 群信息里的两行设置（v6.9.96）：像 iOS 的设置项，开关在右边 */
+    .grp-opts { margin: 6px 0 2px; border-radius: 12px; overflow: hidden;
+      border: 1px solid var(--border); }
+    .grp-opt { display: flex; align-items: center; gap: 10px; padding: 11px 12px;
+      background: #fff; font-size: 13px; cursor: pointer; border-bottom: 1px solid var(--border); }
+    .grp-opt:last-child { border-bottom: none; }
+    .grp-opt span { flex: 1; min-width: 0; }
+    .grp-opt.danger { color: var(--danger); }
+    .sw { flex-shrink: 0; width: 40px; height: 23px; border-radius: 99px; background: #E3E0EF;
+      position: relative; transition: background .18s; }
+    .sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 19px; height: 19px;
+      border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.18);
+      transition: transform .18s; }
+    .sw.on { background: var(--brand); }
+    .sw.on::after { transform: translateX(17px); }
+
+    .blk-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+      border-bottom: 1px solid var(--border); background: #fff; }
+    .blk-row:last-child { border-bottom: none; }
+    .blk-nm { flex: 1; min-width: 0; font-size: 13.5px; overflow: hidden;
+      text-overflow: ellipsis; white-space: nowrap; }
+    .blk-btn { flex-shrink: 0; border: 1px solid var(--border); background: #fff;
+      color: var(--text); font-size: 12px; font-family: inherit; padding: 5px 12px;
+      border-radius: 99px; cursor: pointer; }
+
+    /* 静音会话的未读数降成灰点：还在，但不喊你 */
+    .dm-unread.silent { background: #CFCBDE; color: #fff; }
+    .dm-mute { width: 14px; height: 14px; flex-shrink: 0; color: #8E88A8; margin-left: 3px; }
     .dm-empty { text-align: center; color: var(--text-muted); font-size: 12.5px;
       padding: 34px 12px; line-height: 1.9; }
     .dm-empty b { display: block; font-size: 26px; margin-bottom: 8px; }
@@ -1607,6 +1662,16 @@
       color: var(--text-muted); padding: 2px 6px; cursor: pointer; line-height: 1; }
     .dm-chat-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
       padding: 12px 14px 16px; display: flex; flex-direction: column; }
+    /* 头部下方的状态条（v6.9.96）：静音 / 已拉黑 / 对方拒收。
+       只在有状态时显示，不占常规高度 —— 平时聊天区能多一行是一行。 */
+    .dm-chat-status { flex-shrink: 0; display: flex; align-items: center; gap: 8px;
+      padding: 7px 14px; font-size: 11.5px; line-height: 1.5;
+      background: #FFF7E6; color: #8a5a00; border-bottom: 1px solid rgba(0,0,0,.04); }
+    .dm-chat-status.warn { background: #FFF0F4; color: #b3213f; }
+    .dm-chat-status span { flex: 1; min-width: 0; }
+    .dm-chat-status button { flex-shrink: 0; border: none; cursor: pointer;
+      background: rgba(0,0,0,.07); color: inherit; font-size: 11.5px; font-weight: 600;
+      padding: 4px 10px; border-radius: 99px; font-family: inherit; }
     .dm-day { text-align: center; font-size: 11px; color: #b3b3b3; margin: 14px 0 10px; }
     .dm-msg { display: flex; gap: 7px; align-items: flex-end; margin-bottom: 10px; }
     .dm-msg.me { justify-content: flex-end; }
@@ -2463,6 +2528,7 @@
     </div>
     <button class="dm-chat-more" onclick="dmChatMenu()" title="更多">⋯</button>
   </div>
+  <div class="dm-chat-status" id="dmChatStatus" style="display:none;"></div>
   <div class="dm-chat-body" id="dmChatBody"></div>
   <div id="dmFireBar" class="dm-fire-bar" style="display:none;"></div>
 
@@ -2526,8 +2592,23 @@
     </div>
     <div class="grp-notice" id="grpInfoNotice"></div>
     <div style="display:flex; gap:8px; margin:12px 0 4px; flex-wrap:wrap;" id="grpInfoActions"></div>
+    <div class="grp-opts" id="grpInfoOpts"></div>
     <div style="font-size:12.5px; font-weight:700; margin:16px 0 2px;" id="grpInfoMemTitle">群成员</div>
     <div id="grpInfoMembers" style="max-height:34vh; overflow-y:auto;"></div>
+  </div>
+</div>
+
+<!-- ===== 举报（v6.9.96）：私聊 / 群 / 单条消息共用同一个弹窗 ===== -->
+<div class="modal-overlay" id="dmReportModal" onclick="handleOverlayClick(event, 'dmReportModal')">
+  <div class="modal" style="max-width:400px;">
+    <button class="close-btn" onclick="toggleModal('dmReportModal', false)">×</button>
+    <h2 id="dmReportTitle" style="font-size:17px; margin-bottom:4px;">举报</h2>
+    <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:12px;">说清楚发生了什么，站长会人工看</div>
+    <div id="dmReportBody"></div>
+    <div style="display:flex; gap:8px; margin-top:14px;">
+      <button class="btn btn-outline" style="flex:1;" onclick="toggleModal('dmReportModal', false)">取消</button>
+      <button class="btn btn-primary" style="flex:1.3; background:var(--danger);" id="dmReportSend" onclick="dmSubmitReport()">提交举报</button>
+    </div>
   </div>
 </div>
 
@@ -2855,6 +2936,16 @@
         <label>一句话简介</label>
         <textarea id="editBioInput" maxlength="120" rows="2" placeholder="介绍一下自己，比如在做什么、喜欢什么"
                   style="width:100%; resize:none; padding:8px 10px; border:1px solid var(--border); border-radius:8px; font-size:13px; font-family:inherit; background:var(--bg); color:var(--text);"></textarea>
+      </div>
+      <div class="form-group" style="margin-bottom:14px;">
+        <label>主页背景图（选填）</label>
+        <div class="edit-cover" id="editCoverBox" onclick="document.getElementById('editCoverInput').click()">
+          <img id="editCoverImg" src="" alt="背景预览">
+          <span class="edit-cover-t" id="editCoverTip">点这张图选一张横图</span>
+        </div>
+        <input type="file" id="editCoverInput" accept="image/*" style="display:none;" onchange="previewEditCover(this)">
+        <div class="file-hint">会压成 1080×480 再上传，不传就用默认渐变</div>
+        <button type="button" class="edit-cover-clear" id="editCoverClear" style="display:none;" onclick="clearEditCover()">移除背景图</button>
       </div>
       <div class="form-group" style="margin-bottom:14px;">
         <label>更换头像（选填）</label>
@@ -3565,8 +3656,9 @@
   //   ✨ 一般新功能       → +0.1.0
   //   🔥 超大改动         → +1.0.0
   //   🔥🔥 超级大改动     → +1.0.0.0（四位版本号，整站级重构）
-  const APP_VERSION = '6.9.95';
+  const APP_VERSION = '6.9.96';
   const CHANGELOG = [
+    { v: '6.9.96', d: '2026-12-04', note: '<b>免打扰、拉黑、举报都齐了，消息通知也改成「一落库就发」。</b><br><br>① <b>免打扰。</b>私聊和群聊都能设。设了之后：新消息照收、红点照记，但<b>不弹提示、不计进底栏那个红点、不推系统通知</b>。会话列表里名字旁边会多一个小铃铛（带斜杠），未读数从红色变灰 —— 一眼能看出「这个会话是静音的」。开关在聊天页右上角「⋯」里，群的话在群信息里也有一行。<br>② <b>拉黑。</b>拉黑之后对方发来的私信不再进你的未读、不通知你，这段会话也从列表里消失。聊天页顶部会有一条提示带，写清楚「你已把对方加入黑名单」，想放出来点一下就行。拉黑是单向的：你拉黑对方，不影响对方拉黑你；<b>对方拉黑你的时候，你发消息会被告知「对方收不到」</b>，而不是让你以为发出去了。名单在「设置 → 黑名单」里，随时能解除。<br>③ <b>举报。</b>私聊里的人、群、都可以报。六类理由（骚扰辱骂 / 色情低俗 / 诈骗骗钱 / 广告刷屏 / 未成年相关 / 其他）加一段补充说明，提交时会把你看到的那条消息原文一起带上，站长不用来问你要截图。同一个对象 24 小时内只能报一次，避免手滑连点。后台「举报」页多了「私聊 / 群聊举报」一张表，能看到内容摘录、举报人，并标记已处理，侧栏红点也会算上这部分。<br>④ <b>通知改成即时。</b>以前只有每分钟跑一次的服务端任务，一条私信最多等 60 秒才响。现在消息一进库就戳一下推送服务，正常网络下 1~3 秒到手机；<b>群消息也终于进系统通知了</b>（之前只在打开网页时收得到）。同一个群一轮只推最后一条 —— 群里刷十条，通知栏不会弹十条。免打扰和拉黑在<b>服务端再过滤一次</b>：关掉网页之后，没人替你把关，所以这一步不能只做在前端。<br>⑤ <b>主页背景图。</b>编辑资料里多了一项「主页背景图」，选一张横图，会居中裁成 1080×480 再上传到图床，不塞进 data.json（一张图 base64 进去会让整份站点数据涨几百 KB，之后每次读写都要搬它）。不传就还是原来那层品牌渐变。<br>⑥ <b>顺手的两处。</b>群信息里的操作多了「消息免打扰」和「举报这个群」两行，开关样式跟手机设置页一样；群主解散、成员退群还是原来的位置，没动。<br><br><span style=\"font-size:11px;\">数据库这边已经配好了：拉黑、免打扰、举报三张表，群成员表加了一列静音标记，外加「消息落库即推送」的两个触发器（2 秒内只触发一次，防止群里连发把函数打爆）。你不用动手。<br>说清楚两点：<b>拉黑只能拦住「打扰」，拦不住「读数据库」</b> —— 这套是无后端架构，知道表结构的人仍然能直接查消息，和私信本身的限制是同一层；真正的按人授权要上 Supabase Auth，那是另一次改造。<b>免打扰和拉黑都存在账号上</b>，换设备一样生效，不用重设。</span>', type: 'major' },
     { v: '6.9.95', d: '2026-12-03', note: '<b>能建群了，聊天里也能发表情和表情包了。</b><br><br>① <b>建群。</b>消息页「私信与群聊」右边多了「＋ 建群」：勾几个人、起个名字（不起也行，会按勾的人自动拼一个），建完直接进群。选人列表按「聊过的人 → 我关注的 → 关注我的 → 全部用户」排，上面有搜索框，熟的人排在前面。<br>② <b>群聊怎么用。</b>会话列表里群和私信混在一列，谁刚说话谁在上面；群那一行左边是方形群头像、群名和人数，右边是最后一条（带「谁说的」）和未读数。进去以后别人的消息头顶标昵称、左边带头像，自己的靠右 —— 跟微信的读法一样。群里没有「火花」这一说，顶部换成人数和群主。<br>③ <b>群信息和群管理。</b>点群名进去：成员名单、谁是群主、群公告。群主能改群名、改公告、邀请人、解散群；成员能邀请人、能退出。解散会把群里的消息一起删掉，事后找不回来，所以点之前会再问一次。<br>④ <b>表情。</b>输入框左边多了一个笑脸，点开是五组常用表情（常用 / 爱心 / 动作 / 搞怪 / 日常），点一下插到输入框，按发送就走。这里刻意没收那些太新的字符 —— 近两年才加进 Unicode 的那批，不少安卓机和微信内置浏览器里还没有字形，会显示成空心方框。<br>⑤ <b>表情包。</b>面板切到「表情包」就是自己的收藏：点「＋ 添加」从相册选图（能一次选好几张），自动压到 720 边长再上传，透明底的 PNG 原样传、不会刷成白底。点一下直接发出去，和微信一样。看到别人发的好玩表情，点那张图可以「添加到表情包」；自己的在「管理」里能删。换手机、换浏览器都还在，因为存的是账号，不是这台机器。<br>⑥ <b>顺手修掉一个隐患。</b>以前私信轮询里有一句「没有私信就直接返回」—— 意思是一个私信都没有的人，<b>压根不会去拉群消息</b>，新号进群会一直看不到新内容。现在两件事各跑各的，互不牵连。<br><br><span style="font-size:11px;">数据库这边已经配好了：群、成员、群消息、表情包四张表，外加每人最多 120 张表情的上限（防止有人拿它当相册刷爆空间），不用你动手。两点说在前面：<b>群消息暂时不会推送到系统通知栏</b>，只在你打开网页时收得到 —— 推送要改服务端那个每分钟跑的任务，留到下一版；另外这套还是无后端架构，知道群号的人理论上能读到那个群的消息，和私信是同一层级的限制，不假装做到了点对点加密。</span>', type: 'major' },
     { v: '6.9.94', d: '2026-12-04', note: '<b>修掉「关掉一份资料、再开另一份，画面会停在上一份正在关掉的样子」，再加四样小红书式的东西。</b><br><br>① <b>那个 bug 怎么来的。</b>弹窗关闭不是立刻消失，而是先播 0.22 秒的收回动画，再等一个 340 毫秒的兜底定时器把元素藏起来。问题就在这个定时器：<b>它不认人</b>。你在 0.3 秒内关掉 A 又打开 B，它照样会把「详情」元素整个藏掉 —— 于是刚打开的 B 凭空消失，屏幕上留下的是 A 收到一半的样子。现在每次打开、关闭都会发一个递增令牌，关闭回调只在自己那一轮还有效时才动手，过期了就什么都不做。<br>② <b>顺带把残影清干净。</b>以前从主页点开一份资料，代码要硬等 260 毫秒「让主页先收完」。那段空档里主页正在往外滑，你看到的就是「上一张关到一半」。现在打开新弹窗时会立刻把正在收的旧弹窗收干净，不用等，也不会两张叠着。<br>③ <b>首页多了「关注」筛选。</b>和小红书的关注页签一个意思：点一下只看你关注的人发的资料，再点一下回到全部。名单还没读到时它会先拉一次，拉不到就老老实实回到全部，不会给你一片空白。<br>④ <b>「我的」页多了「看过」。</b>点开过谁的资料都会记一笔，显示「5 分钟前看过 / 2 小时前看过」。这份记录<b>只存在你这台设备上</b>，不上传、不告诉对方，清浏览器数据就没了，也可以随时点「清空」。<br>⑤ <b>资料完善度。</b>「我的」页顶上一条进度：填了哪些、还差哪几项，点一下直接跳进编辑。满 100% 就不再显示，不占地方。<br>⑥ <b>双击图片点赞。</b>小红书、抖音的招牌手势：在资料大图上双击，画面中间弹一颗心，同时点上赞。单击还是看大图 —— 为了区分两者，单击会压 250 毫秒（微信朋友圈也是这么做的），这点延迟换来不用在图上多加一个按钮。已经赞过的再双击只出心形，不会取消、也不会弹提示打断你。', type: 'major' },
     { v: '6.9.93', d: '2026-12-03', note: '<b>整站换成标识那套颜色，玻璃拟态彻底拆掉了。</b><br><br>① <b>「赞过」不再是一格一格的大图。</b>以前它和「资料」共用同一套 3:4 卡片，一屏只能看到 3 个人，翻起来像在逛相册。现在改成列表：左边 56px 缩略图，右边名字、年龄、城市职业、获赞数，一屏能扫到 7~8 个。「收藏」也一起换了 —— 这两处本来就是「回看」用的，看得全比看得大有用。<br>② <b>「关注」「粉丝」现在点得开了。</b>以前那两个数字只是个数字，点它没有任何反应。现在点进去是名单：头像是谁、有没有发过资料、点一下直接跳到对方主页。名单先用本地缓存立刻画出来，再悄悄拉一次最新的补上。<br>③ <b>「获赞」并成「获赞与收藏」。</b>别人给你点的赞、别人收藏你的资料，以前只算了前一半。现在合在一起算，跟小红书的口径一致。<br>④ <b>全站配色跟着标识走。</b>原来是靛蓝色加一堆各写各的灰，现在统一成标识上的那三档：紫蓝 #6E5BFF、紫 #A855F7、玫粉 #FB5C8E。页面底色也不是死白了，左上透一点紫、右下透一点粉；主按钮、新建按钮、筛选选中态、分段下划线、卡片悬停阴影全部换成这套。封面也直接用了标识的渐变，右上角压一枚淡淡的心形。<br>⑤ <b>Liquid Glass 全部删掉。</b>不是关掉开关，是把代码删干净了：那一整套玻璃材质、极光背景、六套玻璃主题、指针跟随高光、触摸涟漪、首屏防闪的预置脚本、后台的「外观」开关，一共四万七千多个字符全部移除。以前为了它做过的一堆性能补丁也跟着走了 —— 现在没有任何一层 backdrop-filter 在跑，滚动比以前更省。<br><br><span style="font-size:11px;">顺手把详情页底部那排 👍⭐💬✍️🪪 换成了内联图标：这几个 emoji 在部分安卓和微信内置浏览器里会变成空心方框，换成矢量图标后各平台长得一样。</span>', type: 'major' },
@@ -7066,6 +7158,9 @@
     if (cityInput) cityInput.value = fresh.city || '';
     if (bioInput) bioInput.value = fresh.bio || '';
     if (fileInput) fileInput.value = '';
+    // 背景图：null = 本次没动过（保存时不提交这个字段）；'' = 明确要移除
+    window.__editCoverUrl = null;
+    applyEditCover(fresh.cover || '');
     if (img) { img.src = fresh.avatar || ''; img.style.display = fresh.avatar ? 'block' : 'none'; }
     if (fallback) { fallback.textContent = (fresh.name || '?').charAt(0); fallback.style.display = fresh.avatar ? 'none' : 'flex'; }
     window.__editAvatarData = '';   // 本次未选择新头像
@@ -7093,6 +7188,70 @@
       input.value = '';
       window.__editAvatarData = '';
     }
+  }
+
+  // ---- 主页背景图（v6.9.96）----
+  // 存的是上传后的地址，不是 base64：users 是塞在 data.json 里的一整块 JSON，
+  // 把一张 1080 宽的图 base64 进去会把整个状态文件撑大几百 KB，
+  // 之后每次读写都要搬这一坨，谁用谁知道。
+  function applyEditCover(url) {
+    const box = document.getElementById('editCoverBox');
+    const img = document.getElementById('editCoverImg');
+    const clear = document.getElementById('editCoverClear');
+    const tip = document.getElementById('editCoverTip');
+    if (img) { img.src = url || ''; }
+    if (box) box.classList.toggle('has-img', !!url);
+    if (clear) clear.style.display = url ? 'inline-block' : 'none';
+    if (tip) tip.textContent = '点这张图选一张横图';
+  }
+
+  async function previewEditCover(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const box = document.getElementById('editCoverBox');
+    const tip = document.getElementById('editCoverTip');
+    if (tip) tip.textContent = '正在上传…';
+    try {
+      const blob = await compressCoverFile(file, 1080, 480, 0.82);
+      const up = await uploadToRepo(new File([blob], 'cover_' + Date.now() + '.jpg', { type: 'image/jpeg' }));
+      window.__editCoverUrl = up.url;
+      applyEditCover(up.url);
+    } catch (err) {
+      showAlert('背景图上传失败：' + (err && err.message || err));
+      if (tip) tip.textContent = '点这张图选一张横图';
+      input.value = '';
+    }
+  }
+
+  function clearEditCover() {
+    window.__editCoverUrl = '';
+    applyEditCover('');
+    const input = document.getElementById('editCoverInput');
+    if (input) input.value = '';
+  }
+
+  // 按 2.25:1 居中裁切再压：主页那条背景带很扁，竖图直接铺上去只会看到中间一小块，
+  // 先裁好，免得用户传完发现「我的头被切了」。
+  async function compressCoverFile(file, w, h, quality) {
+    w = w || 1080; h = h || 480; quality = quality || 0.82;
+    const img = await new Promise(function (resolve, reject) {
+      const el = new Image();
+      el.onload = function () { resolve(el); };
+      el.onerror = function () { reject(new Error('图片读取失败')); };
+      el.src = URL.createObjectURL(file);
+    });
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#1a1a1a';
+    ctx.fillRect(0, 0, w, h);
+    const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+    const dw = img.naturalWidth * scale, dh = img.naturalHeight * scale;
+    ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+    URL.revokeObjectURL(img.src);
+    return await new Promise(function (resolve, reject) {
+      canvas.toBlob(function (b) { b ? resolve(b) : reject(new Error('压缩失败')); }, 'image/jpeg', quality);
+    });
   }
 
   // 保存昵称 / 群名 / 头像
@@ -7134,6 +7293,10 @@
     if (city.length > 30) { showAlert('城市最多 30 个字'); return; }
     const patch = { name: name, groupName: groupName, bio: bio, city: city };
     if (newAvatar) patch.avatar = newAvatar;
+    // null 表示没动过背景图，别把已有的一张顺手清掉
+    if (window.__editCoverUrl !== null && window.__editCoverUrl !== undefined) {
+      patch.cover = window.__editCoverUrl;
+    }
     try {
       // 有写密钥（管理员后台登录留下的）走整份写回；普通用户走服务端 update_user，
       // 只改自己这一条 —— 否则会像点赞那样报「写入密钥未配置」。
@@ -7156,6 +7319,9 @@
         bu.bio = bio;
         bu.city = city;
         if (newAvatar) bu.avatar = newAvatar;
+        if (window.__editCoverUrl !== null && window.__editCoverUrl !== undefined) {
+          bu.cover = window.__editCoverUrl;
+        }
         // 同步昵称到该用户发过的资料（改名了，落款也跟着变）
         (base.profiles || []).forEach(function(p) {
           if (String(p.uploaderUid) === String(u.id)) { p.uploaderName = name; p.uploaderGroupName = groupName; }
@@ -10396,6 +10562,15 @@
   let __stkLoading = null;
   let __stkTabName = 'emoji';
   let __stkManaging = false;
+  // v6.9.96 拉黑与免打扰。这三个变量是「关系层」状态，会话列表、聊天页、
+  // 未读角标、提示条都要读它，所以同样放在这里（不能在文件末尾，会撞 TDZ）。
+  // 数据以数据库为准，同时镜像进 localStorage：断网 / 表还没建时用缓存兜底，
+  // 至少不会因为读不到就突然把拉黑的人又放进来打扰。
+  let __blocks = [];          // [{blocker, blocked}]
+  let __mutes = [];           // [{peer}]  只存「我设成免打扰的人」
+  let __socialLoadedAt = 0;
+  let __socialLoading = null;
+  const SOC_CACHE_KEY = 'dm_social_cache_v1';
   const NOTICE_READ_KEY = 'notice_read_id';
   const NOTICE_SIG_KEY = 'notice_snap_sig';
   const NOTICE_MAX = 120;
@@ -13369,8 +13544,15 @@
         + '<path d="M4 7h16M4 12h16M4 17h11"/></svg></button>'
       : '';
 
+    // safeMediaUrl 内部已经做过一次 HTML 转义，这里不能再包一层 escapeHtml，
+    // 否则 & 会变成 &amp;amp;，图片地址直接失效（这个坑前面踩过一次）。
+    // 地址里不会出现单引号（s 含引号会被 safeMediaUrl 拦掉），所以 url('') 是安全的。
+    const coverUrl = safeMediaUrl(u.cover || '');
+    const heroHtml = coverUrl
+      ? '<div class="up-hero has-cover" style="background-image:url(' + "'" + coverUrl + "'" + ')"></div>'
+      : '<div class="up-hero"></div>';
     const head =
-      '<div class="up-hero-wrap"><div class="up-hero"></div>' + gearBtn + '</div>' +
+      '<div class="up-hero-wrap">' + heroHtml + gearBtn + '</div>' +
       '<div class="up-head">' +
         '<div class="up-ava">' + avatarHtml({ name: name, avatar: u.avatar || '' }, 80, 32) + '</div>' +
         '<div class="up-id">' +
@@ -13906,6 +14088,10 @@
           dot: unread ? (unread > 99 ? '99+' : unread) : ''
         })
       + __setRow('通知设置', { fn: 'openNoticeSettings()', v: sysOk ? '系统通知可用' : '仅站内' })
+      + __setRow('黑名单', { fn: "openSetSub('blocked')", v: (function () {
+          const n = __blocks.filter(function (b) { return String(b.blocker) === String(u.id); }).length;
+          return n ? n + ' 人' : '';
+        })() })
       + '</div>';
 
     // —— 通用 ——
@@ -13952,6 +14138,12 @@
       sub.innerHTML = '<div class="set-tip">删除的留言会先放在这里，30 天内可以恢复，到期自动清掉。</div>'
         + '<div class="set-pane"><div id="trashSection"></div></div>';
       if (typeof renderTrashSection === 'function') renderTrashSection();
+    } else if (key === 'blocked') {
+      if (title) title.textContent = '黑名单';
+      sub.innerHTML = '<div class="set-pane"><div id="blockedListBox"></div></div>';
+      renderBlockedList();
+      // 名单可能是在别的设备上改的，进来补拉一次；拉不到就先用本地缓存
+      dmLoadSocial(true).then(function () { renderBlockedList(); });
     } else if (key === 'perf') {
       if (title) title.textContent = '流畅度';
       sub.innerHTML = '<div class="set-tip">这里决定页面最多跑多少帧。档位设得比屏幕高不会更快，只会更费电、更烫手。</div>'
@@ -17017,6 +17209,9 @@
   // 火苗用内联 SVG 而不是 emoji —— emoji 在部分安卓机型和微信内置浏览器里
   // 会渲染成一个空心方框，「🔥3」直接变成「□3」，火花的意思就没了。
   var DM_FIRE_SVG = '<svg viewBox="5 1 14 14.2" fill="currentColor" aria-hidden="true"><path d="M12 2.2s4.3 4.3 4.3 8.2a4.3 4.3 0 11-8.6 0c0-1.7.7-3.1 1.6-4.3.3 1.4 1 2.2 1.9 2.5-.3-2.3.1-4.4.8-6.4z"/></svg>';
+  // 免打扰的小铃铛（v6.9.96）：带一道斜杠，一眼能看出「这个会话是静音的」。
+  // 用 SVG 不用 emoji，理由同上：emoji 在部分安卓机上会变成方框。
+  var DM_MUTE_SVG = '<svg class="dm-mute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 9.5a5.5 5.5 0 0 0-8.1-4.9"/><path d="M6.9 8.2A5.5 5.5 0 0 0 6.5 9.5c0 4.6-1.9 6-1.9 6h13"/><path d="M10.2 19a2 2 0 0 0 3.6 0"/><path d="M3.6 3.6l16.8 16.8"/></svg>';
 
   // 消息中心的小图标同样用内联 SVG：👍 / 💬 / 🔔 这类 emoji 在部分安卓机型
   // 和微信内置浏览器里会变成空心方框，列表里一排「□□□」等于没有图标。
@@ -17063,6 +17258,283 @@
     }
     return m || '网络出了点问题，稍后再试';
   }
+  // ==========================================================================
+  // 拉黑 / 免打扰 / 举报（v6.9.96）
+  // --------------------------------------------------------------------------
+  // 三件事在数据上是分开的（见 supabase/10-私聊与群聊增强.sql），这里也分开写：
+  //   免打扰 = 消息照收，但不弹提示、不计红点、不推系统通知
+  //   拉黑   = 不收对方的私信，列表里也不显示这段会话
+  //   举报   = 留一份记录给管理端，不改变双方关系（要不要拉黑是另一件事）
+  // ==========================================================================
+  function socCacheSave() {
+    try {
+      localStorage.setItem(SOC_CACHE_KEY, JSON.stringify({ b: __blocks, m: __mutes, t: Date.now() }));
+    } catch (e) { }
+  }
+  function socCacheLoad() {
+    try {
+      const o = JSON.parse(localStorage.getItem(SOC_CACHE_KEY) || 'null');
+      if (!o) return;
+      if (Array.isArray(o.b)) __blocks = o.b;
+      if (Array.isArray(o.m)) __mutes = o.m.map(function (x) { return typeof x === 'string' ? { peer: x } : x; });
+    } catch (e) { }
+  }
+  // 登录后拉一次这两个名单。读不到（表没建 / 断网）就用本地缓存，不打断任何操作。
+  async function dmLoadSocial(force) {
+    const u = getCurrentUser();
+    if (!u || !dmReady() || typeof SyncLayer.blockList !== 'function') return;
+    if (!force && __socialLoadedAt && Date.now() - __socialLoadedAt < 20000) return;
+    if (__socialLoading) return __socialLoading;
+    __socialLoading = (async function () {
+      const rs = await Promise.all([
+        SyncLayer.blockList(u.id).catch(function () { return null; }),
+        SyncLayer.muteList(u.id).catch(function () { return null; })
+      ]);
+      if (Array.isArray(rs[0])) __blocks = rs[0];
+      if (Array.isArray(rs[1])) __mutes = rs[1];
+      __socialLoadedAt = Date.now();
+      socCacheSave();
+    })();
+    try { await __socialLoading; } catch (e) { }
+    __socialLoading = null;
+  }
+
+  function dmIBlocked(uid) {
+    const me = getCurrentUser();
+    if (!me) return false;
+    return __blocks.some(function (b) {
+      return String(b.blocker) === String(me.id) && String(b.blocked) === String(uid);
+    });
+  }
+  function dmBlockedMe(uid) {
+    const me = getCurrentUser();
+    if (!me) return false;
+    return __blocks.some(function (b) {
+      return String(b.blocker) === String(uid) && String(b.blocked) === String(me.id);
+    });
+  }
+  // 两个人之间只要任一方向有拉黑，这段关系就是断的 —— 收消息、发消息都按这个判
+  function dmBlockedPair(uid) { return dmIBlocked(uid) || dmBlockedMe(uid); }
+  function dmMuted(uid) {
+    return __mutes.some(function (m) { return String(m.peer) === String(uid); });
+  }
+  function grpMuted(gid) {
+    const row = __grpMine.find(function (g) { return String(g.gid) === String(gid); });
+    return !!(row && row.muted);
+  }
+
+  async function dmToggleMute(peer) {
+    const me = getCurrentUser();
+    if (!me || !peer) return;
+    if (!dmReady()) { showToast('免打扰要等数据库接通才能用'); return; }
+    const on = dmMuted(peer);
+    try {
+      if (on) await SyncLayer.muteRemove(me.id, peer);
+      else await SyncLayer.muteAdd(me.id, peer);
+      __mutes = __mutes.filter(function (m) { return String(m.peer) !== String(peer); });
+      if (!on) __mutes.push({ peer: String(peer) });
+      __socialLoadedAt = Date.now();
+      socCacheSave();
+      showToast(on ? '已取消免打扰' : '已设为免打扰，不再弹提示');
+      refreshDmChrome();
+    } catch (e) {
+      showToast('设置失败：' + dmErrText(e));
+    }
+  }
+
+  async function grpToggleMute(gid) {
+    const me = getCurrentUser();
+    if (!me || !gid) return;
+    if (!dmReady()) { showToast('免打扰要等数据库接通才能用'); return; }
+    const on = grpMuted(gid);
+    try {
+      await SyncLayer.grpMute(gid, me.id, !on);
+      __grpMine.forEach(function (g) { if (String(g.gid) === String(gid)) g.muted = !on; });
+      showToast(on ? '已取消免打扰' : '群消息已静音，不再弹提示');
+      refreshDmChrome();
+      if (document.getElementById('grpInfoModal') && __dmChat && __dmChat.kind === 'group'
+        && String(__dmChat.gid) === String(gid)) renderGrpInfo(gid);
+    } catch (e) {
+      showToast('设置失败：' + dmErrText(e));
+    }
+  }
+
+  // 改完关系后统一刷新：会话列表、聊天页顶部状态、未读角标
+  function refreshDmChrome() {
+    try { if (window.__currentTab === 'inbox' && __inboxSection === 'home') renderDmConvList(); } catch (e) { }
+    try { updateInboxBadge(); } catch (e) { }
+    try { if (__dmChat) renderDmChatStatus(); } catch (e) { }
+  }
+
+  // 聊天页头部那条状态带：静音 / 我拉黑了对方 / 对方拉黑了我。
+  // 用一条窄带而不是弹窗：状态是「持续存在的事实」，弹一次就没了等于没提示。
+  function renderDmChatStatus() {
+    const el = document.getElementById('dmChatStatus');
+    if (!el) return;
+    if (!__dmChat) { el.style.display = 'none'; el.innerHTML = ''; return; }
+    let html = '', warn = false;
+    if (__dmChat.kind === 'group') {
+      const gid = String(__dmChat.gid);
+      if (grpMuted(gid)) {
+        html = '<span>这个群已静音，新消息不会弹提示</span>'
+          + '<button onclick="grpToggleMute(\'' + escapeHtml(gid) + '\')">开启提示</button>';
+      }
+    } else {
+      const peer = String(__dmChat.peer || '');
+      if (dmIBlocked(peer)) {
+        warn = true;
+        html = '<span>你已把对方加入黑名单，消息发不出去</span>'
+          + '<button onclick="dmUnblock(\'' + escapeHtml(peer) + '\')">解除</button>';
+      } else if (dmBlockedMe(peer)) {
+        warn = true;
+        html = '<span>对方已把你加入黑名单，你发的消息对方收不到</span>';
+      } else if (dmMuted(peer)) {
+        html = '<span>已设为免打扰，新消息不会弹提示</span>'
+          + '<button onclick="dmToggleMute(\'' + escapeHtml(peer) + '\')">取消</button>';
+      }
+    }
+    if (!html) { el.style.display = 'none'; el.innerHTML = ''; return; }
+    el.className = 'dm-chat-status' + (warn ? ' warn' : '');
+    el.innerHTML = html;
+    el.style.display = 'flex';
+  }
+
+  function dmConfirmBlock(peer) {
+    if (!peer) return;
+    const name = dmUserName(peer);
+    confirmAction('把「' + name + '」加入黑名单？\n\n拉黑后：\n· 对方发来的私信不再进你的未读，也不会通知你\n· 你也不再看到这段会话（可以在「设置 → 黑名单」里解除）',
+      async function () {
+        const me = getCurrentUser();
+        if (!me) return;
+        try {
+          await SyncLayer.blockAdd(me.id, peer);
+          __blocks = __blocks.filter(function (b) {
+            return !(String(b.blocker) === String(me.id) && String(b.blocked) === String(peer));
+          });
+          __blocks.push({ blocker: String(me.id), blocked: String(peer) });
+          __socialLoadedAt = Date.now();
+          socCacheSave();
+          showToast('已加入黑名单');
+          if (__dmChat && __dmChat.kind === 'dm' && String(__dmChat.peer) === String(peer)) {
+            closeDmChat();
+          }
+          refreshDmChrome();
+        } catch (e) {
+          showAlert('拉黑失败：' + dmErrText(e));
+        }
+      }, '拉黑确认');
+  }
+
+  async function dmUnblock(peer) {
+    const me = getCurrentUser();
+    if (!me) return;
+    try {
+      await SyncLayer.blockRemove(me.id, peer);
+      __blocks = __blocks.filter(function (b) {
+        return !(String(b.blocker) === String(me.id) && String(b.blocked) === String(peer));
+      });
+      __socialLoadedAt = Date.now();
+      socCacheSave();
+      showToast('已解除拉黑');
+      refreshDmChrome();
+      const box = document.getElementById('blockedListBox');
+      if (box) renderBlockedList();
+    } catch (e) {
+      showAlert('解除失败：' + dmErrText(e));
+    }
+  }
+
+  // 设置 → 黑名单
+  function renderBlockedList() {
+    const box = document.getElementById('blockedListBox');
+    if (!box) return;
+    const me = getCurrentUser();
+    const mine = __blocks.filter(function (b) { return String(b.blocker) === String(me && me.id); });
+    if (!mine.length) {
+      box.innerHTML = '<div class="set-tip" style="text-align:center; padding:28px 0;">还没有拉黑过谁</div>';
+      return;
+    }
+    box.innerHTML = '<div class="set-tip">拉黑后对方发消息你收不到提示，会话也不再显示。点名字旁边的「解除」可以恢复。</div>'
+      + mine.map(function (b) {
+        return '<div class="blk-row">'
+          + '<span class="dm-msg-ava" style="width:34px; height:34px;">' + dmAvatar(b.blocked, 34) + '</span>'
+          + '<span class="blk-nm">' + escapeHtml(dmUserName(b.blocked)) + '</span>'
+          + '<button class="blk-btn" onclick="dmUnblock(\'' + escapeHtml(b.blocked) + '\')">解除</button>'
+          + '</div>';
+      }).join('');
+  }
+
+  // ---- 举报 ----
+  // 上下文：kind = user / group / msg；targetId 按类型不同（uid / gid / 消息 id）
+  let __dmReportCtx = null;
+  const DM_REPORT_REASONS = ['骚扰辱骂', '色情低俗', '诈骗骗钱', '广告刷屏', '未成年相关', '其他'];
+
+  function openDmReport(ctx) {
+    __dmReportCtx = ctx || {};
+    const box = document.getElementById('dmReportBody');
+    const title = document.getElementById('dmReportTitle');
+    if (!box) return;
+    const who = ctx.kind === 'group'
+      ? '群「' + (ctx.name || '群聊') + '」'
+      : dmUserName(ctx.peer || ctx.targetId || '');
+    if (title) title.textContent = '举报' + who;
+    box.innerHTML =
+      '<div class="rp-ex">' + (ctx.excerpt
+        ? '被举报内容：' + escapeHtml(String(ctx.excerpt).slice(0, 80))
+        : '我们会看到最近的消息记录，不需要你截图。') + '</div>'
+      + '<div class="rp-rs">' + DM_REPORT_REASONS.map(function (r, i) {
+        return '<button class="rp-r" onclick="dmPickReason(this)" data-r="'
+          + escapeHtml(r) + '">' + escapeHtml(r) + '</button>';
+      }).join('') + '</div>'
+      + '<textarea id="dmReportDetail" maxlength="300" rows="3" placeholder="补充说明（选填）：发生了什么、大概什么时候"'
+      + ' style="width:100%; resize:none; padding:9px 11px; border:1px solid var(--border); border-radius:10px;'
+      + ' font-size:13px; font-family:inherit; background:var(--bg); color:var(--text); margin-top:12px;"></textarea>'
+      + '<div class="rp-tip">举报会提交给站长人工处理，同一对象 24 小时内只需报一次。恶意举报会被记录。</div>';
+    toggleModal('dmReportModal', true);
+  }
+
+  function dmPickReason(btn) {
+    const box = btn.parentNode;
+    if (!box) return;
+    box.querySelectorAll('.rp-r').forEach(function (b) { b.classList.remove('on'); });
+    btn.classList.add('on');
+  }
+
+  async function dmSubmitReport() {
+    const ctx = __dmReportCtx || {};
+    const me = getCurrentUser();
+    if (!me) { toggleModal('dmReportModal', false); toggleModal('userModal', true); return; }
+    const picked = document.querySelector('#dmReportBody .rp-r.on');
+    // 不预选：默认帮用户挑一个「骚扰辱骂」，他可能根本没看就点了提交，
+    // 到后台变成一条理由不对的举报，还不如让他自己动一下手
+    if (!picked) { showToast('先选一个举报理由'); return; }
+    const reason = picked.getAttribute('data-r') || '其他';
+    const detail = (document.getElementById('dmReportDetail') || {}).value || '';
+    const btn = document.getElementById('dmReportSend');
+    if (btn) { btn.disabled = true; btn.textContent = '提交中…'; }
+    try {
+      await SyncLayer.reportAdd({
+        reporter: me.id,
+        reporterName: me.name || '',
+        kind: ctx.kind || 'user',
+        targetId: ctx.targetId || ctx.peer || '',
+        peer: ctx.peer || '',
+        gid: ctx.gid || null,
+        reason: reason,
+        detail: detail,
+        excerpt: ctx.excerpt || ''
+      });
+      toggleModal('dmReportModal', false);
+      showAlert('已提交，谢谢你的反馈。\n\n站长会在后台看到这条举报，处理结果不单独回复。');
+    } catch (e) {
+      const m = String((e && e.message) || '');
+      if (m.indexOf('已经举报过') >= 0) showToast('这个对象你已经报过了，我们还在处理');
+      else showAlert('提交失败：' + dmErrText(e));
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = '提交举报'; }
+    }
+  }
+
   function dmUserName(uid) {
     const u = findUserById(uid);
     if (u && u.name) return u.name;
@@ -17149,10 +17621,17 @@
   function dmUnreadTotal() {
     const u = getCurrentUser();
     if (!u) return 0;
-    let n = __dmRows.filter(function (m) { return String(m.receiver) === String(u.id) && !m.read_at; }).length;
+    // 免打扰的会话不计进底栏红点，否则「静音」这个词就是骗人的。
+    // 会话列表里仍然有它自己的小数字（灰色），想看还是看得到。
+    let n = __dmRows.filter(function (m) {
+      if (String(m.receiver) !== String(u.id) || m.read_at) return false;
+      if (dmIBlocked(String(m.sender))) return false;
+      if (dmMuted(String(m.sender))) return false;
+      return true;
+    }).length;
     // 群消息的未读靠每个群的 last_read 算，也计进「消息」tab 的红点
     if (typeof grpUnread === 'function') {
-      __grpMine.forEach(function (g) { n += grpUnread(g.gid); });
+      __grpMine.forEach(function (g) { if (!g.muted) n += grpUnread(g.gid); });
     }
     return n;
   }
@@ -17196,6 +17675,10 @@
     // 和小红书 / 微信一致。群这一侧的数据来自 __grpMine + __grpMsgs。
     const rows = [];
     groups.forEach(function (g) {
+      // 拉黑之后这段会话就不再出现：微信是直接删掉对话，小红书是折叠，
+      // 这里选了「不显示」—— 但黑名单本身留在设置里，随时能放出来，
+      // 不是那种「拉黑完连自己都找不回来」的设计。
+      if (dmIBlocked(g.peer)) return;
       rows.push({ kind: 'dm', at: g.at, g: g });
     });
     if (typeof myGroupRows === 'function') {
@@ -17225,13 +17708,14 @@
           '<div class="dm-ava" style="border-radius:15px;">' + grpAvatarHtml(r.gid, 46, 'big') + '</div>' +
           '<div class="dm-main">' +
             '<div class="dm-line1"><span class="dm-name">' + escapeHtml(r.name) + '</span>' +
+              (r.muted ? DM_MUTE_SVG : '') +
               '<span class="grp-tag" style="background:rgba(110,91,255,.1); color:var(--brand);">群 ' + r.count + '</span>' +
             '</div>' +
             '<div class="dm-line2">' + escapeHtml(preview) + '</div>' +
           '</div>' +
           '<div class="dm-right">' +
             '<span class="dm-time">' + dmTimeText(last.created_at) + '</span>' +
-            (r.unread ? '<span class="dm-unread">' + (r.unread > 99 ? '99+' : r.unread) + '</span>' : '') +
+            (r.unread ? '<span class="dm-unread' + (r.muted ? ' silent' : '') + '">' + (r.unread > 99 ? '99+' : r.unread) + '</span>' : '') +
           '</div></div>';
       }
       const g = it.g;
@@ -17243,13 +17727,14 @@
         '<div class="dm-ava">' + dmAvatar(g.peer, 46) + '</div>' +
         '<div class="dm-main">' +
           '<div class="dm-line1"><span class="dm-name">' + escapeHtml(dmUserName(g.peer)) + '</span>' +
+            (dmMuted(g.peer) ? DM_MUTE_SVG : '') +
             (g.streak > 0 ? '<span class="dm-fire">' + DM_FIRE_SVG + (g.streak > 99 ? '99+' : g.streak) + '</span>' : '') +
           '</div>' +
           '<div class="dm-line2">' + escapeHtml(preview) + '</div>' +
         '</div>' +
         '<div class="dm-right">' +
           '<span class="dm-time">' + dmTimeText(last.created_at) + '</span>' +
-          (g.unread ? '<span class="dm-unread">' + (g.unread > 99 ? '99+' : g.unread) + '</span>' : '') +
+          (g.unread ? '<span class="dm-unread' + (dmMuted(g.peer) ? ' silent' : '') + '">' + (g.unread > 99 ? '99+' : g.unread) + '</span>' : '') +
         '</div></div>';
     }).join('');
     refreshMsgIcons();
@@ -17298,14 +17783,18 @@
     const ta = document.getElementById('dmInput');
     if (ta) { ta.value = ''; dmAutoGrow(ta); }
     renderDmThread(__dmChat.msgs);
+    renderDmChatStatus();
     loadDmThread();
     markDmRead();
+    dmLoadSocial();
     startDmTick();
   }
 
   function closeDmChat() {
     const el = document.getElementById('dmChat');
     if (el) el.style.display = 'none';
+    const st = document.getElementById('dmChatStatus');
+    if (st) { st.style.display = 'none'; st.innerHTML = ''; }
     document.body.classList.remove('dm-chat-open');
     stkReset();
     __dmChat = null;
@@ -17498,6 +17987,11 @@
     if (!dmReady()) { showAlert('私信还没接通，请先跑一遍「4-私信与关注.sql」'); return false; }
     const isGrp = __dmChat.kind === 'group';
     const conv = __dmChat.conv, peer = __dmChat.peer, gid = __dmChat.gid;
+    // 拉黑是「拒收」：自己这边先拦住，别让人对着一个已经断掉的入口白打字
+    if (!isGrp && dmIBlocked(peer)) {
+      showToast('你已把对方加入黑名单，先解除才能发消息');
+      return false;
+    }
     const nowIso = new Date().toISOString();
     const tmp = isGrp
       ? { id: 'tmp_' + Date.now(), gid: gid, sender: String(me.id), body: txt, created_at: nowIso }
@@ -17532,6 +18026,10 @@
       renderDmThread(__dmChat.msgs);
       const bb = document.getElementById('dmChatBody');
       if (bb) bb.scrollTop = bb.scrollHeight;
+      if (!isGrp && dmBlockedMe(peer) && !window.__dmWarnedBlocked) {
+        window.__dmWarnedBlocked = 1;
+        showToast('对方已把你加入黑名单，你的消息对方收不到');
+      }
       return true;
     } catch (e) {
       // 发失败就把原文还给用户，别让人白打一段话
@@ -17551,43 +18049,80 @@
     setTimeout(function () { openUserPage(uid); }, 170);
   }
 
+  // 聊天页右上角「⋯」：跟微信一样，一次性把「这个会话能做的事」列全。
+  // v6.9.96 起多了三行：免打扰、拉黑、举报 —— 都是「关系层」的操作，
+  // 不放在设置里翻三层，就在聊的人手边。
+  function dmMenuRow(label, right, fn, danger) {
+    return '<div style="padding:12px 2px; border-bottom:1px solid var(--border); cursor:pointer;'
+      + ' display:flex; align-items:center; gap:8px;' + (danger ? ' color:var(--danger);' : '') + '"'
+      + ' onclick="closeCustomDialog(); ' + fn + '">'
+      + '<span style="flex:1; min-width:0;">' + label + '</span>'
+      + (right ? '<span style="font-size:11.5px; color:var(--text-muted); flex-shrink:0;">' + right + '</span>' : '')
+      + '</div>';
+  }
+
   function dmChatMenu() {
     if (!__dmChat) return;
     if (__dmChat.kind === 'group') {
-      const gid = __dmChat.gid;
+      const gid = String(__dmChat.gid);
       const meta = __grpMeta[gid] || {};
       const me = getCurrentUser();
       const isOwner = String(meta.owner) === String(me && me.id);
+      const muted = grpMuted(gid);
       showAlertHtml(
         '<div style="text-align:left; font-size:13.5px; line-height:1.8;">'
-        + '<div style="padding:11px 2px; border-bottom:1px solid var(--border); cursor:pointer;" onclick="closeCustomDialog(); openGrpInfo();">群信息与成员</div>'
-        + (isOwner ? '<div style="padding:11px 2px; border-bottom:1px solid var(--border); cursor:pointer;" onclick="closeCustomDialog(); grpRename();">改群名</div>' : '')
-        + '<div style="padding:11px 2px; cursor:pointer; color:var(--danger);" onclick="closeCustomDialog(); ' + (isOwner ? 'grpDisbandConfirm' : 'grpLeaveConfirm') + '();">' + (isOwner ? '解散这个群' : '退出这个群') + '</div>'
+        + dmMenuRow('群信息与成员', '', 'openGrpInfo()')
+        + (isOwner ? dmMenuRow('改群名', '', 'grpRename()') : '')
+        + dmMenuRow('消息免打扰', muted ? '已开启' : '未开启', 'grpToggleMute(\'' + escapeHtml(gid) + '\')')
+        + dmMenuRow('举报这个群', '', 'dmReportGroup()')
+        + dmMenuRow(isOwner ? '解散这个群' : '退出这个群', '', (isOwner ? 'grpDisbandConfirm()' : 'grpLeaveConfirm()'), true)
         + '</div>',
         '群操作',
         '<button class="btn btn-primary" style="flex:1;" onclick="closeCustomDialog()">关闭</button>'
       );
       return;
     }
-    const uid = __dmChat.peer;
+    const uid = String(__dmChat.peer || '');
+    const muted = dmMuted(uid);
+    const blocked = dmIBlocked(uid);
     showAlertHtml(
       '<div style="text-align:left; font-size:13.5px; line-height:1.8;">'
-      + '<div style="padding:11px 2px; border-bottom:1px solid var(--border); cursor:pointer;" onclick="closeCustomDialog(); dmOpenPeerPage();">看 ' + escapeHtml(dmUserName(uid)) + ' 的主页</div>'
-      + '<div style="padding:11px 2px; cursor:pointer; color:var(--danger);" onclick="closeCustomDialog(); dmReportPeer();">举报这个人</div>'
+      + dmMenuRow('看 ' + escapeHtml(dmUserName(uid)) + ' 的主页', '', 'dmOpenPeerPage()')
+      + dmMenuRow('消息免打扰', muted ? '已开启' : '未开启', 'dmToggleMute(\'' + escapeHtml(uid) + '\')')
+      + dmMenuRow(blocked ? '解除黑名单' : '加入黑名单', '', blocked ? 'dmUnblock(\'' + escapeHtml(uid) + '\')' : 'dmConfirmBlock(\'' + escapeHtml(uid) + '\')', !blocked)
+      + dmMenuRow('举报这个人', '', 'dmReportPeer()', true)
       + '</div>',
       '更多',
       '<button class="btn btn-primary" style="flex:1;" onclick="closeCustomDialog()">关闭</button>'
     );
   }
 
+  // 举报：优先走新的举报表（能记录上下文、能进后台），
+  // 老资料举报那条路留着 —— 举报「虚假资料」比举报「这个人」更精确。
   function dmReportPeer() {
-    if (!__dmChat) return;
-    const p = (appState.profiles || []).find(function (x) { return String(x.uploaderUid) === String(__dmChat.peer); });
-    if (!p) {
-      showAlert('这个账号还没有发布过资料，走不了资料举报流程。\n\n可以直接在「我的 → 使用条款」里找站长联系方式反馈。');
-      return;
-    }
-    openReportModal(p.id);
+    if (!__dmChat || __dmChat.kind !== 'dm') return;
+    const uid = String(__dmChat.peer || '');
+    const list = (__dmChat.msgs || []).filter(function (m) { return String(m.sender) === uid; });
+    const last = list.length ? list[list.length - 1] : null;
+    openDmReport({
+      kind: 'user',
+      targetId: uid,
+      peer: uid,
+      excerpt: last ? dmPreviewText(last.body) : ''
+    });
+  }
+
+  function dmReportGroup() {
+    if (!__dmChat || __dmChat.kind !== 'group') return;
+    const gid = String(__dmChat.gid);
+    const meta = __grpMeta[gid] || {};
+    openDmReport({
+      kind: 'group',
+      targetId: gid,
+      gid: gid,
+      name: meta.name || '群聊',
+      excerpt: meta.notice ? '群公告：' + String(meta.notice).slice(0, 60) : ''
+    });
   }
 
   // 从嘉宾资料点「私信」：私信对象是这份资料的上传者
@@ -17624,7 +18159,9 @@
         dmMerge(rows);
         const fresh = rows.filter(function (r) {
           const n = Number(r.id);
-          return isFinite(n) && n > maxBefore && String(r.receiver) === String(u.id);
+          if (!(isFinite(n) && n > maxBefore && String(r.receiver) === String(u.id))) return false;
+          // 已拉黑的人发来的消息不当作「新消息」：不弹、不计数、不进红点
+          return !dmIBlocked(String(r.sender));
         });
         if (fresh.length) {
           const last = fresh[fresh.length - 1];
@@ -17636,7 +18173,8 @@
             });
             renderDmThread(__dmChat.msgs);
             markDmRead();
-          } else {
+          } else if (!dmMuted(String(last.sender))) {
+            // 免打扰的会话不弹提示 —— 红点照常加，想静音就是不想被弹窗打断
             showToast('💬 ' + dmUserName(last.sender) + '：' + dmPreviewText(last.body).slice(0, 16));
           }
         }
@@ -17831,6 +18369,7 @@
         last: last,
         lastText: last ? dmPreviewText(last.body)
           : (meta.notice ? '群公告：' + String(meta.notice).slice(0, 28) : '还没有人说话'),
+        muted: !!(m.muted),
         unread: grpUnread(gid),
         at: last ? dmTs(last.created_at) : dmTs(meta.created_at)
       };
@@ -17905,7 +18444,11 @@
       if (added) { renderDmThread(__dmChat.msgs); markDmRead(); }
     } else {
       // 不在群里：只挑最后一条别人的消息轻提示一次，别刷屏
-      const others = rows.filter(function (m) { return String(m.sender) !== String(u.id); });
+      const others = rows.filter(function (m) {
+        if (String(m.sender) === String(u.id)) return false;
+        if (dmIBlocked(String(m.sender))) return false;   // 拉黑的人在群里说话不提醒
+        return !grpMuted(m.gid);
+      });
       if (others.length) {
         const last = others[others.length - 1];
         const meta = __grpMeta[String(last.gid)] || {};
@@ -17956,6 +18499,7 @@
     const ta = document.getElementById('dmInput');
     if (ta) { ta.value = ''; dmAutoGrow(ta); }
     renderDmThread(__dmChat.msgs);
+    renderDmChatStatus();
     loadDmThread();
     markDmRead();
     startDmTick();
@@ -18010,6 +18554,15 @@
         + (isOwner ? '<button class="btn btn-outline" style="flex:1; min-width:96px; font-size:12.5px; padding:8px 10px;" onclick="grpEditNotice()">改公告</button>' : '')
         + '<button class="btn btn-outline" style="flex:1; min-width:96px; font-size:12.5px; padding:8px 10px; color:var(--danger);" onclick="'
         + (isOwner ? 'grpDisbandConfirm' : 'grpLeaveConfirm') + '()">' + (isOwner ? '解散群' : '退出群') + '</button>';
+    }
+    const opts = document.getElementById('grpInfoOpts');
+    if (opts) {
+      const muted = grpMuted(gid);
+      opts.innerHTML =
+        '<div class="grp-opt" onclick="grpToggleMute(\'' + escapeHtml(gid) + '\')">'
+        + '<span>消息免打扰</span><i class="sw' + (muted ? ' on' : '') + '"></i></div>'
+        + '<div class="grp-opt danger" onclick="toggleModal(\'grpInfoModal\', false); dmReportGroup()">'
+        + '<span>举报这个群</span><span style="flex:0 0 auto; color:var(--text-muted);">›</span></div>';
     }
     const mt = document.getElementById('grpInfoMemTitle');
     if (mt) mt.textContent = '群成员 ' + (mem.length || '…');
@@ -18555,12 +19108,18 @@
     __dmLoadedAt = 0;
     __grpLoadedAt = 0;
     __stkLoadedAt = 0;
+    __socialLoadedAt = 0;
     refreshMsgIcons();
     if (window.__currentTab === 'inbox') renderMsgHome();
+    // 拉黑 / 免打扰名单：先用本机缓存放着（切换账号时可能变），
+    // 再从库里拉最新的，拉完刷一次列表
+    socCacheLoad();
+    dmLoadSocial(true).then(function () { refreshDmChrome(); });
     startDmTick();
   };
   setTimeout(function () {
-    if (getCurrentUser()) { __dmLoadedAt = 0; dmSyncTick(); }
+    socCacheLoad();
+    if (getCurrentUser()) { __dmLoadedAt = 0; dmSyncTick(); dmLoadSocial(true); }
     startDmTick();
   }, 1600);
 </script>
