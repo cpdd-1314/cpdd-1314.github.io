@@ -27,7 +27,7 @@
 
   <!-- 数据同步层：优先 Supabase 实时，未配置或不可达时自动降级为 GitHub 轮询。
        单独成文件而不是内联，是为了让 admin.html 也能复用同一套读写逻辑。 -->
-  <script src="sync.js?v=6.9.85" onerror="window.__SYNC_MISSING__=true"></script>
+  <script src="sync.js?v=6.9.86" onerror="window.__SYNC_MISSING__=true"></script>
 
   <!-- 搜索与分享信息 -->
   <meta name="description" content="全球找对象 —— 面向全球华人的公开交友资料展示平台。真人照片视频、城市筛选、条件说清、人工审核，加微信或进群直接联系。">
@@ -3948,8 +3948,9 @@ window.__glassBootDone = function () {
   //   ✨ 一般新功能       → +0.1.0
   //   🔥 超大改动         → +1.0.0
   //   🔥🔥 超级大改动     → +1.0.0.0（四位版本号，整站级重构）
-  const APP_VERSION = '6.9.85';
+  const APP_VERSION = '6.9.86';
   const CHANGELOG = [
+    { v: '6.9.86', d: '2026-12-03', note: '<b>注册又能用了</b>——这是这次最要紧的一条。<br><br>① <b>注册失败：写入密钥未配置</b>。注册、签到、兑换码、兑红包、送金币、改密码，这六件事原来都是同一个写法：把整份数据读到内存、改一个字段、再整份写回。整份写回要管理员写入密钥，普通访客手里只有公开密钥，所以第一个动作「注册」就把新用户挡在门外，后面五个更是一个都用不了。现在都改走服务端通道：只动自己那一条记录，金豆金额、连签天数由数据库算，客户端既改不了别人的、也刷不出钱。<br>② <b>报错说人话</b>。昵称重复不再顺带一句「请检查网络后重试」（明明不是网络问题）；通道没建好会直接告诉你跑哪份 SQL。<br>③ 普通账号误触到「需要整份写入」的功能时，提示改成「这个操作需要管理员写入权限」，不再丢一句写入密钥未配置让人瞎猜。<br><br><span style="font-size:11px;">上线前要在 Supabase 的 SQL Editor 里跑一遍 <code>5-注册与金币.sql</code>，否则注册会提示「账号功能还没开通」。跑完刷新页面即可，可重复执行。</span>', type: 'fix' },
     { v: '6.9.85', d: '2026-12-03', note: '修掉两个用着难受的地方。<br><br>① <b>点赞 / 收藏不再「闪一下」了</b>。以前点完赞，服务端一推送过来，整张详情卡就被重新拼一遍——图片重新解码、留言区滚回顶部、你在哪看就丢到哪。现在只把<b>按钮上的数字</b>和<b>有新留言的列表</b>补一下，正文和图片一动不动，滚动位置也不跳。顺带修了个更烦的：详情关掉以后，<code>currentDetailId</code> 还留着，别人一点赞，详情会<b>自己弹出来</b>。<br>② <b>管理员点赞也走快通道了</b>。以前管理员手里有写入密钥，点个赞要先读一遍整库（近 1MB）、改内存、再写回整库，慢且重。现在跟普通用户一样只改那一行。<br>③ <b>「退出更新模式」不会再卡住</b>。这个按钮要写整份数据，得有写入密钥；换了设备、清了缓存、或者只在另一个标签页登录过，密钥就没了，一点就报<b>写入密钥未配置</b>——人被锁在维护页里出不来。现在会当场问一次后台密码，去 Supabase 换回密钥再接着做，换到的密钥记在这台设备上，下次不用再输。<br>④ 维护遮罩的层级是 10 万，把所有弹窗（950 起）都压在底下了：在维护页上点按钮弹出的框其实一直看不见。现在维护模式下弹窗自动提到遮罩之上。<br>⑤ 顺手修：「清理缓存」不会再把写入密钥清掉（那等于把管理员变成只读）。', type: 'fix' },
     { v: '6.9.84', d: '2026-12-03', note: '「我的」页原来堆在底下的<b>「更多」折叠区</b>和单独一块「性能设置」，现在合成一个真正的<b>设置页</b>，跟小红书一样：浅灰底、分组白卡片、一行一项，右边是当前值加箭头。<br><br>入口在「我的」页右上角那枚 <b>≡</b>，跟小红书自己的主页一个位置。里面分四组——<br>· <b>账号</b>：编辑资料 / 修改密码 / 我的收藏（带条数）/ 回收站（带条数，点进去看，能恢复也能彻底删）<br>· <b>消息</b>：私信与互动 / 通知中心（未读红点）/ 通知设置（系统通知能不能用，直接标出来）<br>· <b>通用</b>：流畅度（帧率档位单独一页，说明白了「档位高于屏幕不会更快」）/ 清理缓存（显示实际占用，点一下清掉）<br>· <b>关于</b>：关于我们 / 使用条款 / 检查更新<br><br>最底下是<b>退出登录</b>，红字居中，跟小红书一样。<br><br><b>检查更新</b>这次是真干活：直接读线上页面里的版本号，跟你手机上的比，不一致就问你一句「要现在刷新吗」——以后不用再教人长按强刷了。<br><b>清理缓存</b>只清能再生的东西，登录状态、主题、通知偏好一律留着，不会把人踢下线。<br><br><span style="font-size:11px;">顺手把「更多」那块里重复的入口并掉了；设置页层级压在底部导航上面、弹窗下面，所以在设置里点「通知设置」，弹出来的框照常盖在最上层。</span>', type: 'major' },
     { v: '6.9.83', d: '2026-12-03', note: '「收件箱」改成了<b>消息</b>，整页照小红书重做：顶部是<b>赞和收藏 / 评论和@ / 新增关注 / 站内通知</b>四个方块，下面直接是私信列表，谁发了什么、几条没看、连续聊了几天一眼看到。<br><br>① <b>私信真的能聊了</b>——嘉宾资料页中间那格「💬 私信」、别人主页上的「私信」按钮都能开聊，整屏聊天界面，气泡分左右、按天分隔，发出去立刻显示（弱网也不卡），对方回过来几秒内就冒出来。<br>② <b>续火花</b>——同一天里你们俩都说过话，这天就算「续上」；从今天往前连续数，就是火花天数。会话列表里亮 🔥 天数，聊天页底部一条提示告诉你「今天还没聊，说句话就续上了」。断一天就归零，跟 QQ 那套一样。<br>③ <b>关注</b>——别人主页上有「关注」按钮，主页顶部显示关注数 / 粉丝数 / 获赞数；「新增关注」里能看到谁关注了你，可以一键回关。<br>④ 详情页操作条改成<b>点赞 / 收藏 / 私信 / 留言 / 名片</b>五格，举报移到页面最底；底部导航那个「收件箱」换成对话气泡图标，未读红点把私信也算进去了。<br><br><span style="font-size:11px;">上线前要在 Supabase 的 SQL Editor 里跑一遍 <code>4-私信与关注.sql</code>（建两张表：私聊消息、关注关系），跑完刷新页面即可，随时可重复执行。</span>', type: 'major' },
@@ -5309,6 +5310,20 @@ window.__glassBootDone = function () {
       typeof SyncLayer.interact === 'function');
   }
 
+  // 个人账号类操作（注册 / 签到 / 兑换码 / 改密码 / 兑红包 / 送金币）的服务端通道。
+  //
+  // 这六个功能以前都是「读整份 state → 改一个字段 → 整份写回」，写回要写入密钥。
+  // 访客手里只有公开密钥，于是第一个动作——注册——就报「写入密钥未配置」，
+  // 后面那些更是一个都用不了。现在它们走服务端 user_action：只改自己那一条。
+  //
+  // 有密钥的管理员保持原样走整份写入（后台里那些跨账号的改动靠它），
+  // 这里只负责「没密钥的人还能不能正常用」。
+  function useUserChannel() {
+    return !!(window.SyncLayer && SyncLayer.enabled &&
+      typeof SyncLayer.userAction === 'function' &&
+      !canWriteWholeState());
+  }
+
   async function patchRemoteState(patchFn, commitMsg) {
     // 管理员在这台设备上没换过写入钥匙（换了设备 / 清了缓存 / 只在别的标签页登录过），
     // 直接往下走必然报「写入密钥未配置」。先当场问一次密码把钥匙换回来，再继续原操作。
@@ -5319,6 +5334,12 @@ window.__glassBootDone = function () {
         await new Promise(function (resolve, reject) {
           ensureWriteKey(resolve, function () { reject(new Error('已取消：这次改动需要写入权限')); });
         });
+      } else if (!adminIdent) {
+        // 普通用户走到这里，说明这个功能还没接服务端通道（interact / user_action）。
+        // 直接说清楚「缺的是权限，不是网络」，比让他对着「写入密钥未配置」反复重试有用得多。
+        const e = new Error('这个操作需要管理员写入权限（当前浏览器没有写入密钥）。请用管理员账号在后台登录一次再试。');
+        e.code = 'NO_WRITE_KEY';
+        throw e;
       }
     }
     // ---- Supabase 通道：读 → 打补丁 → 写，版本冲突时重读重试 ----
@@ -7400,6 +7421,20 @@ window.__glassBootDone = function () {
     const btn = document.querySelector('#userFormReg button[type="submit"]');
     if (btn) { btn.disabled = true; btn.textContent = '注册中…'; }
     try {
+      if (useUserChannel()) {
+        // 普通访客注册：走服务端 register（不需要写入密钥）。
+        // 判重、长度校验都在服务端再过一遍，前端校验只是为了让提示更早出现。
+        const r = await SyncLayer.userAction('register', '', {
+          name: name, groupName: groupName, password: pwd, avatar: avatar
+        });
+        const nu = r && r.user;
+        if (!nu) throw new Error('注册通道返回异常，请稍后重试');
+        if (!Array.isArray(appState.users)) appState.users = [];
+        if (!appState.users.some(function (x) { return String(x.id) === String(nu.id); })) {
+          appState.users.push(nu);
+        }
+        setCurrentUser(nu);
+      } else {
       // 以远端最新数据为基线注册，避免把别人刚注册/刚发的资料覆盖掉
       await patchRemoteState(function(base) {
         if (!Array.isArray(base.users)) base.users = [];
@@ -7409,6 +7444,7 @@ window.__glassBootDone = function () {
         base.users.push(user);
       }, 'register ' + name);
       setCurrentUser(user);
+      }
       toggleModal('userModal', false);
       refreshUserPages();
       document.getElementById('regNameInput').value = '';
@@ -7425,7 +7461,10 @@ window.__glassBootDone = function () {
       showAlert('注册成功，已自动登录「' + name + '」（群名：' + groupName + '）！现在可以发资料、留言、点赞、收藏啦。');
     } catch (err) {
       const m = err.message || '';
-      showAlert(m.indexOf('已被注册') >= 0 ? m : ('注册失败：' + m + '\n请检查网络后重试'));
+      // 昵称重复 / 通道没开通：这两类是「话已经说清楚了」，再补一句「请检查网络」反而误导
+      const clear = m.indexOf('已被注册') >= 0 || m.indexOf('已经被别人用了') >= 0 ||
+        m.indexOf('跑一遍') >= 0 || m.indexOf('最多') >= 0 || m.indexOf('至少') >= 0;
+      showAlert(clear ? m : ('注册失败：' + m + '\n请检查网络后重试'));
     } finally {
       if (btn) { btn.disabled = false; btn.textContent = '注册并登录'; }
     }
@@ -9960,6 +9999,32 @@ window.__glassBootDone = function () {
     __interactLock = true;
     let gained = 0, usedName = null, selfUsed = false;
     try {
+      if (useUserChannel()) {
+        // 普通用户兑换：服务端负责判重、判过期、判封号、判重复领取，
+        // 并把金币加到自己这一条上 —— 客户端不再需要写整份数据。
+        try {
+          const r = await SyncLayer.userAction('redeem', me.id, { code: raw });
+          gained = Number(r && r.gained) || 0;
+          const lu = (appState.users || []).find(function (x) { return String(x.id) === String(me.id); });
+          if (lu && r && r.coins != null) lu.coins = Number(r.coins);
+        } catch (e) {
+          const rr = String((e && e.raw) || '');
+          if (rr.indexOf('code self used') >= 0) { selfUsed = true; throw new Error('__USED__'); }
+          if (rr.indexOf('code used') >= 0) {
+            // 服务端只说「领完了」，是谁领的从本地那份里找（找不到就留空，界面显示「他人」）
+            const lc = (appState.codes || []).find(function (c) { return String(c.code).toUpperCase() === raw; });
+            if (lc) {
+              const list = codeUsedList(lc);
+              const fu = list.length ? (appState.users || []).find(function (u) { return String(u.id) === String(list[0].uid); }) : null;
+              usedName = fu ? fu.name : null;
+            }
+            throw new Error('__USED__');
+          }
+          if (rr.indexOf('code expired') >= 0) throw new Error('__EXPIRED__');
+          if (rr.indexOf('banned') >= 0) throw new Error('__BANNED__');
+          throw e;
+        }
+      } else {
       await patchRemoteState(function (base) {
         if (!Array.isArray(base.codes)) base.codes = [];
         const c = base.codes.find(function (x) { return String(x.code).toUpperCase() === raw; });
@@ -9984,6 +10049,7 @@ window.__glassBootDone = function () {
         c.usedAt = c.usedList[0].time;
         gained = c.coins;
       }, 'redeem code ' + raw);
+      }
     } catch (err) {
       err.usedName = usedName; err.selfUsed = selfUsed;
       throw err;
@@ -10303,6 +10369,12 @@ window.__glassBootDone = function () {
     if (__interactLock) return;
     __interactLock = true;
     try {
+      if (useUserChannel()) {
+        // 普通用户改密：走服务端校验旧密码（本地那份可能是旧的，不能拿它当准）
+        await SyncLayer.userAction('change_pwd', me.id, { oldPwd: oldV, newPwd: newV });
+        const lu = (appState.users || []).find(function (x) { return String(x.id) === String(me.id); });
+        if (lu) { lu.password = newV; lu.mustChangePwd = false; }
+      } else {
       await patchRemoteState(function (base) {
         const u = base.users.find(function (x) { return String(x.id) === String(me.id); });
         if (!u) throw new Error('账号不存在，请重新登录');
@@ -10310,6 +10382,7 @@ window.__glassBootDone = function () {
         u.password = newV;
         u.mustChangePwd = false;
       }, 'change pwd ' + me.id);
+      }
       window.__forceChangePwd = false;
       toggleModal('changePwdModal', false);
       toast('密码已更新');
@@ -10452,6 +10525,18 @@ window.__glassBootDone = function () {
       let gained = 0, newStreak = 0;
       const today = dayStr(new Date());
       const yest = yesterdayStr();
+      if (useUserChannel()) {
+        // 普通用户签到：连签天数与金币都由服务端算（客户端算的话改个数字就能刷币）
+        const r = await SyncLayer.userAction('checkin', me.id, {});
+        gained = Number(r && r.gained) || 0;
+        newStreak = Number(r && r.streak) || 0;
+        const lu = (appState.users || []).find(function (x) { return String(x.id) === String(me.id); });
+        if (lu) {
+          lu.coins = Number(r && r.coins) || lu.coins;
+          lu.lastCheckin = today;
+          lu.streak = newStreak;
+        }
+      } else {
       await patchRemoteState(function (base) {
         const u = base.users.find(function (x) { return String(x.id) === String(me.id); });
         if (!u) throw new Error('账号异常，请重新登录');
@@ -10465,6 +10550,7 @@ window.__glassBootDone = function () {
         u.streak = s;
         gained = coins; newStreak = s;
       }, 'checkin ' + me.id);
+      }
       renderProfilePage();
       renderCoinBalance();
       toast('✨ 签到成功 +' + fmtNum(gained) + ' 金币（连续 ' + fmtNum(newStreak) + ' 天🔥）');
@@ -10702,6 +10788,17 @@ window.__glassBootDone = function () {
     __interactLock = true;
     try {
       let amount = 0;
+      if (useUserChannel()) {
+        // 普通用户兑红包：扣币、生成凭证码都在服务端做（客户端生成会撞码，也能改金额）
+        const r = await SyncLayer.userAction('redeem_packet', me.id, { cnt: cnt });
+        amount = Number(r && r.amount) || (cnt * REDPACKET_AMOUNT);
+        window.__lastRp = {
+          payCode: (r && r.payCode) || '', coins: need,
+          amount: amount, name: me.name || ''
+        };
+        const lu = (appState.users || []).find(function (x) { return String(x.id) === String(me.id); });
+        if (lu && r && r.coins != null) lu.coins = Number(r.coins);
+      } else {
       await patchRemoteState(function (base) {
         const u = base.users.find(function (x) { return String(x.id) === String(me.id); });
         if (!u) throw new Error('账号异常，请重新登录');
@@ -10720,6 +10817,7 @@ window.__glassBootDone = function () {
         amount = cnt * REDPACKET_AMOUNT;
         window.__lastRp = { payCode: payCode, coins: need, amount: cnt * REDPACKET_AMOUNT, name: u.name };
       }, 'redpacket ' + me.id);
+      }
       toggleModal('redpacketModal', false);
       renderProfilePage();
       renderCoinBalance();
@@ -15316,6 +15414,15 @@ window.__glassBootDone = function () {
     if (__interactLock) return;
     __interactLock = true;
     try {
+      if (useUserChannel()) {
+        // 普通用户送金币：双方余额、通知、流水都在服务端一次事务里落，
+        // 客户端改不了别人余额，也伪造不了流水。
+        const r = await SyncLayer.userAction('gift', me.id, { to: String(toId), amount: amount });
+        const lFrom = (appState.users || []).find(function (x) { return String(x.id) === String(me.id); });
+        if (lFrom && r && r.coins != null) lFrom.coins = Number(r.coins);
+        const lTo = (appState.users || []).find(function (x) { return String(x.id) === String(toId); });
+        if (lTo) lTo.coins = (Number(lTo.coins) || 0) + amount;
+      } else {
       await patchRemoteState(function (base) {
         if (!Array.isArray(base.users)) base.users = [];
         const from = base.users.find(function (x) { return String(x.id) === String(me.id); });
@@ -15346,6 +15453,7 @@ window.__glassBootDone = function () {
           amount: amount, time: Date.now()
         });
       }, 'gift ' + amount + ' from ' + me.id + ' to ' + toId);
+      }
       const toName = (findUserById(toId) || {}).name || '对方';
       toggleModal('giftModal', false);
       __giftTo = null;          // 清空选择态，避免下次误选
