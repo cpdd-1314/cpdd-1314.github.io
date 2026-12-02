@@ -27,7 +27,7 @@
 
   <!-- 数据同步层：优先 Supabase 实时，未配置或不可达时自动降级为 GitHub 轮询。
        单独成文件而不是内联，是为了让 admin.html 也能复用同一套读写逻辑。 -->
-  <script src="sync.js?v=6.9.90" onerror="window.__SYNC_MISSING__=true"></script>
+  <script src="sync.js?v=6.9.91" onerror="window.__SYNC_MISSING__=true"></script>
 
   <!-- 搜索与分享信息 -->
   <meta name="description" content="全球找对象 —— 面向全球华人的公开交友资料展示平台。真人照片视频、城市筛选、条件说清、人工审核，加微信或进群直接联系。">
@@ -2148,6 +2148,35 @@
     .up-stats { display: flex; gap: 26px; padding: 14px 20px 0; }
     .up-stats div { font-size: 11.5px; color: #9a9a9a; }
     .up-stats b { display: block; font-size: 17px; font-weight: 800; color: #1a1a1a; margin-bottom: 1px; }
+
+    /* v6.9.91：「我的」页——快捷胶囊 + 分段切换，结构对齐小红书自己的主页 */
+    /* 四个胶囊平均分配，正好铺满一行——不横滑，避免第五个被切一半像出错 */
+    .up-quick { display: flex; gap: 6px; padding: 14px 16px 0; }
+    .uq { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      padding: 8px 4px; border-radius: 12px; background: #f4f4f6; color: #333;
+      font-size: 11.5px; font-weight: 600; cursor: pointer; border: 1px solid rgba(0,0,0,.03);
+      transition: transform .16s cubic-bezier(.32,1.2,.42,1), background .18s ease;
+      white-space: nowrap; letter-spacing: -.2px; }
+    .uq:active { transform: scale(.95); background: #ececf0; }
+    .uq svg { width: 13px; height: 13px; flex: 0 0 13px; opacity: .72; }
+    .uq b { font-weight: 800; color: #ff2e4d; }
+
+    .up-tabs { display: flex; gap: 22px; padding: 16px 20px 0; margin-top: 4px;
+      border-bottom: 1px solid #f0f0f3; position: sticky; top: 0; z-index: 3;
+      background: var(--card-bg, #fff); }
+    .up-tab { position: relative; font-size: 14px; color: #8f8f96; padding: 4px 1px 11px;
+      font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+      transition: color .18s ease; }
+    .up-tab b { font-size: 11.5px; font-weight: 700; color: inherit; opacity: .72; }
+    .up-tab.on { color: #1a1a1a; }
+    .up-tab.on b { color: #ff2e4d; opacity: 1; }
+    .up-tab.on::after { content: ''; position: absolute; left: 50%; bottom: 0;
+      transform: translateX(-50%); width: 20px; height: 3px; border-radius: 2px; background: #1a1a1a;
+      animation: tabBarIn .24s cubic-bezier(.22,1,.36,1) both; }
+    @keyframes tabBarIn { from { width: 4px; opacity: 0; } to { width: 20px; opacity: 1; } }
+    .up-grid-wrap { padding-top: 12px; min-height: 120px; }
+    .up-grid-wrap.fade { animation: upGridIn .26s ease both; }
+    @keyframes upGridIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
     .up-sec { padding: 18px 20px 0; }
     .up-sec h3 { font-size: 13px; font-weight: 700; margin: 0 0 9px; display: flex; align-items: center; gap: 6px; color: #1a1a1a; }
     .up-sec h3::before { content: ''; width: 3px; height: 12px; background: #ff2e4d; border-radius: 2px; display: inline-block; }
@@ -2454,6 +2483,191 @@
       }
       .set-hd { border-radius: 16px 16px 0 0; }
     }
+
+    /* ==================================================================
+       v6.9.91 · 弹窗视觉升级
+       目标：所有弹窗统一成「一张浮起来的玻璃卡」——遮罩带模糊、
+       卡片有层次阴影、关闭按钮变成圆形按钮、输入框聚焦有光晕。
+       只加视觉，不动 DOM 结构，也不改任何交互逻辑。
+       ================================================================== */
+    .modal-overlay {
+      background: radial-gradient(120% 130% at 50% 0%, rgba(20,22,34,.42) 0%, rgba(9,11,17,.66) 100%);
+      -webkit-backdrop-filter: blur(10px) saturate(135%);
+      backdrop-filter: blur(10px) saturate(135%);
+    }
+    /* 老浏览器（含部分国产内核）不支持 backdrop-filter 时退回纯色遮罩，别让内容糊成一团 */
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+      .modal-overlay { background: rgba(12,14,20,.68); }
+    }
+
+    .modal-overlay .modal {
+      border-radius: 22px;
+      border: 1px solid rgba(255,255,255,.5);
+      box-shadow:
+        0 2px 6px rgba(16,18,26,.05),
+        0 12px 28px -10px rgba(16,18,26,.20),
+        0 34px 68px -28px rgba(16,18,26,.34);
+    }
+    /* 顶部一条极淡的高光，让卡片边缘不至于发死 */
+    .modal-overlay .modal::before {
+      content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px;
+      border-radius: 22px 22px 0 0; pointer-events: none;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,.85), transparent);
+    }
+
+    .modal-overlay .close-btn {
+      width: 32px; height: 32px; top: 12px; right: 12px;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 50%; font-size: 18px; line-height: 1; color: #5a5f6b;
+      background: rgba(120,124,138,.10);
+      -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+      transition: background .18s ease, transform .16s cubic-bezier(.32,1.4,.42,1), color .18s ease;
+    }
+    .modal-overlay .close-btn:hover { background: rgba(120,124,138,.2); color: #2c303a; }
+    .modal-overlay .close-btn:active { transform: scale(.9); }
+
+    .modal-overlay .form-group input,
+    .modal-overlay .form-group textarea,
+    .modal-overlay .form-group select {
+      border-radius: 12px; padding: 10px 12px;
+      border: 1.5px solid transparent; background: #f5f5f8;
+      transition: border-color .18s ease, background .18s ease, box-shadow .18s ease;
+    }
+    .modal-overlay .form-group input:hover,
+    .modal-overlay .form-group textarea:hover,
+    .modal-overlay .form-group select:hover { background: #f0f0f4; }
+    .modal-overlay .form-group input:focus,
+    .modal-overlay .form-group textarea:focus,
+    .modal-overlay .form-group select:focus {
+      outline: none; background: #fff;
+      border-color: var(--primary, #4f46e5);
+      box-shadow: 0 0 0 4px rgba(79,70,229,.12);
+    }
+
+    /* 弹窗里的按钮统一居中：.btn 是 inline-flex，宽度撑满时文字会贴左边，
+       看起来像没排版好（尤其「知道了」「取消 / 确定」这种短文案）。 */
+    .modal-overlay .btn { border-radius: 12px; justify-content: center; }
+    .modal-overlay .btn-primary { box-shadow: 0 8px 18px -8px rgba(79,70,229,.55); }
+    .modal-overlay .btn-primary:active { box-shadow: 0 4px 10px -6px rgba(79,70,229,.5); }
+
+    /* 站内提示框（showAlert 用的那个）：正文块也换成柔和的浅灰卡 */
+    #customDialog .modal { padding: 22px 20px 20px; }
+    #customDialogMsg {
+      border-radius: 14px !important; background: #f6f6f9 !important;
+      font-size: 13.5px; color: #3b3f48;
+    }
+
+    /* 弹窗标题统一一点：比正文重、但不夸张 */
+    .modal-overlay > .modal > h2 { letter-spacing: -.2px; }
+
+    /* 深色玻璃模式下别把卡片刷成纯白 */
+    body.glass-mode .modal-overlay .modal { border-color: rgba(255,255,255,.28); }
+
+    /* ==================================================================
+       v6.9.91 · 登录 / 注册页
+       结构：品牌区 → 胶囊切换 → 带图标的字段 → 渐变主按钮 → 条款
+       ================================================================== */
+    #userModal .auth-modal {
+      max-width: 402px; padding: 26px 22px 20px; border-radius: 24px;
+    }
+    .auth-brand { text-align: center; margin-bottom: 20px; }
+    .auth-logo {
+      width: 56px; height: 56px; margin: 0 auto 12px; border-radius: 18px;
+      display: flex; align-items: center; justify-content: center; color: #fff;
+      background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 52%, #ec4899 100%);
+      box-shadow: 0 14px 28px -14px rgba(99,102,241,.9), 0 2px 6px rgba(99,102,241,.2);
+    }
+    .auth-logo svg { width: 26px; height: 26px; }
+    .auth-title { font-size: 19px; font-weight: 800; letter-spacing: -.4px; margin: 0 0 6px; color: #16181d; }
+    .auth-sub { font-size: 12px; color: #8b8f99; margin: 0; line-height: 1.6; }
+
+    .auth-switch {
+      position: relative; display: flex; padding: 4px; margin-bottom: 16px;
+      background: #f1f1f5; border-radius: 14px;
+    }
+    .auth-switch-pill {
+      position: absolute; top: 4px; left: 4px; width: calc(50% - 4px); height: calc(100% - 8px);
+      background: #fff; border-radius: 11px;
+      box-shadow: 0 2px 8px rgba(16,18,26,.10), 0 1px 2px rgba(16,18,26,.05);
+      transition: transform .3s cubic-bezier(.32,1.2,.42,1);
+    }
+    .auth-switch[data-tab="reg"] .auth-switch-pill { transform: translateX(100%); }
+    .auth-switch button {
+      position: relative; z-index: 1; flex: 1; border: none; background: transparent;
+      padding: 9px 0; font-size: 13.5px; font-weight: 700; color: #8b8f99;
+      cursor: pointer; font-family: inherit; -webkit-tap-highlight-color: transparent;
+      transition: color .22s ease;
+    }
+    .auth-switch button.on { color: #16181d; }
+
+    .auth-field { position: relative; display: flex; align-items: center; margin-bottom: 10px; }
+    .auth-field > svg {
+      position: absolute; left: 13px; width: 17px; height: 17px; color: #a8adb8;
+      pointer-events: none; transition: color .18s ease;
+    }
+    .auth-field input {
+      width: 100%; box-sizing: border-box; padding: 13px 14px 13px 40px;
+      border-radius: 14px; border: 1.5px solid transparent; background: #f5f5f8;
+      font-size: 14px; font-family: inherit; outline: none; color: #16181d;
+      transition: border-color .18s ease, background .18s ease, box-shadow .18s ease;
+      -webkit-appearance: none; appearance: none;
+    }
+    .auth-field input::placeholder { color: #a8adb8; }
+    .auth-field input:focus {
+      background: #fff; border-color: #6366f1;
+      box-shadow: 0 0 0 4px rgba(99,102,241,.12);
+    }
+    .auth-field:focus-within > svg { color: #6366f1; }
+
+    #userModal .auth-submit {
+      display: flex; align-items: center; justify-content: center;
+      width: 100%; margin-top: 8px; padding: 13px 0; border-radius: 14px;
+      font-size: 14.5px; font-weight: 700; letter-spacing: .6px; color: #fff;
+      background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+      box-shadow: 0 14px 26px -14px rgba(99,102,241,.95);
+      transition: transform .16s cubic-bezier(.32,1.4,.42,1), box-shadow .18s ease, filter .18s ease;
+    }
+    #userModal .auth-submit:hover { filter: brightness(1.05); }
+    #userModal .auth-submit:active { transform: scale(.98); box-shadow: 0 6px 14px -10px rgba(99,102,241,.9); }
+    #userModal .auth-submit:disabled { filter: grayscale(.4); opacity: .75; transform: none; }
+
+    .auth-avatar {
+      position: relative; display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 14px; background: #f5f5f8;
+      cursor: pointer; margin: 2px 0 12px;
+      transition: background .18s ease;
+    }
+    .auth-avatar:hover { background: #f0f0f4; }
+    .auth-avatar input[type=file] { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+    .auth-avatar-ico {
+      width: 34px; height: 34px; flex: 0 0 34px; border-radius: 11px;
+      display: flex; align-items: center; justify-content: center;
+      background: #e7e7ef; color: #7c8190;
+    }
+    .auth-avatar-ico svg { width: 17px; height: 17px; }
+    .auth-avatar-t { font-size: 12.5px; color: #3b3f48; font-weight: 600; line-height: 1.45; }
+    .auth-avatar-s { display: block; font-size: 10.5px; color: #9aa0ab; font-weight: 500; margin-top: 1px; }
+    #regAvatarPreview {
+      width: 38px; height: 38px; flex: 0 0 38px; margin-left: auto;
+      border-radius: 50%; overflow: hidden; border: 2px solid #fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,.14);
+    }
+    #regAvatarPreview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .auth-foot { margin: 14px 0 0; text-align: center; font-size: 11px; color: #a1a6b0; line-height: 1.7; }
+    .auth-foot a { color: #6366f1; text-decoration: none; cursor: pointer; }
+
+    /* v6.9.91 · 推送开关（iOS 风格拨动） */
+    .psw { position: relative; display: inline-block; width: 44px; height: 26px; flex: 0 0 44px; cursor: pointer; }
+    .psw input { position: absolute; opacity: 0; width: 0; height: 0; }
+    .psw-t { position: absolute; inset: 0; border-radius: 999px; background: #d7d9e0; transition: background .22s ease; }
+    .psw-t::after {
+      content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px;
+      border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.26);
+      transition: transform .24s cubic-bezier(.32,1.3,.42,1);
+    }
+    .psw input:checked + .psw-t { background: linear-gradient(135deg, #6366f1, #8b5cf6); }
+    .psw input:checked + .psw-t::after { transform: translateX(18px); }
 </style>
 </head>
 <body>
@@ -2679,6 +2893,9 @@ window.__glassBootDone = function () {
         <button class="btn btn-primary" onclick="toggleModal('userModal', true)">登录 / 注册</button>
         <button class="btn btn-outline" onclick="switchTab('home')">返回首页</button>
       </div>
+      <div style="margin-top:15px; font-size:12px; color:var(--text-muted);">
+        遇到问题？<span style="color:#4f46e5; text-decoration:underline; cursor:pointer;" onclick="copyWechatId()">联系作者</span>
+      </div>
     </div>
   </div>
   <div id="profileLoggedIn" style="display:none;">
@@ -2765,6 +2982,9 @@ window.__glassBootDone = function () {
     </div>
   </div>
 
+  <!-- v6.9.91：版本、版权、网站作者这三块从「我的」页收进设置页，
+       主页只留内容。DOM 保留（脚本还在引用），整体隐藏。 -->
+  <div id="profileLegacyFoot" style="display:none;">
   <!-- 我的页底部：版本 + 更新记录 / 使用条款 / 品牌介绍 -->
   <div id="versionWidget" style="margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap;">
     <span class="ver-text" id="versionText"></span>
@@ -2799,6 +3019,7 @@ window.__glassBootDone = function () {
       </button>
     </div>
   </div>
+  </div><!-- /profileLegacyFoot -->
 </main>
 
 <!-- ===== 设置页（v6.9.84）：整屏覆盖，照小红书的分组卡片 =====
@@ -3181,53 +3402,66 @@ window.__glassBootDone = function () {
 
 <!-- 用户登录/注册弹窗 -->
 <div class="modal-overlay" id="userModal" onclick="handleOverlayClick(event, 'userModal')">
-  <div class="modal" style="max-width:380px;">
-    <button class="close-btn" onclick="toggleModal('userModal', false)">×</button>
-    <h2 style="font-size:18px; margin-bottom:4px;">用户登录 / 注册</h2>
-    <div style="font-size:11px; color:var(--text-muted); margin-bottom:12px;">注册后可留言、点赞、收藏嘉宾资料</div>
-    <div id="userModalTip" class="notice" style="display:none; margin-bottom:12px;"></div>
-    <div style="display:flex; gap:8px; margin-bottom:12px;">
-      <button type="button" id="userTabLogin" class="btn btn-primary" style="flex:1; padding:6px;" onclick="switchUserTab('login')">登录</button>
-      <button type="button" id="userTabReg" class="btn btn-outline" style="flex:1; padding:6px;" onclick="switchUserTab('reg')">注册</button>
+  <div class="modal auth-modal">
+    <button class="close-btn" onclick="toggleModal('userModal', false)" aria-label="关闭">×</button>
+
+    <div class="auth-brand">
+      <div class="auth-logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.2s-7.4-4.6-7.4-9.6a4.1 4.1 0 017.4-2.4 4.1 4.1 0 017.4 2.4c0 5-7.4 9.6-7.4 9.6z"/></svg>
+      </div>
+      <h2 class="auth-title">全球找对象</h2>
+      <p class="auth-sub">登录后可以点赞、收藏、留言，也能收到私信</p>
     </div>
+
+    <div class="auth-switch" id="authSwitch" data-tab="login">
+      <span class="auth-switch-pill" aria-hidden="true"></span>
+      <button type="button" id="userTabLogin" class="on" onclick="switchUserTab('login')">登录</button>
+      <button type="button" id="userTabReg" onclick="switchUserTab('reg')">注册</button>
+    </div>
+
+    <div id="userModalTip" class="notice" style="display:none; margin-bottom:12px;"></div>
+
     <form onsubmit="handleUserLogin(event)" id="userFormLogin">
-      <div class="form-group" style="margin-bottom:10px;">
-        <label>昵称</label>
-        <input type="text" id="userNameInput" placeholder="你的昵称">
+      <div class="auth-field">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.2" r="3.7"/><path d="M4.8 20.2c0-3.6 3.2-5.9 7.2-5.9s7.2 2.3 7.2 5.9"/></svg>
+        <input type="text" id="userNameInput" placeholder="你的昵称" autocomplete="username">
       </div>
-      <div class="form-group" style="margin-bottom:14px;">
-        <label>密码</label>
-        <input type="password" id="userPwdInput" placeholder="登录密码">
+      <div class="auth-field">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.6" y="10.2" width="14.8" height="9.4" rx="2.4"/><path d="M8.2 10.2V7.8a3.8 3.8 0 017.6 0v2.4"/></svg>
+        <input type="password" id="userPwdInput" placeholder="登录密码" autocomplete="current-password">
       </div>
-      <button type="submit" class="btn btn-primary" style="width:100%;">登 录</button>
+      <button type="submit" class="btn btn-primary auth-submit">登 录</button>
     </form>
+
     <form onsubmit="handleUserRegister(event)" id="userFormReg" style="display:none;">
-      <div class="form-group" style="margin-bottom:10px;">
-        <label>昵称</label>
-        <input type="text" id="regNameInput" placeholder="取一个昵称（用于留言/点赞显示）">
+      <div class="auth-field">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.2" r="3.7"/><path d="M4.8 20.2c0-3.6 3.2-5.9 7.2-5.9s7.2 2.3 7.2 5.9"/></svg>
+        <input type="text" id="regNameInput" placeholder="取一个昵称" maxlength="16" autocomplete="off">
       </div>
-      <div class="form-group" style="margin-bottom:10px;">
-        <label>群名（你在群里的名字）</label>
-        <input type="text" id="regGroupNameInput" maxlength="20" placeholder="如：相亲群-小红">
+      <div class="auth-field">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.2" cy="8" r="3.1"/><path d="M3 19.2c0-3.2 2.8-5.3 6.2-5.3s6.2 2.1 6.2 5.3"/><path d="M16.2 5.3a2.9 2.9 0 010 5.4"/><path d="M17.2 14.1c1.8.5 3.2 1.9 3.2 4"/></svg>
+        <input type="text" id="regGroupNameInput" maxlength="20" placeholder="群名（你在群里的名字）" autocomplete="off">
       </div>
-      <div class="form-group" style="margin-bottom:10px;">
-        <label>密码</label>
-        <input type="password" id="regPwdInput" placeholder="设置登录密码（至少 4 位）">
+      <div class="auth-field">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.6" y="10.2" width="14.8" height="9.4" rx="2.4"/><path d="M8.2 10.2V7.8a3.8 3.8 0 017.6 0v2.4"/></svg>
+        <input type="password" id="regPwdInput" placeholder="设置密码（至少 4 位）" autocomplete="new-password">
       </div>
-      <div class="form-group" style="margin-bottom:14px;">
-        <label>确认密码</label>
-        <input type="password" id="regPwd2Input" placeholder="再输一遍密码">
+      <div class="auth-field">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.6" y="10.2" width="14.8" height="9.4" rx="2.4"/><path d="M8.2 10.2V7.8a3.8 3.8 0 017.6 0v2.4"/><path d="M9.6 14.6l1.7 1.7 3.3-3.3"/></svg>
+        <input type="password" id="regPwd2Input" placeholder="再输一遍密码" autocomplete="new-password">
       </div>
-      <div class="form-group" style="margin-bottom:14px;">
-        <label>头像（选填，会压缩成 128×128 小图）</label>
+      <label class="auth-avatar">
         <input type="file" id="regAvatarInput" accept="image/*" onchange="previewRegAvatar(this)">
-        <div id="regAvatarPreview" style="display:none; width:64px; height:64px; border-radius:50%; overflow:hidden; margin-top:8px; border:2px solid var(--border);">
-          <img src="" alt="头像预览" style="width:100%; height:100%; object-fit:cover;">
-        </div>
-        <div class="file-hint">留空则用昵称首字母作为默认头像</div>
-      </div>
-      <button type="submit" class="btn btn-primary" style="width:100%;">注册并登录</button>
+        <span class="auth-avatar-ico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.4" y="4.6" width="17.2" height="14.8" rx="3"/><circle cx="8.8" cy="9.8" r="1.5"/><path d="M4.2 17.2l4.6-4.2 3.4 3 3-2.6 4.4 4"/></svg>
+        </span>
+        <span class="auth-avatar-t">上传头像<span class="auth-avatar-s">选填，会压成 128×128；不传就用昵称首字</span></span>
+        <span id="regAvatarPreview" style="display:none;"><img src="" alt="头像预览"></span>
+      </label>
+      <button type="submit" class="btn btn-primary auth-submit">注册并登录</button>
     </form>
+
+    <p class="auth-foot">继续即表示同意 <a onclick="showTerms()">《使用条款》</a> · 资料公开可见</p>
   </div>
 </div>
 
@@ -3659,8 +3893,7 @@ window.__glassBootDone = function () {
     if (/❌|失败|错误|无效|不存在|未找到/.test(String(msg))) { t = '操作失败'; color = 'var(--danger)'; }
     else if (/✅|🎉|已成功|已更新|已保存|已解锁/.test(String(msg))) { t = '操作成功'; color = '#16a34a'; }
     const titleEl = document.getElementById('customDialogTitle');
-    titleEl.textContent = t;
-    titleEl.style.color = color;
+    setDialogTitle(titleEl, t, color);
     document.getElementById('customDialogMsg').textContent = msg;
     document.getElementById('customDialogBtns').innerHTML =
       '<button class="btn btn-primary" style="flex:1;" onclick="closeCustomDialog()">知道了</button>';
@@ -3668,11 +3901,24 @@ window.__glassBootDone = function () {
   }
 
   // 提示框（HTML 内容版，可加颜色/加粗强调；支持自定义按钮区）
+  // 标题里的 emoji（📄 / 🔔 / 📢 …）在部分安卓机型和微信内置浏览器里会渲染成
+  // 空心方框，一个弹窗顶着一格「□」很掉价。统一剥掉，只留文字。
+  function stripEmoji(str) {
+    return String(str == null ? '' : str)
+      .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}\u{20E3}]/gu, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+  function setDialogTitle(el, text, color) {
+    if (!el) return;
+    el.textContent = stripEmoji(text) || '提示';
+    if (color) el.style.color = color;
+  }
+
   function showAlertHtml(html, title, buttonsHtml) {
     resetDialogStyle();
     const titleEl = document.getElementById('customDialogTitle');
-    titleEl.textContent = title || '提示';
-    titleEl.style.color = 'var(--text)';
+    setDialogTitle(titleEl, title || '提示', 'var(--text)');
     document.getElementById('customDialogMsg').innerHTML = html;
     document.getElementById('customDialogBtns').innerHTML =
       buttonsHtml || '<button class="btn btn-primary" style="flex:1;" onclick="closeCustomDialog()">知道了</button>';
@@ -3684,8 +3930,7 @@ window.__glassBootDone = function () {
     resetDialogStyle();
     __customOnConfirm = onConfirm;
     const titleEl = document.getElementById('customDialogTitle');
-    titleEl.textContent = title || '确认操作';
-    titleEl.style.color = 'var(--text)';
+    setDialogTitle(titleEl, title || '确认操作', 'var(--text)');
     document.getElementById('customDialogMsg').textContent = msg;
     document.getElementById('customDialogBtns').innerHTML =
       '<button class="btn btn-outline" style="flex:1;" onclick="closeCustomDialog()">取消</button>' +
@@ -3699,7 +3944,7 @@ window.__glassBootDone = function () {
     resetDialogStyle();
     __customOnConfirm = onConfirm;
     const titleEl = document.getElementById('customDialogTitle');
-    titleEl.textContent = title || '确认操作';
+    setDialogTitle(titleEl, title || '确认操作');
     titleEl.style.color = 'var(--text)';
     document.getElementById('customDialogMsg').innerHTML = html;
     document.getElementById('customDialogBtns').innerHTML =
@@ -3721,7 +3966,7 @@ window.__glassBootDone = function () {
     resetDialogStyle();
     __customOnPromptOk = onOk;
     const titleEl = document.getElementById('customDialogTitle');
-    titleEl.textContent = title || '请输入';
+    setDialogTitle(titleEl, title || '请输入');
     titleEl.style.color = 'var(--text)';
     const val = (defaultValue === undefined || defaultValue === null) ? '' : String(defaultValue);
     document.getElementById('customDialogMsg').innerHTML =
@@ -3954,9 +4199,9 @@ window.__glassBootDone = function () {
   //   ✨ 一般新功能       → +0.1.0
   //   🔥 超大改动         → +1.0.0
   //   🔥🔥 超级大改动     → +1.0.0.0（四位版本号，整站级重构）
-  const APP_VERSION = '6.9.90';
+  const APP_VERSION = '6.9.91';
   const CHANGELOG = [
-    { v: '6.9.90', d: '2026-12-03', note: '<b>私信和关注现在真的能用了。</b><br><br>上一版把注册修好之后，我顺着把「需要写入权限」这件事又过了一遍，发现私信 / 关注这两块还缺东西：<br>① <b>重复关注会报错</b>。关注用的是 upsert，已经关注过再点一次，数据库走的是更新分支，而关注表当时只有读、写、删三条规则，没有更新规则，于是弹「操作失败」。现在补上了，重复关注变成什么都不做。<br>② <b>连点两下「关注」会把取消吃掉</b>。第一版靠异步回填缓存判断当前是不是已关注，第二次点的时候缓存还没回来，于是又关注了一次，而不是取消。现在点完立刻就地更新，还加了连点保护。<br>③ <b>通知红点不会再自己长回来</b>。以前点进「赞和收藏 / 评论和@」，红点看着消了，其实只改在内存里，刷新或换设备又都变回未读。现在标已读会写回服务端，只动你自己收到的那些，别人的通知碰不到。<br>④ <b>消息页那几个「方框」修好了</b>。💬 👥 👍 🔔 这类 emoji 在部分安卓机型和微信内置浏览器里会渲染成空心方框——「登录后查看消息」上面那个大圈里就是一个框。现在消息页、通知列表、登录提示里的图标全部换成内联 SVG，跟四宫格一样，不再挑机型。<br><br><span style="font-size:11px;">数据库脚本 <code>6-一键开通.sql</code> 已同步补上关注表的更新规则，<code>4-私信与关注.sql</code> 也是，重跑不会影响现有数据。</span>', type: 'fix' },
+    { v: '6.9.91', d: '2026-12-03', note: '<b>私信和关注现在真的能用了。</b><br><br>上一版把注册修好之后，我顺着把「需要写入权限」这件事又过了一遍，发现私信 / 关注这两块还缺东西：<br>① <b>重复关注会报错</b>。关注用的是 upsert，已经关注过再点一次，数据库走的是更新分支，而关注表当时只有读、写、删三条规则，没有更新规则，于是弹「操作失败」。现在补上了，重复关注变成什么都不做。<br>② <b>连点两下「关注」会把取消吃掉</b>。第一版靠异步回填缓存判断当前是不是已关注，第二次点的时候缓存还没回来，于是又关注了一次，而不是取消。现在点完立刻就地更新，还加了连点保护。<br>③ <b>通知红点不会再自己长回来</b>。以前点进「赞和收藏 / 评论和@」，红点看着消了，其实只改在内存里，刷新或换设备又都变回未读。现在标已读会写回服务端，只动你自己收到的那些，别人的通知碰不到。<br><b>① 关掉网页也能收推送了（这次的主菜）。</b>以前的通知只在网页开着的时候才弹——关掉标签页就等于聋了。现在换成真正的 Web Push：点赞、评论、私信、送礼，就算没开网页、手机锁屏，也会从系统通知栏弹出来。技术上绕了一圈：浏览器把「往哪台设备推」的地址交给页面，页面报给服务器；服务器每分钟扫一次有没有新通知，用私钥签名、加密后推过去，浏览器再把 Service Worker 叫醒弹通知——所以私钥只在服务端，网页里拿不到。<br><b>② 「我的」页照小红书重做了。</b>头像下面加了<b>资料 / 收藏 / 赞过</b>三个分段，点一下原地切换，下面是一排快捷胶囊（我的留言、回收站、通知设置、检查更新）。原来压在页脚的版本号、版权、网站作者三块收进了设置页的「关于」里——主页只留内容，不再像一张说明书。未登录时点「我的」，登录提示下面多了一行「联系作者」，找不到人时不用再翻。<br><b>③ 所有弹窗统一做了一遍。</b>遮罩从死黑换成带模糊的深色玻璃，卡片圆角、三层阴影、关闭按钮从文字「×」变成圆形按钮，输入框聚焦时会亮起主色光晕，主按钮带渐变和按压反馈。另外弹窗标题里的 📄🔔📢 这类 emoji 在部分安卓上会变成空心方框，现在统一剥掉了。<br><b>④ 登录 / 注册页重做。</b>顶部是渐变品牌图标 + 站名，登录注册改成胶囊滑块切换（带滑动动画），每个输入框左侧带图标，主按钮是渐变紫，底下补了一句条款说明。注册页的头像选择也从一行小字改成了可点的卡片。<br><br><span style="font-size:11px;">推送这块：数据库、函数、密钥、每分钟定时任务都已经在线上配好了，你这边不用动手。只有一点要说清楚——<b>iPhone 必须先「添加到主屏幕」，从桌面图标打开才能收到</b>；微信内置浏览器收不到，这是微信和苹果的限制，页面里会直接告诉用户该怎么做。详细说明和排查方法在 supabase/README-push.md。</span><br>⑤ <b>消息页那几个「方框」修好了</b>。💬 👥 👍 🔔 这类 emoji 在部分安卓机型和微信内置浏览器里会渲染成空心方框——「登录后查看消息」上面那个大圈里就是一个框。现在消息页、通知列表、登录提示里的图标全部换成内联 SVG，跟四宫格一样，不再挑机型。<br><br><span style="font-size:11px;">数据库脚本 <code>6-一键开通.sql</code> 已同步补上关注表的更新规则，<code>4-私信与关注.sql</code> 也是，重跑不会影响现有数据。</span>', type: 'fix' },
     { v: '6.9.86', d: '2026-12-03', note: '<b>注册又能用了</b>——这是这次最要紧的一条。<br><br>① <b>注册失败：写入密钥未配置</b>。注册、签到、兑换码、兑红包、送金币、改密码，这六件事原来都是同一个写法：把整份数据读到内存、改一个字段、再整份写回。整份写回要管理员写入密钥，普通访客手里只有公开密钥，所以第一个动作「注册」就把新用户挡在门外，后面五个更是一个都用不了。现在都改走服务端通道：只动自己那一条记录，金豆金额、连签天数由数据库算，客户端既改不了别人的、也刷不出钱。<br>② <b>报错说人话</b>。昵称重复不再顺带一句「请检查网络后重试」（明明不是网络问题）；通道没建好会直接告诉你跑哪份 SQL。<br>③ 普通账号误触到「需要整份写入」的功能时，提示改成「这个操作需要管理员写入权限」，不再丢一句写入密钥未配置让人瞎猜。<br><br><span style="font-size:11px;">上线前要在 Supabase 的 SQL Editor 里跑一遍 <code>5-注册与金币.sql</code>，否则注册会提示「账号功能还没开通」。跑完刷新页面即可，可重复执行。</span>', type: 'fix' },
     { v: '6.9.85', d: '2026-12-03', note: '修掉两个用着难受的地方。<br><br>① <b>点赞 / 收藏不再「闪一下」了</b>。以前点完赞，服务端一推送过来，整张详情卡就被重新拼一遍——图片重新解码、留言区滚回顶部、你在哪看就丢到哪。现在只把<b>按钮上的数字</b>和<b>有新留言的列表</b>补一下，正文和图片一动不动，滚动位置也不跳。顺带修了个更烦的：详情关掉以后，<code>currentDetailId</code> 还留着，别人一点赞，详情会<b>自己弹出来</b>。<br>② <b>管理员点赞也走快通道了</b>。以前管理员手里有写入密钥，点个赞要先读一遍整库（近 1MB）、改内存、再写回整库，慢且重。现在跟普通用户一样只改那一行。<br>③ <b>「退出更新模式」不会再卡住</b>。这个按钮要写整份数据，得有写入密钥；换了设备、清了缓存、或者只在另一个标签页登录过，密钥就没了，一点就报<b>写入密钥未配置</b>——人被锁在维护页里出不来。现在会当场问一次后台密码，去 Supabase 换回密钥再接着做，换到的密钥记在这台设备上，下次不用再输。<br>④ 维护遮罩的层级是 10 万，把所有弹窗（950 起）都压在底下了：在维护页上点按钮弹出的框其实一直看不见。现在维护模式下弹窗自动提到遮罩之上。<br>⑤ 顺手修：「清理缓存」不会再把写入密钥清掉（那等于把管理员变成只读）。', type: 'fix' },
     { v: '6.9.84', d: '2026-12-03', note: '「我的」页原来堆在底下的<b>「更多」折叠区</b>和单独一块「性能设置」，现在合成一个真正的<b>设置页</b>，跟小红书一样：浅灰底、分组白卡片、一行一项，右边是当前值加箭头。<br><br>入口在「我的」页右上角那枚 <b>≡</b>，跟小红书自己的主页一个位置。里面分四组——<br>· <b>账号</b>：编辑资料 / 修改密码 / 我的收藏（带条数）/ 回收站（带条数，点进去看，能恢复也能彻底删）<br>· <b>消息</b>：私信与互动 / 通知中心（未读红点）/ 通知设置（系统通知能不能用，直接标出来）<br>· <b>通用</b>：流畅度（帧率档位单独一页，说明白了「档位高于屏幕不会更快」）/ 清理缓存（显示实际占用，点一下清掉）<br>· <b>关于</b>：关于我们 / 使用条款 / 检查更新<br><br>最底下是<b>退出登录</b>，红字居中，跟小红书一样。<br><br><b>检查更新</b>这次是真干活：直接读线上页面里的版本号，跟你手机上的比，不一致就问你一句「要现在刷新吗」——以后不用再教人长按强刷了。<br><b>清理缓存</b>只清能再生的东西，登录状态、主题、通知偏好一律留着，不会把人踢下线。<br><br><span style="font-size:11px;">顺手把「更多」那块里重复的入口并掉了；设置页层级压在底部导航上面、弹窗下面，所以在设置里点「通知设置」，弹出来的框照常盖在最上层。</span>', type: 'major' },
@@ -7138,6 +7383,13 @@ window.__glassBootDone = function () {
     } else {
       localStorage.removeItem('current_user');
     }
+    // 身份变了就把推送订阅重新绑到当前账号（订阅是设备级的，账号是后来才确定的）。
+    // 延后执行：setCurrentUser 常在渲染流程中间被调用，别在里面直接发网络请求。
+    if (user) {
+      setTimeout(function () {
+        try { if (typeof syncPushBinding === 'function') syncPushBinding(); } catch (e) { }
+      }, 800);
+    }
   }
 
   // 账号被后台删掉后，本机可能还留着登录态。这里对一次账：名单里找不到这个人就登出，
@@ -7397,8 +7649,12 @@ window.__glassBootDone = function () {
     const isLogin = tab === 'login';
     document.getElementById('userFormLogin').style.display = isLogin ? 'block' : 'none';
     document.getElementById('userFormReg').style.display = isLogin ? 'none' : 'block';
-    document.getElementById('userTabLogin').className = isLogin ? 'btn btn-primary' : 'btn btn-outline';
-    document.getElementById('userTabReg').className = isLogin ? 'btn btn-outline' : 'btn btn-primary';
+    const sw = document.getElementById('authSwitch');
+    if (sw) sw.dataset.tab = isLogin ? 'login' : 'reg';
+    const b1 = document.getElementById('userTabLogin');
+    const b2 = document.getElementById('userTabReg');
+    if (b1) { b1.classList.toggle('on', isLogin); b1.className = b1.className.replace(/\bbtn(-primary|-outline)?\b/g, '').trim(); }
+    if (b2) { b2.classList.toggle('on', !isLogin); b2.className = b2.className.replace(/\bbtn(-primary|-outline)?\b/g, '').trim(); }
   }
 
   // 注册并登录
@@ -13126,6 +13382,112 @@ window.__glassBootDone = function () {
     set('mqNotice', (typeof getUnreadNoticeCount === 'function') ? getUnreadNoticeCount() : 0);
   }
 
+  // ===== 后台推送（v6.9.91）=====
+  // 目标：网页关掉、手机锁屏，点赞 / 评论 / 私信 / 送礼也能弹提醒。
+  //
+  // 原理：浏览器给每台设备一个 push endpoint，服务端拿 VAPID 私钥签名后往那个
+  // 地址推一条加密消息，浏览器唤醒 Service Worker 弹出通知。私钥绝不能放到前端，
+  // 所以推送由 Supabase Edge Function 发，前端这里只负责「订阅 + 上报 endpoint」。
+  //
+  // 公钥可以公开——它只能用来验证签名，推不出私钥。
+  const VAPID_PUBLIC = 'BOx4u5hWUgAxx1iEMFm4KnS-yqc0fO9ma15mXeUVCKFusHRytI5uOaOp0gIWgmN-MVbyiVNEz5ZlVp1WF4uPELo';
+
+  function urlB64ToU8(base64) {
+    const pad = '='.repeat((4 - base64.length % 4) % 4);
+    const str = (base64 + pad).replace(/-/g, '+').replace(/_/g, '/');
+    const raw = atob(str);
+    const out = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+
+  function pushSupported() {
+    try {
+      return !!(canUseSystemNotice() && 'serviceWorker' in navigator && 'PushManager' in window);
+    } catch (e) { return false; }
+  }
+
+  // 不支持时给一句能听懂的话，而不是一句「不支持」
+  function pushBlockedReason() {
+    const b = systemNoticeBlocker();
+    if (b === 'wechat') return '微信里没有网页推送，点右上角 ⋯ 用浏览器打开';
+    if (b === 'ios-tab') return 'iPhone 要先「添加到主屏幕」，从桌面图标打开才行';
+    if (b === 'insecure') return '当前地址不是 https，浏览器不给推送权限';
+    if (b === 'unsupported') return '这个浏览器不支持网页推送';
+    return '';
+  }
+
+  async function currentPushSub() {
+    if (!pushSupported()) return null;
+    const reg = await ensureNoticeSW();
+    if (!reg || !reg.pushManager) return null;
+    try { return await reg.pushManager.getSubscription(); } catch (e) { return null; }
+  }
+
+  async function enablePushNotify() {
+    const me = getCurrentUser();
+    if (!me) { toggleModal('userModal', true); return 'need-login'; }
+    if (!pushSupported()) { showAlert('这台设备暂时收不到后台推送。\n\n' + (pushBlockedReason() || '')); return 'unsupported'; }
+    if (typeof Notification === 'undefined') { showAlert('这个浏览器没有通知能力'); return 'unsupported'; }
+    if (Notification.permission !== 'granted') {
+      const perm = await requestNoticePermission();
+      if (perm !== 'granted') {
+        showAlert('系统通知权限被拒绝了，后台推送也就发不出来。\n\n怎么改回来：点地址栏左边的锁/图标 → 通知 → 允许；iPhone 去「设置 → 通知 → 全球找对象」。');
+        return 'denied';
+      }
+    }
+    const reg = await ensureNoticeSW();
+    if (!reg) { showAlert('浏览器还没准备好，刷新一下页面再试'); return 'no-sw'; }
+    let sub = null;
+    try { sub = await reg.pushManager.getSubscription(); } catch (e) { sub = null; }
+    if (!sub) {
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToU8(VAPID_PUBLIC) });
+    }
+    await SyncLayer.pushSave(me.id, sub.toJSON ? sub.toJSON() : sub);
+    localStorage.setItem('push_on', '1');
+    return 'ok';
+  }
+
+  async function disablePushNotify() {
+    localStorage.removeItem('push_on');
+    const sub = await currentPushSub();
+    if (sub) {
+      try { if (window.SyncLayer && SyncLayer.pushRemove) await SyncLayer.pushRemove(sub.endpoint); } catch (e) { }
+      try { await sub.unsubscribe(); } catch (e) { }
+    }
+  }
+
+  // 订阅是「设备级」的，账号是后来才登录的：登录 / 换号后把订阅重新绑到当前账号，
+  // 否则会出现「A 退出、B 登录，结果 B 的手机收到 A 的私信提醒」。
+  function syncPushBinding() {
+    if (!pushSupported() || localStorage.getItem('push_on') !== '1') return;
+    const me = getCurrentUser();
+    if (!me) return;
+    if (!(window.SyncLayer && SyncLayer.pushSave)) return;
+    currentPushSub().then(function (sub) {
+      if (!sub) return;
+      SyncLayer.pushSave(me.id, sub.toJSON ? sub.toJSON() : sub).catch(function () { });
+    }).catch(function () { });
+  }
+
+  async function togglePush(on) {
+    try {
+      if (on) {
+        const r = await enablePushNotify();
+        if (r !== 'ok') { if (typeof openNoticeSettings === 'function') openNoticeSettings(); return; }
+        showAlert('后台推送已开启。\n\n现在网页关掉、手机锁屏，收到点赞、评论、私信也会弹提醒。');
+        if (typeof openNoticeSettings === 'function') openNoticeSettings();
+      } else {
+        await disablePushNotify();
+        showToast('已关闭后台推送');
+        if (typeof openNoticeSettings === 'function') openNoticeSettings();
+      }
+    } catch (err) {
+      const m = String(err && err.message || err);
+      showAlert('设置推送失败：' + (m.indexOf('7-推送通知') >= 0 ? '推送表还没建好，请联系站长跑一遍 7-推送通知.sql' : m));
+    }
+  }
+
   // ===== 浏览器系统通知（Service Worker）=====
   // 为什么用 service worker：页面切到后台时 new Notification() 会抛
   // InvalidStateError（Illegal constructor），而 registration.showNotification 不受影响。
@@ -13145,6 +13507,18 @@ window.__glassBootDone = function () {
       } catch (e) { resolve(null); }
     });
     return __swRegPromise;
+  }
+
+  // Service Worker 自己重新订阅成功后会把新订阅回传，这里补一次上报，
+  // 否则端点换了，服务端还在往旧地址推（旧地址已失效，用户就再也收不到）。
+  if ('serviceWorker' in navigator && navigator.serviceWorker.addEventListener) {
+    navigator.serviceWorker.addEventListener('message', function (e) {
+      const d = (e && e.data) || {};
+      if (d.type !== 'push-resubscribed' || !d.subscription) return;
+      const me = getCurrentUser();
+      if (!me || !(window.SyncLayer && SyncLayer.pushSave)) return;
+      SyncLayer.pushSave(me.id, d.subscription).catch(function () { });
+    });
   }
 
   // 申请权限必须在用户手势里「同步」发起（先 await 注册再申请就太迟），
@@ -13223,6 +13597,28 @@ window.__glassBootDone = function () {
       }
     }
     html += '</div>';
+
+    // —— 后台推送（关掉网页也能收）——
+    const pSup = pushSupported();
+    const pReal = localStorage.getItem('push_on') === '1'
+      && ('Notification' in window) && Notification.permission === 'granted';
+    html += '<div style="font-weight:700; font-size:13px; margin:16px 0 6px;">后台推送</div>'
+      + '<div style="border:1px solid var(--border); border-radius:12px; padding:12px 13px; background:#f8f8fb;">'
+      + '<div style="display:flex; align-items:flex-start; gap:10px;">'
+      + '<div style="flex:1; min-width:0;">'
+      + '<div style="font-weight:700; font-size:12.5px; margin-bottom:3px;">关掉网页也能收到</div>'
+      + '<div style="font-size:12px; color:var(--text-muted); line-height:1.62;">'
+      + '点赞、评论、私信、送礼，就算没开着网页、手机锁屏，也会弹出来。'
+      + '</div></div>'
+      + (pSup
+        ? '<label class="psw" aria-label="后台推送开关"><input type="checkbox" id="pushToggle"'
+          + (pReal ? ' checked' : '') + ' onchange="togglePush(this.checked)"><span class="psw-t"></span></label>'
+        : '')
+      + '</div>'
+      + (pSup ? ''
+        : '<div style="margin-top:10px; padding-top:9px; border-top:1px dashed var(--border); font-size:11.5px; color:#b45309; line-height:1.6;">'
+          + escapeHtml(pushBlockedReason() || '当前环境不支持网页推送') + '</div>')
+      + '</div>';
 
     // —— 第三部分：通知范围 ——
     const rows = [
@@ -13714,30 +14110,7 @@ window.__glassBootDone = function () {
       '<div><b>' + d.likeTotal + '</b>获赞</div>' +
       '</div>';
 
-    // 资料网格
-    let gridHtml = '';
-    if (!d.shown.length) {
-      gridHtml = '<div class="up-empty">' + (isMe ? '你还没有发布资料，点底部「＋」发一条吧' : '还没有公开的资料') + '</div>';
-    } else {
-      gridHtml = d.shown.slice(0, 30).map(function (p) {
-        const ml = Array.isArray(p.mediaList) ? p.mediaList : [];
-        const first = ml[0] || null;
-        let cover = '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#c8c8c8;font-size:22px;">🖼</div>';
-        if (first && first.url) {
-          const isVid = String(first.type || '').indexOf('video') === 0;
-          cover = isVid
-            ? '<video src="' + safeMediaUrl(first.url) + '" muted playsinline preload="metadata"></video>'
-            : '<img src="' + safeMediaUrl(first.url) + '" alt="" loading="lazy" decoding="async">';
-        }
-        const metaBits = [pf(p, '国家/城市'), (pf(p, '年龄') ? pf(p, '年龄') + '岁' : '')].filter(Boolean).join(' · ');
-        const hiddenTag = p.isHidden ? ' · 已隐藏' : (p.status === 'pending' ? ' · 待审核' : '');
-        return '<div class="up-item" onclick="openProfileFromUserPage(\'' + String(p.id).replace(/'/g, '') + '\')">' +
-          '<div class="up-thumb">' + cover + '</div>' +
-          '<div class="up-item-t">' + escapeHtml(pf(p, '姓名', '未填')) + '</div>' +
-          '<div class="up-item-m">' + escapeHtml(metaBits + hiddenTag) + ' · ♡ ' + (p.likes || []).length + '</div>' +
-          '</div>';
-      }).join('');
-    }
+    const gridHtml = upGridHTML(d.shown, isMe);
 
     let cmtHtml = '';
     if (!d.myComments.length) {
@@ -13756,14 +14129,134 @@ window.__glassBootDone = function () {
       ? '<div style="font-size:11.5px; color:#a1a1a1; line-height:1.7;">头像、昵称、群名、简介只影响你的账号展示，不会改动你发布的嘉宾资料内容。</div>'
       : '';
 
-    return head + bio + stats +
-      '<div class="up-sec"><h3>' + (isMe ? '我的资料' : 'Ta 的资料') +
-        (d.shown.length ? ' <small>' + d.shown.length + ' 份</small>' : '') + '</h3>' +
-        '<div class="up-grid">' + gridHtml + '</div></div>' +
-      '<div class="up-sec"><h3>' + (isMe ? '我的留言' : 'Ta 的留言') +
-        (d.myComments.length ? ' <small>' + d.myComments.length + ' 条</small>' : '') + '</h3>' +
-        '<div>' + cmtHtml + '</div></div>' +
+    // 别人的主页：保持原来的两段（资料 + 留言），没有分段切换
+    if (!isMe) {
+      return head + bio + stats +
+        '<div class="up-sec"><h3>Ta 的资料' + (d.shown.length ? ' <small>' + d.shown.length + ' 份</small>' : '') + '</h3>' +
+          '<div class="up-grid">' + gridHtml + '</div></div>' +
+        '<div class="up-sec"><h3>Ta 的留言' + (d.myComments.length ? ' <small>' + d.myComments.length + ' 条</small>' : '') + '</h3>' +
+          '<div>' + cmtHtml + '</div></div>' +
+        (foot ? '<div class="up-foot">' + foot + '</div>' : '');
+    }
+
+    // —— 自己的「我的」页：快捷胶囊 + 资料/收藏/赞过 三个分段（对齐小红书） ——
+    const meU = (appState.users || []).filter(function (x) { return String(x.id) === String(d.uid); })[0] || {};
+    const favIds = (meU.favorites || []).map(String);
+    const favN = favIds.length;
+    const likeN = (appState.profiles || []).filter(function (p) {
+      return !p.isHidden && (p.likes || []).some(function (x) { return String(x) === String(d.uid); });
+    }).length;
+    const _now = Date.now();
+    const trashN = (appState.trash || []).filter(function (t) {
+      return t && t.type === 'comment' && t.comment &&
+        String(t.comment.uid) === String(d.uid) && (t.expireAt || 0) > _now;
+    }).length;
+
+    function qIco(k) {
+      const M = {
+        cmt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20.5 11.6c0 3.7-3.7 6.7-8.2 6.7-.9 0-1.8-.1-2.7-.3L5 20.3l1.2-3.2a6.4 6.4 0 0 1-1.9-4.5c0-3.7 3.7-6.7 8.2-6.7s8 2.9 8 5.7z"/></svg>',
+        trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9.5 7V5.4a1.4 1.4 0 0 1 1.4-1.4h2.2a1.4 1.4 0 0 1 1.4 1.4V7"/><path d="M6.4 7l.9 12.1a1.6 1.6 0 0 0 1.6 1.5h6.2a1.6 1.6 0 0 0 1.6-1.5L17.6 7"/></svg>',
+        bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 1 0-12 0c0 5.2-2 6.7-2 6.7h16S18 14.2 18 9z"/><path d="M10.3 19a2 2 0 0 0 3.4 0"/></svg>',
+        refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.4 12a8.4 8.4 0 1 1-2.6-6.1"/><path d="M20.6 4.2v5.2h-5.2"/></svg>'
+      };
+      return M[k] || '';
+    }
+    const quick =
+      '<div class="up-quick">' +
+        '<div class="uq" onclick="switchUpTab(null,\'cmt\')">' + qIco('cmt') + '我的留言' + (d.myComments.length ? ' <b>' + d.myComments.length + '</b>' : '') + '</div>' +
+        '<div class="uq" onclick="openSettings();openSetSub(\'trash\')">' + qIco('trash') + '回收站' + (trashN ? ' <b>' + trashN + '</b>' : '') + '</div>' +
+        '<div class="uq" onclick="openNoticeSettings()">' + qIco('bell') + '通知设置</div>' +
+        '<div class="uq" onclick="checkAppUpdate()">' + qIco('refresh') + '检查更新</div>' +
+      '</div>';
+
+    const tabs =
+      '<div class="up-tabs" id="upTabs">' +
+        '<div class="up-tab on" data-up-tab="posts" onclick="switchUpTab(this,\'posts\')">资料' + upNum(d.shown.length) + '</div>' +
+        '<div class="up-tab" data-up-tab="fav" onclick="switchUpTab(this,\'fav\')">收藏' + upNum(favN) + '</div>' +
+        '<div class="up-tab" data-up-tab="like" onclick="switchUpTab(this,\'like\')">赞过' + upNum(likeN) + '</div>' +
+      '</div>';
+
+    return head + bio + stats + quick + tabs +
+      '<div class="up-sec" style="padding-top:0;"><div class="up-grid-wrap" id="upGridWrap">' + gridHtml + '</div></div>' +
       (foot ? '<div class="up-foot">' + foot + '</div>' : '');
+  }
+
+  // 资料网格：自己主页、收藏、赞过共用一套卡片
+  function upGridHTML(list, isMe) {
+    list = list || [];
+    if (!list.length) {
+      return '<div class="up-empty">' + (isMe === false ? '还没有公开的资料' : '这里还空着，去逛逛别人的资料吧') + '</div>';
+    }
+    return list.slice(0, 60).map(function (p) {
+      const ml = Array.isArray(p.mediaList) ? p.mediaList : [];
+      const first = ml[0] || null;
+      let cover = '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#c8c8c8;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" style="width:26px;height:26px;"><rect x="3.4" y="4.6" width="17.2" height="14.8" rx="2.4"/><circle cx="8.6" cy="9.6" r="1.5"/><path d="M4.2 17.2l4.6-4.2 3.4 3 3-2.6 4.4 4"/></svg></div>';
+      if (first && first.url) {
+        const isVid = String(first.type || '').indexOf('video') === 0;
+        cover = isVid
+          ? '<video src="' + safeMediaUrl(first.url) + '" muted playsinline preload="metadata"></video>'
+          : '<img src="' + safeMediaUrl(first.url) + '" alt="" loading="lazy" decoding="async">';
+      }
+      const metaBits = [pf(p, '国家/城市'), (pf(p, '年龄') ? pf(p, '年龄') + '岁' : '')].filter(Boolean).join(' · ');
+      const hiddenTag = p.isHidden ? ' · 已隐藏' : (p.status === 'pending' ? ' · 待审核' : '');
+      return '<div class="up-item" onclick="openProfileFromUserPage(\'' + String(p.id).replace(/'/g, '') + '\')">' +
+        '<div class="up-thumb">' + cover + '</div>' +
+        '<div class="up-item-t">' + escapeHtml(pf(p, '姓名', '未填')) + '</div>' +
+        '<div class="up-item-m">' + escapeHtml(metaBits + hiddenTag) + ' · ♡ ' + (p.likes || []).length + '</div>' +
+        '</div>';
+    }).join('');
+  }
+
+  // 分段 tab 上的计数：0 就不显示，避免一片红色的「0」比内容还抢眼
+  function upNum(n) {
+    const v = Number(n) || 0;
+    if (!v) return '';
+    return ' <b>' + (v > 999 ? '999+' : v) + '</b>';
+  }
+
+  // 「我的」页分段切换：资料 / 收藏 / 赞过 / 留言
+  function switchUpTab(el, kind) {
+    const u = getCurrentUser();
+    if (!u) return;
+    if (el) {
+      const bar = el.parentNode;
+      if (bar) bar.querySelectorAll('.up-tab').forEach(function (b) { b.classList.remove('on'); });
+      el.classList.add('on');
+    } else {
+      // 从快捷胶囊进来的（我的留言）：三个 tab 都不高亮
+      document.querySelectorAll('#upTabs .up-tab').forEach(function (b) { b.classList.remove('on'); });
+    }
+    const wrap = document.getElementById('upGridWrap');
+    if (!wrap) return;
+    let html = '';
+    if (kind === 'fav') {
+      const meU = (appState.users || []).filter(function (x) { return String(x.id) === String(u.id); })[0] || {};
+      const ids = (meU.favorites || []).map(String);
+      const list = (appState.profiles || []).filter(function (p) { return !p.isHidden && ids.indexOf(String(p.id)) >= 0; });
+      html = list.length ? upGridHTML(list, true)
+        : '<div class="up-empty">还没有收藏<br>看到喜欢的资料，点右下角的 ☆ 就收进来了</div>';
+    } else if (kind === 'like') {
+      const list = (appState.profiles || []).filter(function (p) {
+        return !p.isHidden && (p.likes || []).some(function (x) { return String(x) === String(u.id); });
+      });
+      html = list.length ? upGridHTML(list, true) : '<div class="up-empty">还没点过赞<br>喜欢就点一下 ♡，这里会留个记录</div>';
+    } else if (kind === 'cmt') {
+      const d = userPageData(u.id);
+      html = d.myComments.length ? d.myComments.slice(0, 40).map(function (x) {
+        const t = new Date(x.c.time || 0);
+        const ts = (t.getMonth() + 1) + '/' + t.getDate() + ' ' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
+        return '<div class="up-cmt" onclick="openProfileFromUserPage(\'' + String(x.p.id).replace(/'/g, '') + '\')">' +
+          '<div class="up-cmt-t">在《' + escapeHtml(pf(x.p, '姓名', '未填')) + '》的留言 · ' + ts + '</div>' +
+          '<div class="up-cmt-x">' + escapeHtml(x.c.text || '') + '</div></div>';
+      }).join('') : '<div class="up-empty">你还没给别人留过言</div>';
+    } else {
+      const d = userPageData(u.id);
+      html = upGridHTML(d.shown, true);
+    }
+    wrap.classList.remove('fade');
+    void wrap.offsetWidth;
+    wrap.innerHTML = html;
+    wrap.classList.add('fade');
   }
 
   function renderUserPage() {
@@ -13933,8 +14426,11 @@ window.__glassBootDone = function () {
       + '</div>';
 
     // —— 关于 ——
+    // v6.9.91：版本、版权、网站作者三块从「我的」页底部收到这里，主页保持干净
+    const wxId = (appState.wechat && appState.wechat.id) ? appState.wechat.id : '';
     html += '<div class="set-cap">关于</div><div class="set-group">'
       + __setRow('关于「全球找对象」', { fn: 'showBrandIntro()' })
+      + __setRow('联系作者', { fn: 'copyWechatId()', v: wxId || '未设置' })
       + __setRow('使用条款', { fn: 'showTerms()' })
       + __setRow('检查更新', { fn: 'checkAppUpdate()', v: 'v' + APP_VERSION })
       + '</div>';
