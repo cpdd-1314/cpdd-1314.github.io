@@ -498,6 +498,48 @@ td.actions .btn { margin-left: 4px; }
   .nav-item { justify-content: center; padding: 9px 0; }
   .view { padding: 12px; }
 }
+
+/* ---------------------------------------------------------------------------
+   站内弹窗（v7.0.0）
+   以前这里用的是浏览器的 alert / confirm / prompt：白底、系统字体、顶部挂着
+   「127.0.0.1 显示…」，跟后台完全是两套东西；手机上是丑的原生对话框，
+   还会被浏览器拦截「阻止此页面创建更多对话框」。现在统一换成页内的一层。
+   --------------------------------------------------------------------------- */
+.ui-mask {
+  position: fixed; inset: 0; z-index: 9999; background: rgba(18,20,26,.42);
+  display: none; align-items: center; justify-content: center; padding: 20px;
+  -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
+}
+.ui-mask.on { display: flex; }
+.ui-box {
+  width: 100%; max-width: 400px; background: #fff; border-radius: 6px;
+  box-shadow: 0 18px 50px rgba(10,14,25,.28); border: 1px solid var(--line);
+  animation: uiIn .16s ease-out;
+  display: flex; flex-direction: column; max-height: 86vh;
+}
+@keyframes uiIn { from { transform: translateY(8px) scale(.985); opacity: .5; } to { transform: none; opacity: 1; } }
+.ui-head {
+  padding: 15px 18px 0; font-size: 14px; font-weight: 700; color: var(--text);
+  display: flex; align-items: center; gap: 7px;
+}
+.ui-head .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--brand); flex: 0 0 6px; }
+.ui-body { padding: 10px 18px 4px; font-size: 13px; color: var(--text-2); line-height: 1.7; overflow-y: auto; }
+.ui-body b { color: var(--text); }
+.ui-input {
+  width: 100%; height: 32px; margin-top: 10px; padding: 0 10px; font-size: 13px;
+  border: 1px solid var(--line); border-radius: var(--r); outline: none; background: #fff; color: var(--text);
+}
+.ui-input:focus { border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand-bg); }
+.ui-foot { padding: 14px 18px 16px; display: flex; gap: 8px; justify-content: flex-end; }
+.ui-btn {
+  height: 30px; padding: 0 16px; border-radius: var(--r); font-size: 12.5px;
+  border: 1px solid var(--line); background: #fff; color: var(--text-2); cursor: pointer;
+}
+.ui-btn:hover { background: var(--bg); }
+.ui-btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+.ui-btn.primary:hover { filter: brightness(1.08); }
+.ui-btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+.ui-btn.danger:hover { filter: brightness(1.08); }
 </style>
 </head>
 <body>
@@ -565,8 +607,17 @@ td.actions .btn { margin-left: 4px; }
 
 <div class="toast-wrap" id="toasts"></div>
 
+<!-- 站内弹窗（替代 alert / confirm / prompt） -->
+<div class="ui-mask" id="uiMask">
+  <div class="ui-box" role="dialog" aria-modal="true">
+    <div class="ui-head"><span class="dot"></span><span id="uiTitle">提示</span></div>
+    <div class="ui-body" id="uiBody"></div>
+    <div class="ui-foot" id="uiFoot"></div>
+  </div>
+</div>
+
 <script src="config.js" onerror="window.__CONFIG_MISSING__=true"></script>
-<script src="sync.js?v=6.9.98"></script>
+<script src="sync.js?v=7.0.0"></script>
 <script>
 'use strict';
 
@@ -776,6 +827,111 @@ function fmtTime(ms) {
     ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
 }
 
+// ---------------------------------------------------------------------------
+// 站内弹窗（v7.0.0）：把浏览器那三个 alert / confirm / prompt 全换掉
+//
+// 用法（都是 Promise，所以调用方要 async + await）：
+//   await uiAlert('已保存')
+//   if (!(await uiConfirm('删除这条？', { danger: true }))) return;
+//   const v = await uiPrompt('新密码', '默认值')      // 取消返回 null
+//
+// 为什么非得换成 Promise：浏览器原生那三个是同步阻塞的，页内弹窗做不到同步，
+// 硬要同步化就只能在事件循环里打转。所以这里把调用方一起改成 async —— 一次改干净。
+// ---------------------------------------------------------------------------
+let __uiResolve = null;
+
+function __uiEscape(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function __uiTextHtml(s) {
+  return __uiEscape(s).replace(/\n/g, '<br>');
+}
+
+function __uiClose(val) {
+  const mask = document.getElementById('uiMask');
+  if (mask) mask.classList.remove('on');
+  const r = __uiResolve;
+  __uiResolve = null;
+  document.removeEventListener('keydown', __uiKey);
+  if (typeof r === 'function') r(val);
+}
+
+function __uiKey(ev) {
+  const mask = document.getElementById('uiMask');
+  if (!mask || !mask.classList.contains('on')) return;
+  if (ev.key === 'Escape') { ev.preventDefault(); __uiClose(__uiMode === 'prompt' ? null : (__uiMode === 'confirm' ? false : true)); }
+  if (ev.key === 'Enter' && __uiMode !== 'alert') {
+    const inp = document.getElementById('uiInput');
+    ev.preventDefault();
+    __uiClose(__uiMode === 'prompt' ? (inp ? inp.value : '') : true);
+  }
+}
+
+let __uiMode = 'alert';
+
+function __uiOpen(opt) {
+  return new Promise(function (resolve) {
+    __uiResolve = resolve;
+    __uiMode = opt.mode || 'alert';
+    document.getElementById('uiTitle').textContent = opt.title || '提示';
+    document.getElementById('uiBody').innerHTML = opt.html || '';
+    document.getElementById('uiFoot').innerHTML = opt.foot || '';
+    const mask = document.getElementById('uiMask');
+    mask.classList.add('on');
+    document.addEventListener('keydown', __uiKey);
+    const inp = document.getElementById('uiInput');
+    if (inp) setTimeout(function () { inp.focus(); inp.select(); }, 40);
+    // 点遮罩 = 取消（确定类弹窗不误触，避免点一下就执行了危险操作）
+    mask.onclick = function (ev) {
+      if (ev.target !== mask) return;
+      __uiClose(__uiMode === 'prompt' ? null : (__uiMode === 'confirm' ? false : true));
+    };
+  });
+}
+
+function uiAlert(msg, opt) {
+  opt = opt || {};
+  const foot = '<button class="ui-btn primary" onclick="__uiClose(true)">' + (opt.ok || '知道了') + '</button>';
+  return __uiOpen({ mode: 'alert', title: opt.title || '提示', html: __uiTextHtml(msg), foot: foot });
+}
+
+function uiConfirm(msg, opt) {
+  opt = opt || {};
+  const foot = '<button class="ui-btn" onclick="__uiClose(false)">' + (opt.cancel || '取消') + '</button>'
+    + '<button class="ui-btn ' + (opt.danger ? 'danger' : 'primary') + '" onclick="__uiClose(true)">'
+    + (opt.ok || '确定') + '</button>';
+  return __uiOpen({ mode: 'confirm', title: opt.title || '确认操作', html: __uiTextHtml(msg), foot: foot });
+}
+
+function uiPrompt(msg, def, opt) {
+  opt = opt || {};
+  const body = __uiTextHtml(msg)
+    + '<input class="ui-input" id="uiInput" type="' + (opt.password ? 'password' : 'text') + '" value="'
+    + __uiEscape(def == null ? '' : def) + '" autocomplete="off">'
+    + (opt.hint ? '<div style="font-size:11.5px; color:var(--text-3); margin-top:6px;">' + __uiEscape(opt.hint) + '</div>' : '');
+  const foot = '<button class="ui-btn" onclick="__uiClose(null)">取消</button>'
+    + '<button class="ui-btn primary" onclick="__uiClose((document.getElementById(\'uiInput\')||{}).value||\'\')">确定</button>';
+  return __uiOpen({ mode: 'prompt', title: opt.title || '请输入', html: body, foot: foot });
+}
+
+// 富文本版确认（要列清单 / 加红字时用）。调用方负责转义用户数据。
+function uiConfirmHtml(html, opt) {
+  opt = opt || {};
+  const foot = '<button class="ui-btn" onclick="__uiClose(false)">' + (opt.cancel || '取消') + '</button>'
+    + '<button class="ui-btn ' + (opt.danger ? 'danger' : 'primary') + '" onclick="__uiClose(true)">'
+    + (opt.ok || '确定') + '</button>';
+  return __uiOpen({ mode: 'confirm', title: opt.title || '确认操作', html: html, foot: foot });
+}
+
+function uiAlertHtml(html, opt) {
+  opt = opt || {};
+  const foot = '<button class="ui-btn primary" onclick="__uiClose(true)">' + (opt.ok || '知道了') + '</button>';
+  return __uiOpen({ mode: 'alert', title: opt.title || '提示', html: html, foot: foot });
+}
+
 function fmtAgo(ms) {
   if (!ms) return '—';
   const s = Math.floor((Date.now() - Number(ms)) / 1000);
@@ -874,6 +1030,9 @@ const VIEWS = [
   { id: 'profiles', name: '资料',     group: '内容', icon: 'profiles' },
   { id: 'trash',    name: '回收站',   group: '内容', icon: 'trash' },
   { id: 'users',    name: '用户',     group: '内容', icon: 'users' },
+  { id: 'chatlog',  name: '聊天记录', group: '内容', icon: 'reports' },
+  { id: 'joinreq',  name: '入群申请', group: '内容', icon: 'users' },
+  { id: 'audit',    name: '操作记录', group: '内容', icon: 'logs' },
   { id: 'reports',  name: '举报',     group: '内容', icon: 'reports' },
   { id: 'notice',   name: '公告',     group: '运营', icon: 'notice' },
   { id: 'media',    name: '照片库',   group: '运营', icon: 'media' },
@@ -900,6 +1059,10 @@ function badgeFor(id) {
   if (id === 'visits') {
     const n = (d.visits || []).length;
     return n ? { n, hot: false } : null;
+  }
+  if (id === 'joinreq') {
+    const n = window.__jrPending || 0;
+    return n ? { n, hot: true } : null;
   }
   return null;
 }
@@ -948,6 +1111,9 @@ function render() {
     else if (STATE.view === 'profiles') el.innerHTML = viewProfiles();
     else if (STATE.view === 'trash') el.innerHTML = viewTrash();
     else if (STATE.view === 'users') el.innerHTML = viewUsers();
+    else if (STATE.view === 'chatlog') { el.innerHTML = viewChatlog(); loadChatlog(); }
+    else if (STATE.view === 'joinreq') { el.innerHTML = viewJoinReq(); loadJoinReq(); }
+    else if (STATE.view === 'audit') { el.innerHTML = viewAudit(); loadAudit(); }
     else if (STATE.view === 'reports') { el.innerHTML = viewReports(); loadDmReports(); }
     else if (STATE.view === 'notice') el.innerHTML = viewNotice();
     else if (STATE.view === 'media') el.innerHTML = viewMedia();
@@ -1607,9 +1773,9 @@ async function bulkProfiles(op) {
   if (!ids.length) { toast('先勾选要处理的资料', 'bad'); return; }
   const NAME = { hide: '隐藏', show: '显示', pin: '置顶', unpin: '取消置顶', del: '删除' };
   if (!NAME[op]) return;
-  if (op === 'del' && !confirm('把选中的 ' + ids.length + ' 份资料移入回收站？\n' + TRASH_DAYS + ' 天内可以在「回收站」里恢复。')) return;
+  if (op === 'del' && !(await uiConfirm('把选中的 ' + ids.length + ' 份资料移入回收站？\n' + TRASH_DAYS + ' 天内可以在「回收站」里恢复。', { danger: true, ok: '移入回收站' }))) return;
   // 一次隐藏很多条时再确认一次：全选点错会让首页直接空掉（2026-12-01 已经发生过一次）
-  if (op === 'hide' && ids.length >= 5 && !confirm('把选中的 ' + ids.length + ' 份资料全部隐藏？\n隐藏后首页就看不到它们了，之后在「已隐藏」里可以恢复。')) return;
+  if (op === 'hide' && ids.length >= 5 && !(await uiConfirm('把选中的 ' + ids.length + ' 份资料全部隐藏？\n隐藏后首页就看不到它们了，之后在「已隐藏」里可以恢复。', { ok: '全部隐藏' }))) return;
 
   const done = await mutate(base => {
     const arr = base.profiles || [];
@@ -1645,10 +1811,10 @@ async function bulkProfiles(op) {
   if (done) { STATE.sel.clear(); render(); }
 }
 
-function deleteProfileToTrash(id) {
+async function deleteProfileToTrash(id) {
   const p = (STATE.data.profiles || []).find(x => String(x.id) === String(id));
   if (!p) return;
-  if (!confirm('删除「' + (p['姓名'] || '未命名') + '」？\n会整份放进回收站，' + TRASH_DAYS + ' 天内可以恢复。')) return;
+  if (!(await uiConfirm('删除「' + (p['姓名'] || '未命名') + '」？\n会整份放进回收站，' + TRASH_DAYS + ' 天内可以恢复。', { danger: true, ok: '移入回收站' }))) return;
   mutate(base => {
     const arr = base.profiles || [];
     const idx = arr.findIndex(x => String(x.id) === String(id));
@@ -1828,10 +1994,10 @@ function genTempPwd() {
   return s;
 }
 
-function resetUserPassword(uid) {
+async function resetUserPassword(uid) {
   const u = (STATE.data.users || []).find(x => String(x.id) === String(uid));
   if (!u) return;
-  if (!confirm('给「' + (u.name || uid) + '」重置密码？\n会生成一个临时密码，对方用它登录后必须立刻改密。')) return;
+  if (!(await uiConfirm('给「' + (u.name || uid) + '」重置密码？\n会生成一个临时密码，对方用它登录后必须立刻改密。', { ok: '生成临时密码' }))) return;
   const tmp = genTempPwd();
   mutate(base => {
     const t = (base.users || []).find(x => String(x.id) === String(uid));
@@ -1841,8 +2007,8 @@ function resetUserPassword(uid) {
     logAction(base, '重置密码', '重置用户「' + (t.name || uid) + '」的密码');
   }, '密码已重置');
   // 临时密码只显示一次，不落库明文到日志
-  setTimeout(() => {
-    alert('临时密码：' + tmp + '\n\n请发给对方。TA 用它登录后，系统会强制要求设置新密码。');
+  setTimeout(async () => {
+    await uiAlert('临时密码：' + tmp + '\n\n请发给对方。TA 用它登录后，系统会强制要求设置新密码。', { title: '临时密码已生成', ok: '我记下了' });
   }, 400);
 }
 
@@ -1855,12 +2021,12 @@ const BAN_PRESETS = [
   ['永久', 0]
 ];
 
-function banUser(uid) {
+async function banUser(uid) {
   const u = (STATE.data.users || []).find(x => String(x.id) === String(uid));
   if (!u) return;
 
   if (isBanned(u)) {
-    if (!confirm('解除对「' + (u.name || uid) + '」的封禁？')) return;
+    if (!(await uiConfirm('解除对「' + (u.name || uid) + '」的封禁？', { ok: '解除封禁' }))) return;
     mutate(base => {
       const t = (base.users || []).find(x => String(x.id) === String(uid));
       if (!t) return false;
@@ -1873,7 +2039,7 @@ function banUser(uid) {
 
   const menu = BAN_PRESETS.map((p, i) => (i + 1) + '. ' + p[0]).join('\n') +
     '\n7. 自定义天数';
-  const pick = prompt('封禁「' + (u.name || uid) + '」多久？\n\n' + menu + '\n\n输入序号，或直接填天数（0.5 = 12 小时）', '2');
+  const pick = await uiPrompt('封禁「' + (u.name || uid) + '」多久？\n\n' + menu + '\n\n输入序号，或直接填天数（0.5 = 12 小时）', '2', { title: '封禁时长', hint: '1~7 选档位，也可以直接填天数' });
   if (pick === null) return;
 
   let ms = 0;
@@ -1881,14 +2047,14 @@ function banUser(uid) {
   if (n >= 1 && n <= 6) {
     ms = BAN_PRESETS[n - 1][1];
   } else if (n === 7 || isNaN(n)) {
-    const days = parseFloat(prompt('封禁多少天？（0.5 = 12 小时，填 0 = 永久）', '1') || '0');
+    const days = parseFloat((await uiPrompt('封禁多少天？（0.5 = 12 小时，填 0 = 永久）', '1', { title: '自定义天数' })) || '0');
     if (isNaN(days)) return;
     ms = days > 0 ? Math.round(days * 86400000) : 0;
   } else {
     ms = n > 0 ? Math.round(n * 86400000) : 0;
   }
 
-  const reason = prompt('封禁原因（可不填，对方看不到，仅自己备忘）', '') || '';
+  const reason = (await uiPrompt('封禁原因（可不填，对方看不到，仅自己备忘）', '', { title: '封禁原因' })) || '';
   const until = ms > 0 ? Date.now() + ms : 0;
 
   mutate(base => {
@@ -2314,8 +2480,8 @@ function restoreTrash(id) {
   }, '已恢复');
 }
 
-function purgeTrash(id) {
-  if (!confirm('彻底删除后无法找回，确定继续？')) return;
+async function purgeTrash(id) {
+  if (!(await uiConfirm('彻底删除后无法找回，确定继续？', { danger: true, ok: '彻底删除' }))) return;
   mutate(base => {
     base.trash = (base.trash || []).filter(t => String(t.id) !== String(id));
     logAction(base, '彻底删除', '清除回收站一条记录');
@@ -2475,11 +2641,11 @@ function addStaff() {
   createStaffFor(uid, pwd);
 }
 
-function editStaff(code) {
+async function editStaff(code) {
   const st = (STATE.data.staffs || []).find(x => x.code === code);
   if (!st) return;
   const nm = staffDisplayName(st);
-  const pwd = prompt('给「' + nm + '」设置新的登录密码', st.password || '');
+  const pwd = await uiPrompt('给「' + nm + '」设置新的登录密码', st.password || '', { title: '改内部管理员密码' });
   if (pwd === null) return;
   const pass = String(pwd).trim();
   if (!pass) { toast('密码不能为空', 'bad'); return; }
@@ -2491,11 +2657,11 @@ function editStaff(code) {
   }, '密码已更新');
 }
 
-function delStaff(code) {
+async function delStaff(code) {
   const st = (STATE.data.staffs || []).find(x => x.code === code);
   if (!st) return;
   const nm = staffDisplayName(st);
-  if (!confirm('取消「' + nm + '」的内部管理员资格？\n\n只收回管理权限：TA 的用户账号、上传的资料、收藏留言都保留，仍可正常登录浏览。')) return;
+  if (!(await uiConfirm('取消「' + nm + '」的内部管理员资格？\n\n只收回管理权限：TA 的用户账号、上传的资料、收藏留言都保留，仍可正常登录浏览。', { danger: true, ok: '取消管理员' }))) return;
   mutate(base => {
     base.staffs = (base.staffs || []).filter(x => x.code !== code);
     logAction(base, '删除', '取消内部管理员「' + nm + '」的管理权限');
@@ -2959,8 +3125,8 @@ async function doUploadToLib(files, btn) {
   }
 }
 
-function delMedia(id) {
-  if (!confirm('只从照片库移出，不会删除仓库里的真实文件，也不会影响已引用它的资料。继续？')) return;
+async function delMedia(id) {
+  if (!(await uiConfirm('只从照片库移出，不会删除仓库里的真实文件，也不会影响已引用它的资料。继续？', { ok: '移出' }))) return;
   mutate(base => {
     base.photoLibrary = (base.photoLibrary || []).filter(x => String(x.id) !== String(id));
     logAction(base, '删除', '照片库移出一个文件');
@@ -3418,7 +3584,7 @@ function bindView() {
 
   if (v === 'profiles') {
     document.querySelectorAll('[data-fs]').forEach(b => {
-      b.onclick = () => { STATE.filterStatus = b.dataset.fs; render(); };
+      b.onclick = async () => { STATE.filterStatus = b.dataset.fs; render(); };
     });
     const q = document.getElementById('q');
     if (q) q.oninput = debounce(() => { STATE.query = q.value; render(); focusQuery(); }, 220);
@@ -3509,11 +3675,11 @@ function bindView() {
       };
     });
     document.querySelectorAll('[data-upstaff]').forEach(b => {
-      b.onclick = () => {
+      b.onclick = async () => {
         const u = (STATE.data.users || []).find(x => String(x.id) === String(b.dataset.upstaff));
         if (!u) { toast('找不到该用户', 'bad'); return; }
-        if (!confirm('把「' + (u.name || '') + '」设为内部管理员？\n\n编码自动分配（' + staffCodeNext(STATE.data.staffs) +
-          '），登录密码先用 TA 自己的用户密码，稍后可以改。')) return;
+        if (!(await uiConfirm('把「' + (u.name || '') + '」设为内部管理员？\n\n编码自动分配（' + staffCodeNext(STATE.data.staffs) +
+          '），登录密码先用 TA 自己的用户密码，稍后可以改。', { ok: '设为管理员' }))) return;
         createStaffFor(u.id, u.password);
       };
     });
@@ -3682,11 +3848,11 @@ function toggleBan(uid) {
   }, '已更新');
 }
 
-function editCoins(uid) {
+async function editCoins(uid) {
   const u = (STATE.data.users || []).find(x => String(x.id) === String(uid));
   if (!u) return;
   const cur = Number(u.coins || 0);
-  const input = prompt('设置「' + (u.name || uid) + '」的金币数量（当前 ' + cur + '）', String(cur));
+  const input = await uiPrompt('设置「' + (u.name || uid) + '」的金币数量（当前 ' + cur + '）', String(cur), { title: '改金币' });
   if (input === null) return;
   const n = parseInt(input, 10);
   if (isNaN(n) || n < 0) { toast('请输入非负整数', 'bad'); return; }
@@ -3724,8 +3890,8 @@ function sendAnnouncement() {
   }, '公告已发布');
 }
 
-function delAnnouncement(aid) {
-  if (!confirm('确定删除这条公告？')) return;
+async function delAnnouncement(aid) {
+  if (!(await uiConfirm('确定删除这条公告？', { danger: true, ok: '删除' }))) return;
   mutate(base => {
     base.announcements = (base.announcements || []).filter(a => String(a.id) !== String(aid));
   }, '已删除');
@@ -4126,6 +4292,396 @@ document.getElementById('refreshBtn').onclick = async () => {
     b.disabled = false;
   }
 };
+
+// ===========================================================================
+// 聊天记录 / 入群申请 / 操作记录（v7.0.0）
+//
+// 为什么要有这三个页：站内的私信、群消息、入群申请、关键操作都在数据库里，
+// 但之前后台一张都看不到 —— 有人举报「这小子在群里发不合适的图」，
+// 站长只能让举报人截图。现在能自己翻。
+//
+// 数据走 Supabase REST（这几张表对匿名密钥开了 select），删除 / 屏蔽 / 审批
+// 也走同一个密钥，权限粒度跟前台一致 —— 也就是说：这套后台的「防线」是
+// 登录口令，不是数据库权限。知道表结构的人绕过后台也能读消息，这一点在
+// 关于页里已经写明，别指望这里能当审计级的安全边界。
+// ===========================================================================
+const CLOG = { tab: 'group', kw: '', rows: [], more: true, loading: false };
+const JREQ = { rows: [], loading: false };
+const ALOG = { rows: [], kw: '', more: true, loading: false };
+
+function sbUrl(path) { return SyncLayerBase() + '/rest/v1/' + path; }
+
+async function sbGet(path) {
+  const r = await fetch(sbUrl(path), { headers: pgHeaders(), cache: 'no-store' });
+  if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + (await r.text()).slice(0, 120));
+  return r.json();
+}
+async function sbDel(path) {
+  const r = await fetch(sbUrl(path), { method: 'DELETE', headers: pgHeaders({ Prefer: 'return=minimal' }) });
+  if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + (await r.text()).slice(0, 120));
+  return true;
+}
+async function sbPatch(path, body) {
+  const r = await fetch(sbUrl(path), {
+    method: 'PATCH',
+    headers: pgHeaders({ 'Content-Type': 'application/json', Prefer: 'return=minimal' }),
+    body: JSON.stringify(body)
+  });
+  if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + (await r.text()).slice(0, 120));
+  return true;
+}
+
+function userNameOf(uid) {
+  const u = (STATE.data.users || []).find(x => String(x.id) === String(uid));
+  if (u && u.name) return u.name;
+  if (String(uid) === 'super') return '官方（站长）';
+  return String(uid || '—');
+}
+function groupNameOf(gid) {
+  const g = (window.__clGroups || []).find(x => String(x.id) === String(gid));
+  return g ? (g.name || ('群 ' + gid)) : ('群 ' + gid);
+}
+function msgPreviewHtml(body) {
+  const s = String(body || '');
+  if (s === '::revoke::') return '<span class="tag tag-mute">已撤回</span>';
+  if (s === '::removed::') return '<span class="tag tag-bad">已被后台删除内容</span>';
+  const m = /^::img::(\S+)/.exec(s);
+  if (m) {
+    return '<a href="' + __uiEscape(m[1]) + '" target="_blank" rel="noopener">'
+      + '<img src="' + __uiEscape(m[1]) + '" alt="图片" style="height:54px; width:auto; max-width:120px; object-fit:cover; border-radius:3px; border:1px solid var(--line); display:block;">'
+      + '</a>';
+  }
+  if (s.indexOf('::stk::') === 0) return '<span class="tag tag-brand">表情包</span>';
+  // 引用消息：::q::<id>|<名字>|<原话>|<正文>，后台只显示正文 + 一句「回复某人」
+  const qm = /^::q::([^|]*)\|([^|]*)\|([^|]*)\|([\s\S]*)$/.exec(s);
+  const clean = qm ? qm[4] : s;
+  const quoteTip = qm
+    ? '<div style="font-size:11px; color:var(--text-3); margin-bottom:2px;">回复 ' + __uiEscape(qm[2]) + '：'
+      + __uiEscape(qm[3].slice(0, 30)) + '</div>'
+    : '';
+  return quoteTip + '<div style="max-width:420px; overflow:hidden; text-overflow:ellipsis;">'
+    + __uiEscape(clean.slice(0, 160)) + '</div>';
+}
+function fmtTs(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return '—';
+  const p = n => String(n).padStart(2, '0');
+  return (d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+
+// ---------------------------------------------------------------------------
+// 聊天记录
+// ---------------------------------------------------------------------------
+function viewChatlog() {
+  return ''
+    + '<div class="toolbar">'
+    + '  <button class="btn btn-sm' + (CLOG.tab === 'group' ? ' btn-primary' : '') + '" id="clTabGroup" onclick="clTab(\'group\')">群聊</button>'
+    + '  <button class="btn btn-sm' + (CLOG.tab === 'dm' ? ' btn-primary' : '') + '" id="clTabDm" onclick="clTab(\'dm\')">私聊</button>'
+    + '  <input type="search" id="clKw" placeholder="搜内容 / 昵称 / uid" value="' + __uiEscape(CLOG.kw) + '" oninput="clSearchTyping()">'
+    + '  <button class="btn btn-sm" onclick="clReload()">刷新</button>'
+    + '  <span class="sub" id="clSub" style="font-size:11.5px; color:var(--text-3);"></span>'
+    + '</div>'
+    + '<div class="panel"><div class="panel-head"><h2>最近的消息</h2><div class="spacer"></div>'
+    + '<span class="sub" id="clCount"></span></div>'
+    + '<div class="panel-body tight" id="clList"><div class="empty">正在读…</div></div></div>';
+}
+
+function clTab(t) {
+  CLOG.tab = t;
+  CLOG.rows = []; CLOG.more = true;
+  const g = document.getElementById('clTabGroup'), d = document.getElementById('clTabDm');
+  if (g) g.className = 'btn btn-sm' + (t === 'group' ? ' btn-primary' : '');
+  if (d) d.className = 'btn btn-sm' + (t === 'dm' ? ' btn-primary' : '');
+  loadChatlog(true);
+}
+let __clTimer = null;
+function clSearchTyping() {
+  clearTimeout(__clTimer);
+  __clTimer = setTimeout(function () {
+    CLOG.kw = (document.getElementById('clKw') || {}).value || '';
+    loadChatlog(true);
+  }, 320);
+}
+function clReload() { loadChatlog(true); }
+
+async function loadChatlog(reset) {
+  const box = document.getElementById('clList');
+  if (!box) return;
+  if (CLOG.loading) return;
+  CLOG.loading = true;
+  if (reset) { CLOG.rows = []; CLOG.more = true; box.innerHTML = '<div class="empty">正在读…</div>'; }
+  try {
+    if (!window.__clGroups) {
+      window.__clGroups = await sbGet('dm_groups?select=id,name,kind&limit=200').catch(function () { return []; });
+    }
+    const kw = String(CLOG.kw || '').trim();
+    const enc = encodeURIComponent(kw);
+    const matched = kw
+      ? (STATE.data.users || []).filter(function (u) { return String(u.name || '').toLowerCase().indexOf(kw.toLowerCase()) >= 0; })
+          .map(function (u) { return encodeURIComponent(String(u.id)); }).slice(0, 15)
+      : [];
+    let q;
+    if (CLOG.tab === 'group') {
+      q = 'dm_group_msgs?select=id,gid,sender,body,created_at&order=id.desc&limit=60';
+      if (kw) q += '&or=(body.ilike.*' + enc + '*' + (matched.length ? ',sender.in.(' + matched.join(',') + ')' : '') + ')';
+    } else {
+      q = 'dm_messages?select=id,conv,sender,receiver,body,created_at&order=id.desc&limit=60';
+      if (kw) q += '&or=(body.ilike.*' + enc + '*' + (matched.length ? ',sender.in.(' + matched.join(',') + ')' : '') + ')';
+    }
+    if (!reset && CLOG.rows.length) {
+      const last = CLOG.rows[CLOG.rows.length - 1];
+      q += '&id=lt.' + encodeURIComponent(String(last.id));
+    }
+    const rows = await sbGet(q);
+    if (!Array.isArray(rows) || !rows.length) {
+      CLOG.more = false;
+      if (!CLOG.rows.length) {
+        box.innerHTML = '<div class="empty"><strong>没有消息</strong>'
+          + (kw ? '换个词试试' : '还没有人在这里聊过') + '</div>';
+      }
+    } else {
+      CLOG.rows = CLOG.rows.concat(rows);
+      CLOG.more = rows.length >= 60;
+      paintChatlog();
+    }
+    const sub = document.getElementById('clSub');
+    if (sub) sub.textContent = CLOG.tab === 'group' ? 'dm_group_msgs' : 'dm_messages';
+    const cnt = document.getElementById('clCount');
+    if (cnt) cnt.textContent = '已加载 ' + CLOG.rows.length + ' 条';
+  } catch (e) {
+    box.innerHTML = '<div class="empty"><strong>读不出来</strong>' + __uiEscape(e.message)
+      + '<br><span class="sub">先确认「13-加群申请与后台审计.sql」已经跑过</span></div>';
+  } finally {
+    CLOG.loading = false;
+  }
+}
+
+function paintChatlog() {
+  const box = document.getElementById('clList');
+  if (!box) return;
+  const isGrp = CLOG.tab === 'group';
+  const head = '<thead><tr><th style="width:96px;">时间</th><th style="width:170px;">'
+    + (isGrp ? '群' : '会话') + '</th><th style="width:130px;">发送者</th><th>内容</th>'
+    + '<th style="width:150px;">操作</th></tr></thead>';
+  const body = CLOG.rows.map(function (m) {
+    const who = userNameOf(m.sender);
+    const where = isGrp ? groupNameOf(m.gid) : (userNameOf(m.sender) + ' → ' + userNameOf(m.receiver));
+    return '<tr>'
+      + '<td class="num" style="white-space:nowrap; color:var(--text-3);">' + fmtTs(m.created_at) + '</td>'
+      + '<td style="max-width:170px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' + __uiEscape(where) + '</td>'
+      + '<td style="max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">'
+        + '<a href="javascript:void(0)" onclick="clUser(\'' + __uiEscape(String(m.sender)) + '\')">' + __uiEscape(who) + '</a></td>'
+      + '<td>' + msgPreviewHtml(m.body) + '</td>'
+      + '<td class="actions">'
+        + '<button class="btn btn-sm" onclick="clBlockMsg(\'' + (isGrp ? 'group' : 'dm') + '\',' + Number(m.id) + ')">屏蔽</button>'
+        + '<button class="btn btn-sm" onclick="clDelMsg(\'' + (isGrp ? 'group' : 'dm') + '\',' + Number(m.id) + ')">删除</button>'
+      + '</td></tr>';
+  }).join('');
+  box.innerHTML = '<table>' + head + '<tbody>' + body + '</tbody></table>'
+    + (CLOG.more
+      ? '<div style="padding:12px; text-align:center;"><button class="btn btn-sm" onclick="loadChatlog(false)">加载更早的</button></div>'
+      : '<div style="padding:12px; text-align:center; font-size:11.5px; color:var(--text-3);">到底了</div>');
+}
+
+function clUser(uid) {
+  if (typeof openUserDrawer === 'function') { try { openUserDrawer(uid); return; } catch (e) { } }
+  const u = (STATE.data.users || []).find(function (x) { return String(x.id) === String(uid); });
+  uiAlertHtml('<div style="line-height:1.9;"><b>' + __uiEscape((u && u.name) || '未知用户') + '</b><br>'
+    + 'uid：<span class="mono">' + __uiEscape(String(uid)) + '</span><br>'
+    + '群名：' + __uiEscape((u && u.groupName) || '—') + '<br>'
+    + '注册：' + fmtTime(u && u.createdAt) + '</div>', { title: '用户信息' });
+}
+
+async function clBlockMsg(kind, id) {
+  if (!(await uiConfirm('屏蔽这条消息？\n\n会对所有人显示「内容已被后台隐藏」，但保留这条记录本身。', { ok: '屏蔽' }))) return;
+  try {
+    await sbPatch((kind === 'group' ? 'dm_group_msgs' : 'dm_messages') + '?id=eq.' + Number(id), { body: '::removed::' });
+    toast('已屏蔽', 'ok');
+    loadChatlog(true);
+  } catch (e) { toast('失败：' + e.message, 'bad'); }
+}
+
+async function clDelMsg(kind, id) {
+  if (!(await uiConfirm('彻底删除这条消息？\n\n删掉之后双方都看不到了，也无法恢复。', { danger: true, ok: '删除' }))) return;
+  try {
+    await sbDel((kind === 'group' ? 'dm_group_msgs' : 'dm_messages') + '?id=eq.' + Number(id));
+    toast('已删除', 'ok');
+    loadChatlog(true);
+  } catch (e) { toast('失败：' + e.message, 'bad'); }
+}
+
+// ---------------------------------------------------------------------------
+// 入群申请
+// ---------------------------------------------------------------------------
+function viewJoinReq() {
+  return ''
+    + '<div class="toolbar"><button class="btn btn-sm" onclick="loadJoinReq()">刷新</button>'
+    + '<span class="sub" id="jrSub" style="font-size:11.5px; color:var(--text-3);"></span></div>'
+    + '<div class="panel"><div class="panel-head"><h2>待处理的入群申请</h2><div class="spacer"></div>'
+    + '<span class="sub">群主开了「加群需要申请」才会有</span></div>'
+    + '<div class="panel-body tight" id="jrList"><div class="empty">正在读…</div></div></div>';
+}
+
+async function loadJoinReq() {
+  const box = document.getElementById('jrList');
+  if (!box || JREQ.loading) return;
+  JREQ.loading = true;
+  box.innerHTML = '<div class="empty">正在读…</div>';
+  try {
+    if (!window.__clGroups) {
+      window.__clGroups = await sbGet('dm_groups?select=id,name,kind&limit=200').catch(function () { return []; });
+    }
+    const rows = await sbGet('dm_join_reqs?select=id,gid,uid,note,status,created_at&status=eq.pending&order=created_at.desc&limit=100');
+    JREQ.rows = Array.isArray(rows) ? rows : [];
+    paintJoinReq();
+    if ((window.__jrPending || 0) !== JREQ.rows.length) {
+      window.__jrPending = JREQ.rows.length;
+      try { renderNav(); } catch (e) { }   // 侧栏那个红点跟着变
+    }
+    const sub = document.getElementById('jrSub');
+    if (sub) sub.textContent = JREQ.rows.length ? JREQ.rows.length + ' 条待处理' : '';
+  } catch (e) {
+    box.innerHTML = '<div class="empty"><strong>读不出来</strong>' + __uiEscape(e.message) + '</div>';
+  } finally {
+    JREQ.loading = false;
+  }
+}
+
+function paintJoinReq() {
+  const box = document.getElementById('jrList');
+  if (!box) return;
+  if (!JREQ.rows.length) {
+    box.innerHTML = '<div class="empty"><strong>没有待处理的申请</strong>群里设了「加群需要申请」之后，申请会出现在这里</div>';
+    return;
+  }
+  box.innerHTML = '<table><thead><tr><th style="width:96px;">时间</th><th style="width:160px;">群</th>'
+    + '<th style="width:150px;">申请人</th><th>留言</th><th style="width:150px;">操作</th></tr></thead><tbody>'
+    + JREQ.rows.map(function (r) {
+      return '<tr>'
+        + '<td class="num" style="color:var(--text-3); white-space:nowrap;">' + fmtTs(r.created_at) + '</td>'
+        + '<td>' + __uiEscape(groupNameOf(r.gid)) + '</td>'
+        + '<td><a href="javascript:void(0)" onclick="clUser(\'' + __uiEscape(String(r.uid)) + '\')">' + __uiEscape(userNameOf(r.uid)) + '</a></td>'
+        + '<td style="max-width:320px;">' + (r.note ? __uiEscape(r.note) : '<span style="color:var(--text-3);">没留言</span>') + '</td>'
+        + '<td class="actions">'
+          + '<button class="btn btn-sm" onclick="jrHandle(' + Number(r.gid) + ',\'' + __uiEscape(String(r.uid)) + '\',1)">同意</button>'
+          + '<button class="btn btn-sm" onclick="jrHandle(' + Number(r.gid) + ',\'' + __uiEscape(String(r.uid)) + '\',0)">拒绝</button>'
+        + '</td></tr>';
+    }).join('') + '</tbody></table>';
+}
+
+async function jrHandle(gid, uid, ok) {
+  try {
+    await sbPatch('dm_join_reqs?gid=eq.' + Number(gid) + '&uid=eq.' + encodeURIComponent(uid),
+      { status: ok ? 'ok' : 'no', handled_at: new Date().toISOString() });
+    if (ok) {
+      await fetch(sbUrl('dm_group_members'), {
+        method: 'POST',
+        headers: pgHeaders({ 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }),
+        body: JSON.stringify([{ gid: Number(gid), uid: String(uid), role: 'member' }])
+      });
+    }
+    toast(ok ? '已同意' : '已拒绝', 'ok');
+    loadJoinReq();
+  } catch (e) { toast('失败：' + e.message, 'bad'); }
+}
+
+// ---------------------------------------------------------------------------
+// 操作记录
+// ---------------------------------------------------------------------------
+const ACT_LABEL = {
+  'user.register': '注册', 'user.login': '登录',
+  'msg.dm': '发私信', 'msg.grp': '发群消息', 'msg.revoke': '撤回消息',
+  'report': '举报', 'follow.add': '关注', 'follow.remove': '取消关注',
+  'group.apply': '申请入群', 'group.join': '加入群', 'group.approve': '审批入群',
+  'profile.submit': '发布资料', 'profile.edit': '改资料'
+};
+
+function viewAudit() {
+  return ''
+    + '<div class="toolbar">'
+    + '<input type="search" id="alKw" placeholder="搜昵称 / uid / 动作" value="' + __uiEscape(ALOG.kw) + '" oninput="alSearchTyping()">'
+    + '<button class="btn btn-sm" onclick="loadAudit(true)">刷新</button>'
+    + '<span class="sub" id="alSub" style="font-size:11.5px; color:var(--text-3);"></span>'
+    + '</div>'
+    + '<div class="panel"><div class="panel-head"><h2>用户操作</h2><div class="spacer"></div>'
+    + '<span class="sub">只记动作和摘要，不存密码</span></div>'
+    + '<div class="panel-body tight" id="alList"><div class="empty">正在读…</div></div></div>';
+}
+
+let __alTimer = null;
+function alSearchTyping() {
+  clearTimeout(__alTimer);
+  __alTimer = setTimeout(function () {
+    ALOG.kw = (document.getElementById('alKw') || {}).value || '';
+    loadAudit(true);
+  }, 320);
+}
+
+async function loadAudit(reset) {
+  const box = document.getElementById('alList');
+  if (!box || ALOG.loading) return;
+  ALOG.loading = true;
+  if (reset) { ALOG.rows = []; ALOG.more = true; box.innerHTML = '<div class="empty">正在读…</div>'; }
+  try {
+    const kw = String(ALOG.kw || '').trim();
+    const enc = encodeURIComponent(kw);
+    let q = 'dm_audit?select=id,uid,name,act,target,detail,ua,created_at&order=id.desc&limit=80';
+    if (kw) {
+      const acts = Object.keys(ACT_LABEL).filter(function (k) { return ACT_LABEL[k].indexOf(kw) >= 0; });
+      const matched = (STATE.data.users || []).filter(function (u) { return String(u.name || '').indexOf(kw) >= 0; })
+        .map(function (u) { return encodeURIComponent(String(u.id)); }).slice(0, 15);
+      const parts = ['name.ilike.*' + enc + '*', 'uid.ilike.*' + enc + '*', 'detail.ilike.*' + enc + '*'];
+      if (acts.length) parts.push('act.in.(' + acts.join(',') + ')');
+      if (matched.length) parts.push('uid.in.(' + matched.join(',') + ')');
+      q += '&or=(' + parts.join(',') + ')';
+    }
+    if (!reset && ALOG.rows.length) q += '&id=lt.' + encodeURIComponent(String(ALOG.rows[ALOG.rows.length - 1].id));
+    const rows = await sbGet(q);
+    if (!Array.isArray(rows) || !rows.length) {
+      ALOG.more = false;
+      if (!ALOG.rows.length) {
+        box.innerHTML = '<div class="empty"><strong>还没有记录</strong>'
+          + '用户发消息、发图、撤回、举报之后，这里会一条条记下来</div>';
+      }
+    } else {
+      ALOG.rows = ALOG.rows.concat(rows);
+      ALOG.more = rows.length >= 80;
+      paintAudit();
+    }
+    const sub = document.getElementById('alSub');
+    if (sub) sub.textContent = '已加载 ' + ALOG.rows.length + ' 条';
+  } catch (e) {
+    box.innerHTML = '<div class="empty"><strong>读不出来</strong>' + __uiEscape(e.message)
+      + '<br><span class="sub">先确认「13-加群申请与后台审计.sql」已经跑过</span></div>';
+  } finally {
+    ALOG.loading = false;
+  }
+}
+
+function paintAudit() {
+  const box = document.getElementById('alList');
+  if (!box) return;
+  box.innerHTML = '<table><thead><tr><th style="width:96px;">时间</th><th style="width:140px;">用户</th>'
+    + '<th style="width:96px;">动作</th><th>摘要</th><th style="width:120px;">对象</th></tr></thead><tbody>'
+    + ALOG.rows.map(function (r) {
+      const lab = ACT_LABEL[r.act] || r.act;
+      const tone = (r.act.indexOf('report') >= 0 || r.act.indexOf('revoke') >= 0) ? ' tag-bad'
+        : (r.act.indexOf('msg') >= 0 ? ' tag-brand' : ' tag-mute');
+      return '<tr>'
+        + '<td class="num" style="color:var(--text-3); white-space:nowrap;">' + fmtTs(r.created_at) + '</td>'
+        + '<td style="max-width:140px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">'
+          + '<a href="javascript:void(0)" onclick="clUser(\'' + __uiEscape(String(r.uid)) + '\')">'
+          + __uiEscape(r.name || userNameOf(r.uid)) + '</a></td>'
+        + '<td><span class="tag' + tone + '">' + __uiEscape(lab) + '</span></td>'
+        + '<td style="max-width:420px; overflow:hidden; text-overflow:ellipsis;">' + __uiEscape(r.detail || '') + '</td>'
+        + '<td class="mono" style="font-size:11px; color:var(--text-3);">' + __uiEscape(r.target || '') + '</td>'
+        + '</tr>';
+    }).join('') + '</tbody></table>'
+    + (ALOG.more
+      ? '<div style="padding:12px; text-align:center;"><button class="btn btn-sm" onclick="loadAudit(false)">加载更早的</button></div>'
+      : '<div style="padding:12px; text-align:center; font-size:11.5px; color:var(--text-3);">到底了</div>');
+}
 
 // 有过登录记录就自动恢复，否则停在登录页
 (function boot() {
