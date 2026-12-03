@@ -19867,7 +19867,7 @@
       } catch (e) { showAlert('操作失败：' + dmErrText(e)); }
       return;
     }
-    showPrompt('写一句群简介，广场上会显示（最多 120 字）', meta.intro || '', async function (v) {
+    showPrompt('写一句群简介，找群聊的卡片上会显示（最多 120 字）', meta.intro || '', async function (v) {
       const intro = String(v || '').trim().slice(0, 120);
       if (!intro) { showToast('写一句介绍，别人才知道这个群聊什么'); return; }
       try {
@@ -19885,7 +19885,7 @@
     const me = getCurrentUser();
     const meta = __grpMeta[gid] || {};
     if (!gid || String(meta.owner) !== String(me && me.id)) return;
-    showPrompt('群简介（最多 120 字，广场卡片上显示）', meta.intro || '', async function (v) {
+    showPrompt('群简介（最多 120 字，显示在找群聊的卡片上）', meta.intro || '', async function (v) {
       const intro = String(v || '').trim().slice(0, 120);
       try {
         await SyncLayer.grpPatch(gid, { intro: intro });
