@@ -30,7 +30,7 @@
 
   <!-- 数据同步层：优先 Supabase 实时，未配置或不可达时自动降级为 GitHub 轮询。
        单独成文件而不是内联，是为了让 admin.html 也能复用同一套读写逻辑。 -->
-  <script src="sync.js?v=6.9.99" onerror="window.__SYNC_MISSING__=true"></script>
+  <script src="sync.js?v=7.0.0" onerror="window.__SYNC_MISSING__=true"></script>
 
   <!-- 搜索与分享信息 -->
   <meta name="description" content="全球找对象 —— 面向全球华人的公开交友资料展示平台。真人照片视频、城市筛选、条件说清、人工审核，加微信或进群直接联系。">
@@ -1325,9 +1325,18 @@
       background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M128 205C120 195 42 142 42 100 42 74 61 54 88 54 106 54 121 64 128 78 135 64 150 54 168 54 195 54 214 74 214 100 214 142 136 195 128 205Z' fill='%23ffffff' fill-opacity='.18'/%3E%3C/svg%3E") no-repeat center / contain; }
     /* 自定义主页背景（v6.9.96）：有图就用图，没图留着那层品牌渐变。
        照片上不再盖心形水印 —— 那是给纯色底用的，压在实拍图上很脏。 */
-    .up-hero.has-cover { background-size: cover; background-position: center; background-repeat: no-repeat; }
+    .up-hero.has-cover { background-size: cover; background-position: center; background-repeat: no-repeat;
+      pointer-events: auto; cursor: zoom-in; }
     .up-hero.has-cover::before { display: none; }
+    /* v7.0.0：有背景图时右下角挂一枚小小的全屏提示，不然没人知道这张图能点 */
     .up-hero.has-cover::after { background: linear-gradient(180deg, rgba(0,0,0,.02), rgba(0,0,0,.22)); }
+    .up-zoom {
+      position: absolute; right: 10px; bottom: 10px; z-index: 2;
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 10.5px; color: rgba(255,255,255,.94);
+      background: rgba(0,0,0,.34); border-radius: 999px; padding: 3px 8px;
+      -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+    }
     .edit-cover { position: relative; width: 100%; height: 92px; border-radius: 12px; overflow: hidden;
       background: linear-gradient(120deg, #6E5BFF 0%, #A855F7 52%, #FB5C8E 100%);
       display: flex; align-items: center; justify-content: center; cursor: pointer; }
@@ -1944,6 +1953,7 @@
     .sq-badge { flex-shrink: 0; font-size: 9.5px; font-weight: 700; padding: 1px 6px;
       border-radius: 6px; background: rgba(110,91,255,.12); color: var(--brand); }
     .sq-badge.mine { background: rgba(251,92,142,.12); color: #E0457B; }
+    .sq-badge.apply { background: rgba(255,193,7,.16); color: #a86a00; }
     .sq-meta { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
     .sq-intro { font-size: 12px; color: var(--text); margin-top: 9px; line-height: 1.55;
       display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -2240,6 +2250,156 @@
     }
     .psw input:checked + .psw-t { background: linear-gradient(135deg, #7C5CFF, #A855F7); }
     .psw input:checked + .psw-t::after { transform: translateX(18px); }
+
+    /* ========================================================================
+       v7.0.0
+       ① 站内通知卡：新消息从屏幕顶部滑下来，像小红书那样一条一条堆着，
+          不挡住页面中间的东西，点一下直接进那个会话。
+       ② 「官方」标记：uid = super 的账号在会话列表、聊天页、群成员里都带一枚。
+       ③ 找群聊的「申请」按钮：需要群主同意的群，按钮是描边不是实心。
+       ④ 全屏看图：背景图 / 聊天图片点一下铺满整屏，再点一下关掉。
+       ======================================================================== */
+    #xhsNtf {
+      position: fixed; left: 0; right: 0; top: 0; z-index: 100001;
+      display: flex; flex-direction: column; gap: 8px;
+      padding: calc(9px + env(safe-area-inset-top)) 10px 0;
+      pointer-events: none;
+    }
+    .xn-card {
+      pointer-events: auto; display: flex; align-items: center; gap: 10px;
+      max-width: 520px; width: 100%; margin: 0 auto;
+      padding: 10px 11px; border-radius: 16px;
+      background: rgba(255,255,255,.965);
+      -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5);
+      border: 1px solid rgba(124,92,255,.12);
+      box-shadow: 0 10px 30px rgba(34,22,74,.16), 0 1px 0 rgba(255,255,255,.8) inset;
+      transform: translateY(-18px) scale(.97); opacity: 0;
+      transition: transform .34s cubic-bezier(.22,1.2,.36,1), opacity .24s ease;
+      cursor: pointer; overflow: hidden;
+    }
+    .xn-card.on { transform: translateY(0) scale(1); opacity: 1; }
+    .xn-card:active { transform: scale(.985); }
+    .xn-ava { width: 40px; height: 40px; border-radius: 50%; overflow: hidden; flex: 0 0 40px; background: #eee; }
+    .xn-ava img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .xn-main { flex: 1; min-width: 0; }
+    .xn-top { display: flex; align-items: center; gap: 5px; }
+    .xn-name { font-size: 13.5px; font-weight: 700; color: #1b1725; max-width: 55%; overflow: hidden;
+      text-overflow: ellipsis; white-space: nowrap; }
+    .xn-tag { font-size: 10px; font-weight: 600; color: #7C5CFF; background: rgba(124,92,255,.1);
+      border-radius: 5px; padding: 1px 5px; flex: 0 0 auto; }
+    .xn-time { margin-left: auto; font-size: 10.5px; color: #a8a3b8; flex: 0 0 auto; }
+    .xn-text { font-size: 12.5px; color: #5d5771; margin-top: 2px; overflow: hidden;
+      text-overflow: ellipsis; white-space: nowrap; }
+    .xn-close { flex: 0 0 22px; width: 22px; height: 22px; border-radius: 50%; border: none;
+      background: rgba(0,0,0,.045); color: #9c97ad; font-size: 13px; line-height: 1; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; padding: 0; }
+
+    .off-badge {
+      display: inline-flex; align-items: center; gap: 2px; flex: 0 0 auto;
+      font-size: 10px; font-weight: 700; letter-spacing: .2px;
+      color: #8a5a00; background: linear-gradient(135deg, #FFE9AE, #FFD26F);
+      border: 1px solid rgba(199,138,0,.28);
+      border-radius: 5px; padding: 1px 5px; margin-left: 5px;
+      vertical-align: 1px; line-height: 1.5;
+    }
+    .off-badge.big { font-size: 10.5px; padding: 2px 6px; }
+
+    .sq-btn.apply { background: #fff; color: #6E5BFF; border: 1px solid rgba(110,91,255,.45); }
+    .sq-btn.req { background: #f2f0ff; color: #8b7fe0; border: 1px solid transparent; }
+
+    /* 全屏看图 */
+    #fullImg {
+      position: fixed; inset: 0; z-index: 100002; background: #08060d;
+      display: none; align-items: center; justify-content: center;
+      opacity: 0; transition: opacity .2s ease;
+    }
+    #fullImg.on { display: flex; opacity: 1; }
+    #fullImg img {
+      max-width: 100%; max-height: 100%; object-fit: contain;
+      animation: fimgIn .26s cubic-bezier(.22,1.1,.36,1);
+    }
+    @keyframes fimgIn { from { transform: scale(.94); opacity: .4; } to { transform: scale(1); opacity: 1; } }
+    #fullImg .fi-bar {
+      position: absolute; left: 0; right: 0; top: 0;
+      padding: calc(10px + env(safe-area-inset-top)) 14px 12px;
+      display: flex; align-items: center; gap: 10px;
+      background: linear-gradient(180deg, rgba(0,0,0,.6), rgba(0,0,0,0));
+      color: #fff; font-size: 12.5px;
+    }
+    #fullImg .fi-x {
+      margin-left: auto; width: 32px; height: 32px; border-radius: 50%;
+      background: rgba(255,255,255,.14); border: none; color: #fff; font-size: 16px;
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+
+    /* 入群申请列表 */
+    .jr-row { display: flex; align-items: center; gap: 9px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+    .jr-row:last-child { border-bottom: none; }
+    .jr-main { flex: 1; min-width: 0; }
+    .jr-nm { font-size: 13px; font-weight: 600; color: var(--text); }
+    .jr-nt { font-size: 11.5px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .jr-btn { flex: 0 0 auto; font-size: 12px; padding: 5px 11px; border-radius: 8px; border: 1px solid var(--border);
+      background: #fff; color: var(--text); cursor: pointer; }
+    .jr-btn.ok { background: #6E5BFF; border-color: #6E5BFF; color: #fff; }
+    .jr-btn.no { color: var(--text-muted); }
+    .jr-empty { font-size: 12px; color: var(--text-muted); text-align: center; padding: 18px 0; }
+
+    /* 聊天内搜索 */
+    .dm-search {
+      position: absolute; left: 0; right: 0; top: 0; margin: 0; z-index: 6;
+      display: flex; align-items: center; gap: 8px; box-sizing: border-box;
+      height: calc(52px + env(safe-area-inset-top, 0px));
+      padding: calc(9px + env(safe-area-inset-top, 0px)) 12px 9px;
+      background: rgba(255,255,255,.97); border-bottom: 1px solid var(--border);
+      -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    }
+    .dm-search input {
+      flex: 1 1 auto; min-width: 0; height: 34px; flex-shrink: 0; border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #f6f6f8; padding: 0 11px; font-size: 13px; outline: none; color: var(--text);
+    }
+    .dm-search input:focus { border-color: rgba(110,91,255,.5); background: #fff; }
+    .dm-search-x { flex: 0 0 auto; width: auto; min-width: 40px; border: none; background: none;
+      color: var(--text-muted); font-size: 13px; cursor: pointer; white-space: nowrap;
+      text-align: center; padding: 0; }
+    .dm-search-list {
+      position: absolute; left: 0; right: 0; top: 58px; bottom: 0; margin: 0; z-index: 5;
+      background: #fff; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    }
+    .dsl-row { display: flex; align-items: flex-start; gap: 9px; padding: 11px 14px; border-bottom: 1px solid var(--line-soft); cursor: pointer; }
+    .dsl-row:active { background: #f7f6fb; }
+    .dsl-main { flex: 1; min-width: 0; }
+    .dsl-top { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--text-muted); }
+    .dsl-tx { font-size: 13px; color: var(--text); margin-top: 2px; word-break: break-all; }
+    .dsl-hit { background: rgba(255,214,102,.55); border-radius: 3px; }
+    .dsl-empty { font-size: 12.5px; color: var(--text-muted); text-align: center; padding: 30px 16px; }
+
+    /* 群公告条：固定在聊天页顶部一行，点开看全文 */
+    .dm-notice-bar {
+      flex: 0 0 auto; display: flex; align-items: center; gap: 7px;
+      margin: 0 !important; padding: 7px 14px; font-size: 11.5px; color: #6a5aa8;
+      background: linear-gradient(90deg, rgba(110,91,255,.09), rgba(251,92,142,.07));
+      border-bottom: 1px solid rgba(110,91,255,.10); cursor: pointer;
+    }
+    .dm-notice-bar b { flex: 0 0 auto; font-size: 10.5px; background: rgba(110,91,255,.14);
+      border-radius: 5px; padding: 1px 6px; color: #6E5BFF; }
+    .dm-notice-bar span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dm-notice-bar i { flex: 0 0 auto; font-style: normal; opacity: .6; }
+
+    /* 双击点赞：大图上来一颗心，和小红书一个手感 */
+    .dbl-heart {
+      position: fixed; z-index: 100003; width: 92px; height: 92px; margin: -46px 0 0 -46px;
+      pointer-events: none;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M128 205C120 195 42 142 42 100 42 74 61 54 88 54 106 54 121 64 128 78 135 64 150 54 168 54 195 54 214 74 214 100 214 142 136 195 128 205Z' fill='%23FF2D55'/%3E%3C/svg%3E") no-repeat center / contain;
+      filter: drop-shadow(0 6px 18px rgba(255,45,85,.45));
+      animation: dblPop .78s cubic-bezier(.2,.8,.3,1) forwards;
+    }
+    @keyframes dblPop {
+      0%   { transform: scale(.25); opacity: 0; }
+      22%  { transform: scale(1.18); opacity: 1; }
+      55%  { transform: scale(.98); opacity: 1; }
+      100% { transform: scale(1.1); opacity: 0; }
+    }
 </style>
 </head>
 <body>
@@ -2696,7 +2856,19 @@
         <div class="dm-chat-sub" id="dmChatSub"></div>
       </div>
     </div>
+    <button class="dm-chat-more" onclick="dmSearchOpen()" title="搜聊天记录">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" style="width:17px; height:17px;"><circle cx="11" cy="11" r="6.6"/><path d="M16 16l4.2 4.2"/></svg>
+    </button>
     <button class="dm-chat-more" onclick="dmChatMenu()" title="更多">⋯</button>
+  </div>
+  <!-- 聊天内搜索（v7.0.0）：聊天记录翻不完的时候，至少还能搜一句话 -->
+  <div class="dm-search" id="dmSearchBar" style="display:none;">
+    <input id="dmSearchInput" type="search" placeholder="搜聊天记录" oninput="dmSearchRun()" autocomplete="off">
+    <button class="dm-search-x" onclick="dmSearchClose()">取消</button>
+  </div>
+  <div class="dm-search-list" id="dmSearchList" style="display:none;"></div>
+  <div class="dm-notice-bar" id="dmNoticeBar" style="display:none;" onclick="dmNoticeOpen()">
+    <b>群公告</b><span id="dmNoticeText"></span><i>›</i>
   </div>
   <div class="dm-chat-status" id="dmChatStatus" style="display:none;"></div>
   <div class="dm-chat-body" id="dmChatBody"></div>
@@ -2764,7 +2936,7 @@
     <button class="close-btn" onclick="toggleModal('grpSquareModal', false)">×</button>
     <h2 style="font-size:18px; margin-bottom:4px;">找群聊 <span class="sq-total" id="sqTotal"></span></h2>
     <p style="font-size:12px; color:var(--text-muted); margin:0; line-height:1.7;">
-      看到想进的群，点「加入」就进去了。想让自己的群也出现在这里，在群信息里打开「发布到找群聊」。
+      看到想进的群，点「加入」就进去了；写着「需申请」的群，要等群主同意。已经在的群排在最后。想让自己的群也出现在这里，在群信息里打开「发布到找群聊」。
     </p>
     <div class="dm-search">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.4"/><path d="M16 16l4.2 4.2"/></svg>
@@ -3900,8 +4072,9 @@
   //   ✨ 一般新功能       → +0.1.0
   //   🔥 超大改动         → +1.0.0
   //   🔥🔥 超级大改动     → +1.0.0.0（四位版本号，整站级重构）
-  const APP_VERSION = '6.9.99';
+  const APP_VERSION = '7.0.0';
   const CHANGELOG = [
+{ v: '7.0.0', d: '2026-12-07', note: '<b>加群要先申请、消息弹在头顶、后台能看聊天记录了。</b><br><br>① <b>找群聊里，已经加入的群沉到最后。</b>以前按建群时间排，进了的群一直占着前排，翻两屏都看不到新群。现在顺序是：官方群 → 还没进的 → 已经在的。想找新群，眼睛往上看就够了。<br>② <b>群可以设「加群需要申请」。</b>群主在群信息里打开这个开关，别人在找群聊点的是「申请」而不是「加入」，能留一句话说明来意；群主那边会看到「N 条待处理」，一行一个申请人，同意就直接进群、拒绝就结束。默认还是「点一下就进」，老群的行为不变。<br>③ <b>新消息从屏幕顶部滑下来。</b>以前新消息是底部一个小胶囊，闪两秒就没了，还压在输入框上方 —— 一边聊天一边等消息的人基本看不到。现在改成顶部通知卡：头像、谁、说了什么、几点，点一下直接进那个会话，不想看就往上划走。最多同时挂三张，不会糊满屏幕。私信和群消息都有。<br>④ <b>后台能看聊天记录了。</b>新增「聊天记录」一页：群聊 / 私聊两个页签，按内容、昵称、uid 搜，图片直接出缩略图，每条都能<b>屏蔽</b>（对所有人显示「内容已被后台隐藏」，保留记录）或<b>删除</b>。有人举报发不合适的图，不用再让举报人截图了。<br>⑤ <b>后台能看到每个用户干了什么。</b>新增「操作记录」一页：注册、登录、发私信、发群消息、发图、撤回、举报、关注、申请入群、审批、发资料，一条条记着时间、谁、对谁、一句话摘要。<b>只记动作，不记密码，也不把正文抄第二份</b>（正文在聊天记录页）。另外「入群申请」单独一页，跨群汇总所有待处理的申请。<br>⑥ <b>后台的弹窗全换成页内的了。</b>以前这里用的是浏览器自带的 alert / confirm / prompt：白底、系统字体、顶上挂着网址，手机上还容易被「阻止此页面创建更多对话框」拦掉。现在统一是页内一层，圆角、按钮对齐、Esc 取消、回车确认，跟后台其他部分是一套东西。<br>⑦ <b>聊天里能搜、能看公告、能点头像。</b>右上角多了一个放大镜，搜当前会话的聊天记录，点结果直接跳到那条消息并高亮；群公告常驻在聊天页顶部一行，点开看全文；点别人的头像直接看主页，不用退出去翻列表。<br>⑧ <b>双击大图点赞。</b>资料详情里在图片上双击，一颗心炸开、顺便点上赞，和小红书一个手感。赞过的再双击只弹心，不会重复写库。<br>⑨ <b>主页背景图点一下全屏。</b>以前只能看那一小条裁切图，现在点开铺满整屏，再点一下关掉。<br>⑩ <b>站长账号标成「官方」。</b>uid 是 <code>super</code> 的账号，在会话列表、聊天页、群成员、留言、找群聊的群主名后面都带一枚金色「官方」标记，一眼能认出是谁。<br><br><span style=\'font-size:11px;\'>数据库这边已经跑完了：群表加了加入方式、新建了入群申请表和操作日志表、给消息表补了删除权限；站长账号补了登录密码（admin123，登录后建议自己改掉），所有已有用户默认关注了站长，新注册的也会自动关注。说清楚一件要紧的事：<b>后台能看聊天记录，意味着管理员口令就是唯一的门</b> —— 这套是无后端架构，消息表对所有访客开放读，知道表结构的人绕过后台也能查。所以聊天里不要发身份证、银行卡、住址这类东西，和之前几版说的一样。</span>', type: 'major' },
     { v: '6.9.99', d: '2026-12-06', note: '<b>「群广场」改名「找群聊」，聊天看得更顺了。</b><br><br>① <b>改名。</b>消息页那条入口、弹窗标题、群主那边的开关，统一叫「找群聊」。名字直白一点，省得有人以为是「官方发布群的地方」—— 其实谁都能看、谁都能点进。<br>② <b>找群聊能搜能筛了。</b>上面一个搜索框，搜群名、简介、群主都行；下面四个小标签：全部 / 还没加入 / 我已在的 / 我建的。群多了以后，一眼就能看出哪个还没进过。卡片上多了「我建的」「已在群里」两种标记，官方群的人数也和群聊顶部对齐了（以前差一个人）。<br>③ <b>消息列表能搜了。</b>输入框下面加了「搜人、搜群」，聊天一多不用从头翻。找不到时会给一句明确的「没找到」，而不是一片空白。<br>④ <b>时间看得见了。</b>以前只有「今天 / 昨天」一根分隔线，聊到一半完全不知道哪句是几点说的。现在同一天里断开 5 分钟以上就补一个钟点，跨天照旧显示日期。<br>⑤ <b>撤回带主语。</b>「你撤回了一条消息」「奶茶 撤回了一条消息」，群里一眼知道谁撤的，不再是一句没头没尾的灰字。<br>⑥ <b>草稿不会丢了。</b>打到一半切出去、甚至关掉页面，回来字还在，输入框上面的会话行会显示 「[草稿] …」，不用点进去猜。草稿只存在你自己的手机上，不上服务器。<br>⑦ <b>翻旧消息时有「↓ N 条新消息」。</b>往上翻的时候新消息进来不会把你拽回底部，右下角浮一个小胶囊，点一下才回到底。滚动到底它自己就消失。<br>⑧ <b>电脑上聊天页收窄居中。</b>以前宽屏会被拉成一整条 1280 宽，气泡长到要扭头看；现在按 780 宽居中，两侧底栏和浮球也自动收起来。<br><br><span style="font-size:11px;">另外私聊里自己发的最后一条，对方看过会标一个小小的「已读」—— 只标已读，不标未读，免得等回复的时候多一个让人焦虑的记号。</span>', type: 'major' },
     { v: '6.9.98', d: '2026-12-05', note: '<b>群成员能看全了，聊天补上了回复、撤回、多选、转发和发图片。</b><br><br>① <b>群成员全名单。</b>群聊右上角「⋯」里多了「群成员」，群信息里也有「全部成员 ›」。独立一屏，能搜昵称，点一行直接进他的主页。官方群以前只列出「打开过一次消息页」的账号，看起来像少了人 —— 现在把<b>全站账号并进名单</b>，按 uid 去重，群主排最前，自己在第二位。人数用的是全站账号数，不是成员表行数。<br>② <b>每条消息都能操作。</b>手机<b>长按</b>气泡、电脑<b>右键</b>，底部弹出一排：回复、复制、转发、多选、撤回。图片和表情也能回、能转。撤回只对自己发的、两分钟内的消息出现，别人发的不会给你一个按不动的按钮。<br>③ <b>回复。</b>点「回复」后输入框上方出现一条引用带，写清回的是谁、原话开头，点 × 取消。发出去的消息顶部会带一个引用块，对方也看得到 —— 群里人多的时候，这一条比「你说的是哪句」省很多话。<br>④ <b>多选 + 转发。</b>「多选」进入勾选模式，点消息打勾，底部显示「转发 N 条」，一次转到任意私聊或群；转发的是文字内容，撤回的消息自动跳过。转发到当前会话会立刻刷新，转到别处只在那边出现。<br>⑤ <b>撤回。</b>两分钟内可以撤回自己的消息，双方都会看到「这条消息已撤回」。这里用的是<b>软撤回</b>：把内容换成一个固定标记，不删行 —— 真删行的话，对方下一次刷新只会发现「少了一条」，界面上什么都不会发生，看着像消息凭空消失。撤回后的消息不能再转发。<br>⑥ <b>发图片。</b>输入框左边多了图片按钮，能一次选多张。压缩目标定在<b>原图体积的 5%（约省 95%）</b>：手机照片 3~5MB，发出去通常 150~250KB；长边最多 1600，清晰度优先，压不到目标才逐级缩尺寸。<b>下限 60KB、上限 320KB</b> —— 截图本来就小，不会为了凑比例把字压糊；小于 80KB 的原样发，不做无意义的二次压缩。GIF 原样上传（canvas 会把动图压成第一帧）；HEIC 这类浏览器解不开的格式会明确提示「截个图再发」，不会转半天没反应。发完会告诉你「发出 N 张 · 省了 X%（4.2MB → 210KB）」。<br><br><span style="font-size:11px;">数据库这边只需要一条：给群消息表补上 UPDATE 策略（撤回要改内容），同时把私信表的写入条件收紧到 1000 字以内，已经跑完，不用你动手。两点说清楚：<b>撤回只有两分钟</b>，超过就撤不了，这是照着微信的习惯定的；<b>图片没有内容审核</b>，发出去的图存在公开图床里，拿到链接的人能直接打开 —— 和现在的头像、背景图是同一层限制。</span>', type: 'major' },
     { v: '6.9.97', d: '2026-12-04', note: '<b>加了「官方群」和「找群聊」，建群也改成只能拉互相关注的人。</b><br><br>① <b>官方群。</b>消息页最上面常驻一个「官方群」，全站用户都在里面，带「官方」标签。它不会因为你没说话就沉到列表底下，也不占未读数之外的任何东西 —— 想安静就点进去设「消息免打扰」，和别的群一样。<b>所有人都是自动加入的</b>：老账号、换手机、清过缓存，下次打开消息页会自动补进去，不用找邀请。官方群不能改名、不能解散、也不能退出 —— 公告、活动、重要通知都会发在这里，留一个所有人都能找到的地方。<br>② <b>建群只能拉互相关注的人。</b>以前选人列表里是「聊过的、我关注的、关注我的、全部用户」，现在只留<b>双向关注</b>的那些人：你关注他、他也关注你，才算数。单向关注不算 —— 把不认识的人硬拽进群是骚扰的高发场景。名单里聊过的人还是排前面，方便找。建群和「邀请成员」都按这条走。<br>③ <b>找群聊。</b>会话列表上方多了一个入口。群主在群信息里打开「发布到找群聊」，写一句群简介，这个群就会出现在这里；别人点「加入」直接进群，不用等谁去拉。发出去之后随时能撤下，撤下只是从列表里消失，已经在群里的人不受影响。<b>这是唯一一条「陌生人能进群」的路</b>，而且是他自己点的加入 —— 和第②条正好互补：熟人靠拉，陌生人靠公开招募。<br>④ <b>找群聊的卡片上有什么。</b>群名、人数、群主、一句简介，官方群永远排第一张。人数是一次批量数出来的，不是每个群发一个请求 —— 列表里有几十个群也不会卡。<br><br><span style="font-size:11px;">数据库这边已经配好了：群表加了三列（类型 / 是否公开 / 简介），官方群已经建好并锁住关键字段（能改公告，不能改名和删群），不用你动手。说清楚一点：<b>「所有人都在」是靠打开消息页时自动补一条成员记录实现的</b>，从没登录过的账号不会出现在成员表里，但他本来也看不到群；界面上的人数用的是全站账号数，不是成员表行数，所以不会越看越少。另外找群聊只能看到群资料，<b>看不到进群之前的历史消息</b>。</span>', type: 'major' },
@@ -5402,6 +5575,154 @@
       el.style.transform = 'translateX(-50%) translateY(10px) scale(.96)';
     }, 2000);
   }
+
+  // ===== v7.0.0 · 站内通知卡（小红书式） =====
+  // 为什么不用以前那个底部胶囊：新消息只闪两秒、只写一行字、还挡在输入框上方，
+  // 一边聊天一边回消息的人基本看不到。现在改成从顶部滑下来一张卡：
+  // 头像 + 谁 + 说了什么 + 什么时候，点一下直接进那个会话，最多同时挂三张。
+  const __xnQueue = [];
+  function __xnEnsureWrap() {
+    let w = document.getElementById('xhsNtf');
+    if (!w) {
+      w = document.createElement('div');
+      w.id = 'xhsNtf';
+      document.body.appendChild(w);
+    }
+    return w;
+  }
+  function xhsNotify(opt) {
+    try {
+      if (document.hidden) return;            // 页面在后台就别攒着了，回来靠红点
+      opt = opt || {};
+      const wrap = __xnEnsureWrap();
+      const cards = wrap.querySelectorAll('.xn-card');
+      if (cards.length >= 3) cards[0].remove();   // 最多三张，第四张把最老的挤掉
+      const card = document.createElement('div');
+      card.className = 'xn-card';
+      card.innerHTML =
+        '<div class="xn-ava">' + (opt.avatar || '') + '</div>' +
+        '<div class="xn-main">' +
+          '<div class="xn-top">' +
+            '<span class="xn-name">' + escapeHtml(opt.name || '新消息') + '</span>' +
+            (opt.tag ? '<span class="xn-tag">' + escapeHtml(opt.tag) + '</span>' : '') +
+            '<span class="xn-time">' + escapeHtml(opt.time || '刚刚') + '</span>' +
+          '</div>' +
+          '<div class="xn-text">' + escapeHtml(opt.text || '') + '</div>' +
+        '</div>' +
+        '<button class="xn-close" type="button" aria-label="关闭">✕</button>';
+      wrap.appendChild(card);
+      requestAnimationFrame(function () { card.classList.add('on'); });
+      let gone = false;
+      function dismiss() {
+        if (gone) return;
+        gone = true;
+        card.classList.remove('on');
+        setTimeout(function () { card.remove(); }, 280);
+      }
+      const x = card.querySelector('.xn-close');
+      if (x) x.addEventListener('click', function (ev) { ev.stopPropagation(); dismiss(); });
+      card.addEventListener('click', function () {
+        dismiss();
+        if (typeof opt.onClick === 'function') { try { opt.onClick(); } catch (e) { } }
+      });
+      // 手指往上滑一下也能划走，和手机上收通知一个手感
+      let sy = null;
+      card.addEventListener('touchstart', function (ev) { sy = ev.touches[0].clientY; }, { passive: true });
+      card.addEventListener('touchmove', function (ev) {
+        if (sy == null) return;
+        const dy = ev.touches[0].clientY - sy;
+        if (dy < -12) { card.style.transform = 'translateY(' + dy + 'px)'; }
+        if (dy < -46) { sy = null; dismiss(); }
+      }, { passive: true });
+      card.addEventListener('touchend', function () {
+        sy = null;
+        if (!gone) card.style.transform = '';
+      }, { passive: true });
+      setTimeout(dismiss, 4600);
+    } catch (e) { }
+  }
+
+  // 「官方」标记：uid = super 是站长本人的账号，属于官方身份。  // v7.0.0 起在会话列表、聊天页、群成员、留言里都带上这枚小金牌，
+  // 不用点进主页才知道对面是谁。
+  // ===== v7.0.0 · 操作日志 =====
+  // 后台要能回答「这个号都干了什么」。这里只写一条极短的记录：
+  // 谁 / 什么时候 / 什么动作 / 对谁 / 一句摘要，不复制正文。
+  // 写失败一律吞掉 —— 日志坏了不能连累用户正常发消息。
+  function auditUser(act, target, detail) {
+    try {
+      if (!window.SyncLayer || typeof SyncLayer.auditAdd !== 'function') return;
+      const u = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
+      if (!u) return;
+      SyncLayer.auditAdd(u.id, u.name || '', act, target, detail);
+    } catch (e) { }
+  }
+
+  function isOfficialUid(uid) {
+    const s = String(uid == null ? '' : uid);
+    return s === 'super' || s === 'official';
+  }
+  function officialBadgeHtml(uid, big) {
+    return isOfficialUid(uid)
+      ? '<span class="off-badge' + (big ? ' big' : '') + '">官方</span>'
+      : '';
+  }
+
+  // 全屏看图：背景图、聊天里的图片点一下铺满屏幕，双击/点空白关掉。
+  // 不做手势缩放 —— 浏览器自带的双指缩放就够用，自己写一套反而容易和左右滑冲突。
+  function openFullImage(url, label) {
+    if (!url) return;
+    let box = document.getElementById('fullImg');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'fullImg';
+      box.innerHTML = '<div class="fi-bar"><span class="fi-lab"></span>'
+        + '<button class="fi-x" type="button" aria-label="关闭">✕</button></div>'
+        + '<img alt="">';
+      document.body.appendChild(box);
+      // 点哪儿都能关：全屏看图的时候，人想退出来会直接点图上，不会去找那个 ✕
+      box.addEventListener('click', function () { closeFullImage(); });
+    }
+    const img = box.querySelector('img');
+    img.src = url;
+    const lab = box.querySelector('.fi-lab');
+    if (lab) lab.textContent = label || '';
+    box.classList.add('on');
+    document.documentElement.style.overflow = 'hidden';
+  }
+  function closeFullImage() {
+    const box = document.getElementById('fullImg');
+    if (box) box.classList.remove('on');
+    document.documentElement.style.overflow = '';
+  }
+
+  function upBgFull(el) {
+    if (!el) return;
+    const url = el.getAttribute('data-bg') || '';
+    if (url) openFullImage(url, '主页背景');
+  }
+
+  // 双击大图点赞：小红书最顺手的那个手势，这里照抄一份。
+  // 已经赞过就只弹心、不再重复写库 —— 双击两下刷赞这种别让它有机会发生。
+  function dblLikeBurst(x, y) {
+    const el = document.createElement('div');
+    el.className = 'dbl-heart';
+    el.style.left = (x || window.innerWidth / 2) + 'px';
+    el.style.top = (y || window.innerHeight / 2) + 'px';
+    document.body.appendChild(el);
+    setTimeout(function () { try { el.remove(); } catch (e) { } }, 820);
+  }
+  document.addEventListener('dblclick', function (ev) {
+    const t = ev.target;
+    if (!t || !t.closest || !t.closest('.media-viewer')) return;
+    if (!window.currentDetailId) return;
+    const item = (appState.profiles || []).find(function (p) { return String(p.id) === String(currentDetailId); });
+    if (!item) return;
+    const me = getCurrentUser();
+    if (!me) { toggleModal('userModal', true); return; }
+    const liked = (item.likes || []).some(function (u) { return String(u) === String(me.id); });
+    dblLikeBurst(ev.clientX, ev.clientY);
+    if (!liked) toggleLike(currentDetailId);
+  }, true);
 
   function base64FromArrayBuffer(buf) {
     let binary = '';
@@ -7219,6 +7540,7 @@
       area.innerHTML = '<button class="btn btn-outline" style="font-size:12px; padding:6px 12px;" onclick="toggleModal(\'userModal\', true)">登录 / 注册</button>';
       return;
     }
+    ensureFollowOfficial(user.id);
     // v6.9.80：顶栏瘦身 —— 「我的收藏」已收进「我的 → 更多」，头像昵称直接进自己的主页
     // （主页里就有「编辑资料」），少两个按钮，手机上一行也放得下。
     area.innerHTML =
@@ -7228,6 +7550,19 @@
       '<span style="font-size:10px; opacity:.55; flex-shrink:0;">›</span></button>';
     if (typeof updateInboxBadge === 'function') updateInboxBadge();
     if (typeof refreshPublishAccess === 'function') refreshPublishAccess();
+  }
+
+  // 默认关注站长（uid = super）：新号注册完、老号登录、「刚清过缓存」都兜一次。
+  // 记一个本地标记，同一台设备同一个号只发一次请求 —— 不能每次刷新都写库。
+  function ensureFollowOfficial(uid) {
+    if (!uid || !window.SyncLayer || typeof SyncLayer.followOfficial !== 'function') return;
+    const k = 'dm_follow_super_v1_' + String(uid);
+    try { if (localStorage.getItem(k)) return; } catch (e) { return; }
+    try {
+      SyncLayer.followOfficial(uid, 'super').then(function () {
+        try { localStorage.setItem(k, '1'); } catch (e) { }
+      }, function () { });
+    } catch (e) { }
   }
 
   // 登录 / 注册 / 退出后统一刷新所有跟登录态相关的页面
@@ -7309,6 +7644,7 @@
       }
       toggleModal('userModal', false);
       refreshUserPages();
+      auditUser('user.register', '', '注册：' + name);
       document.getElementById('regNameInput').value = '';
       document.getElementById('regGroupNameInput').value = '';
       document.getElementById('regPwdInput').value = '';
@@ -7346,6 +7682,7 @@
     }
     setCurrentUser(user);
     toggleModal('userModal', false);
+    auditUser('user.login', '', '登录');
     if (user.mustChangePwd) { openChangePwdModal(true); return; }   // 临时密码登录：强制改密
     refreshUserPages();     // 立即刷新发布页/我的/收件箱，避免停留在旧登录态
     document.getElementById('userNameInput').value = '';
@@ -13810,7 +14147,10 @@
     // 地址里不会出现单引号（s 含引号会被 safeMediaUrl 拦掉），所以 url('') 是安全的。
     const coverUrl = safeMediaUrl(u.cover || '');
     const heroHtml = coverUrl
-      ? '<div class="up-hero has-cover" style="background-image:url(' + "'" + coverUrl + "'" + ')"></div>'
+      ? '<div class="up-hero has-cover" data-bg="' + coverUrl + '"'
+          + ' style="background-image:url(' + "'" + coverUrl + "'" + ')"'
+          + ' onclick="upBgFull(this)">'
+          + '<span class="up-zoom">⤢ 看全屏</span></div>'
       : '<div class="up-hero"></div>';
     const head =
       '<div class="up-hero-wrap">' + heroHtml + gearBtn + '</div>' +
@@ -16234,7 +16574,6 @@
     // 用字符串比较：从用户主页、通知等地方传来的 id 可能是字符串，数字 id 用 === 会匹配不到
     const item = appState.profiles.find(p => String(p.id) === String(id));
     if (!item) return;
-
     currentDetailId = item.id;
     currentDetailMediaList = item.mediaList || [];
     // 记一笔「看过谁」（v6.9.94）。只存在本机 localStorage，不上传，
@@ -17786,6 +18125,7 @@
         excerpt: ctx.excerpt || ''
       });
       toggleModal('dmReportModal', false);
+      auditUser('report', String(ctx.targetId || ctx.peer || ctx.gid || ''), reason + '：' + String(detail || ctx.excerpt || '').slice(0, 60));
       showAlert('已提交，谢谢你的反馈。\n\n站长会在后台看到这条举报，处理结果不单独回复。');
     } catch (e) {
       const m = String((e && e.message) || '');
@@ -18038,6 +18378,7 @@
         '<div class="dm-ava">' + dmAvatar(g.peer, 46) + '</div>' +
         '<div class="dm-main">' +
           '<div class="dm-line1"><span class="dm-name">' + escapeHtml(dmUserName(g.peer)) + '</span>' +
+            officialBadgeHtml(g.peer) +
             (dmMuted(g.peer) ? DM_MUTE_SVG : '') +
             (g.streak > 0 ? '<span class="dm-fire">' + DM_FIRE_SVG + (g.streak > 99 ? '99+' : g.streak) + '</span>' : '') +
           '</div>' +
@@ -18152,9 +18493,9 @@
     const nameEl = document.getElementById('dmChatName');
     const subEl = document.getElementById('dmChatSub');
     const avaEl = document.getElementById('dmChatAva');
-    if (nameEl) nameEl.textContent = dmUserName(peer);
+    if (nameEl) nameEl.innerHTML = escapeHtml(dmUserName(peer)) + officialBadgeHtml(peer, true);
     if (avaEl) { avaEl.style.borderRadius = '50%'; avaEl.innerHTML = dmAvatar(peer, 32); }
-    if (subEl) subEl.textContent = '';
+    if (subEl) subEl.textContent = isOfficialUid(peer) ? '官方账号' : '';
 
     const el = document.getElementById('dmChat');
     if (el) el.style.display = 'flex';
@@ -18182,6 +18523,9 @@
     dmDraftSave();
     dmJumpReset();
     stkReset();
+    try { dmSearchClose(); } catch (e) { }
+    const nb = document.getElementById('dmNoticeBar');
+    if (nb) nb.style.display = 'none';
     __dmChat = null;
     startDmTick();
     updateInboxBadge();
@@ -18208,6 +18552,101 @@
     } catch (e) {
       showToast('聊天记录没拉下来：' + dmErrText(e));
     }
+  }
+
+  // ---- 聊天内搜索 / 群公告条 / 点头像看主页（v7.0.0）----
+  function dmSearchOpen() {
+    if (!__dmChat) return;
+    const bar = document.getElementById('dmSearchBar');
+    if (!bar) return;
+    bar.style.display = 'flex';
+    // 结果列表贴着搜索条下沿：有条刘海屏的安全区，高度不是固定值
+    const list = document.getElementById('dmSearchList');
+    if (list) list.style.top = (bar.offsetHeight || 58) + 'px';
+    const i = document.getElementById('dmSearchInput');
+    if (i) { i.value = ''; setTimeout(function () { try { i.focus(); } catch (e) { } }, 40); }
+    dmSearchRun();
+  }
+  function dmSearchClose() {
+    const bar = document.getElementById('dmSearchBar');
+    const list = document.getElementById('dmSearchList');
+    if (bar) bar.style.display = 'none';
+    if (list) { list.style.display = 'none'; list.innerHTML = ''; }
+  }
+  function dslHitHtml(text, kw) {
+    const s = String(text == null ? '' : text);
+    const i = kw ? s.toLowerCase().indexOf(kw) : -1;
+    if (i < 0) return escapeHtml(s);
+    return escapeHtml(s.slice(0, i))
+      + '<span class="dsl-hit">' + escapeHtml(s.slice(i, i + kw.length)) + '</span>'
+      + escapeHtml(s.slice(i + kw.length));
+  }
+  function dmSearchRun() {
+    const list = document.getElementById('dmSearchList');
+    const inp = document.getElementById('dmSearchInput');
+    if (!list || !inp) return;
+    const kw = String(inp.value || '').trim().toLowerCase();
+    if (!kw) { list.style.display = 'none'; list.innerHTML = ''; return; }
+    const msgs = (__dmChat && __dmChat.msgs) || [];
+    const hits = msgs.filter(function (m) {
+      return dmPreviewText(m.body).toLowerCase().indexOf(kw) >= 0;
+    }).reverse().slice(0, 80);
+    list.style.display = 'block';
+    if (!hits.length) {
+      list.innerHTML = '<div class="dsl-empty">没搜到「' + escapeHtml(kw) + '」'
+        + '<br><span style="font-size:11.5px;">只能搜已经加载出来的聊天记录</span></div>';
+      return;
+    }
+    const isGrp = __dmChat && __dmChat.kind === 'group';
+    list.innerHTML = hits.map(function (m) {
+      const who = String(m.sender) === String((getCurrentUser() || {}).id) ? '我' : dmUserName(m.sender);
+      return '<div class="dsl-row" onclick="dmSearchGo(\'' + escapeHtml(String(m.id)) + '\')">'
+        + '<div class="dsl-main">'
+          + '<div class="dsl-top">' + (isGrp ? escapeHtml(who) + ' · ' : '') + dmTimeText(m.created_at) + '</div>'
+          + '<div class="dsl-tx">' + dslHitHtml(dmPreviewText(m.body), kw) + '</div>'
+        + '</div></div>';
+    }).join('');
+  }
+  function dmSearchGo(mid) {
+    dmSearchClose();
+    const body = document.getElementById('dmChatBody');
+    const el = body ? body.querySelector('[data-mid="' + String(mid).replace(/"/g, '') + '"]') : null;
+    if (!el) { showToast('这条消息不在当前加载范围里'); return; }
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    el.style.transition = 'background .5s ease';
+    const old = el.style.background;
+    el.style.background = 'rgba(255,214,102,.28)';
+    setTimeout(function () { el.style.background = old || ''; }, 1400);
+  }
+
+  // 群公告常驻一条：群里消息多，公告只在「空群」时露脸等于没有
+  function dmNoticePaint() {
+    const bar = document.getElementById('dmNoticeBar');
+    if (!bar) return;
+    if (!__dmChat || __dmChat.kind !== 'group') { bar.style.display = 'none'; return; }
+    const meta = __grpMeta[String(__dmChat.gid)] || {};
+    const n = String(meta.notice || '').trim();
+    if (!n) { bar.style.display = 'none'; return; }
+    bar.style.display = 'flex';
+    const t = document.getElementById('dmNoticeText');
+    if (t) t.textContent = n.replace(/\s+/g, ' ').slice(0, 70);
+  }
+  function dmNoticeOpen() {
+    if (!__dmChat) return;
+    const meta = __grpMeta[String(__dmChat.gid)] || {};
+    if (!meta.notice) return;
+    showAlertHtml('<div style="text-align:left; white-space:pre-wrap; line-height:1.85; font-size:13.5px;">'
+      + escapeHtml(meta.notice) + '</div>', '群公告',
+      '<button class="btn btn-primary" style="flex:1;" onclick="closeCustomDialog()">知道了</button>');
+  }
+
+  // 点别人的头像直接看主页，不用先退出聊天再翻会话列表
+  function dmAvatarTap(uid, ev) {
+    if (ev) { ev.stopPropagation(); ev.preventDefault(); }
+    uid = String(uid || '');
+    if (!uid) return;
+    if (String(uid) === String((getCurrentUser() || {}).id)) { showToast('这是你自己呀'); return; }
+    openUserPage(uid);
   }
 
   function renderDmThread(msgs) {
@@ -18263,14 +18702,14 @@
           html += '<div class="dm-msg me' + (selOn ? ' sel' : '') + '" data-mid="' + escapeHtml(mid) + '">' + ck + col + '</div>';
         } else {
           html += '<div class="dm-grp-item' + (selOn ? ' sel' : '') + '" data-mid="' + escapeHtml(mid) + '">' +
-            '<div class="dm-sender">' + escapeHtml(dmUserName(m.sender)) + '</div>' +
+            '<div class="dm-sender">' + escapeHtml(dmUserName(m.sender)) + officialBadgeHtml(m.sender) + '</div>' +
             '<div class="dm-msg you">' +
-              '<span class="dm-msg-ava">' + dmAvatar(m.sender, 26) + '</span>' + ck + col +
+              '<span class="dm-msg-ava" onclick="dmAvatarTap(\'' + escapeHtml(String(m.sender)) + '\', event)">' + dmAvatar(m.sender, 26) + '</span>' + ck + col +
             '</div></div>';
         }
       } else {
         html += '<div class="dm-msg ' + (mine ? 'me' : 'you') + (selOn ? ' sel' : '') + '" data-mid="' + escapeHtml(mid) + '">' +
-          (mine ? '' : '<span class="dm-msg-ava">' + dmAvatar(peer, 26) + '</span>') +
+          (mine ? '' : '<span class="dm-msg-ava" onclick="dmAvatarTap(\'' + escapeHtml(peer) + '\', event)">' + dmAvatar(peer, 26) + '</span>') +
           ck + bub +
           '</div>';
         // 私聊里自己发的最后一条，对方看过就标一个「已读」—— 只标已读，
@@ -18294,6 +18733,7 @@
     __dmChat.lastMsgId = newLastId;
     updateFireBar(isGrp ? 0 : dmStreak(list, me.id, peer));
     refreshStkImgs();
+    dmNoticePaint();
   }
 
   // ===========================================================================
@@ -18466,6 +18906,7 @@
         if (t) t.body = REVOKE_FLAG;
         renderDmThread(__dmChat.msgs);
         showToast('已撤回');
+        auditUser('msg.revoke', isGrp ? ('群 ' + __dmChat.gid) : String(__dmChat.peer), '撤回了一条消息（id ' + msg.id + '）');
       } catch (e) { showAlert('撤回失败：' + dmErrText(e)); }
     }, '撤回消息');
   }
@@ -18617,12 +19058,9 @@
     if (__dmSel.on) return;
     const url = img && img.getAttribute('data-img');
     if (!url) return;
-    showAlertHtml(
-      '<div style="text-align:center;"><img src="' + safeMediaUrl(url)
-      + '" style="max-width:100%; max-height:64vh; border-radius:12px;"></div>',
-      '图片',
-      '<button class="btn btn-primary" style="flex:1;" onclick="closeCustomDialog()">关闭</button>'
-    );
+    // v7.0.0：聊天里的图也走全屏看图，铺满整屏、点一下关掉，
+    // 比原来那个「弹窗里塞一张 64vh 的图」看得清楚
+    openFullImage(url, '聊天图片');
   }
 
   // 长按 / 右键绑定：只绑一次，用事件委托，消息重绘不用重新绑
@@ -18843,6 +19281,11 @@
         window.__dmWarnedBlocked = 1;
         showToast('对方已把你加入黑名单，你的消息对方收不到');
       }
+      // 操作日志：谁在哪个会话里发了什么（只留摘要，正文还在消息表里）
+      auditUser(isGrp ? 'msg.grp' : 'msg.dm',
+        isGrp ? '群 ' + gid : String(peer),
+        (String(txt).indexOf('::img::') >= 0 ? '[图片] ' : '')
+          + String(txt).replace(/::img::\S+/g, '').replace(/::stk::\S+/g, '[表情]').slice(0, 60));
       return true;
     } catch (e) {
       // 发失败就把原文还给用户，别让人白打一段话；引用也一并还原
@@ -18855,8 +19298,7 @@
     }
   }
 
-  function dmOpenPeerPage() {
-    if (!__dmChat) return;
+  function dmOpenPeerPage() {    if (!__dmChat) return;
     if (__dmChat.kind === 'group') { openGrpInfo(); return; }
     const uid = __dmChat.peer;
     closeDmChat();
@@ -19000,8 +19442,17 @@
             renderDmThread(__dmChat.msgs);
             markDmRead();
           } else if (!dmMuted(String(last.sender))) {
-            // 免打扰的会话不弹提示 —— 红点照常加，想静音就是不想被弹窗打断
-            showToast('💬 ' + dmUserName(last.sender) + '：' + dmPreviewText(last.body).slice(0, 16));
+            // 免打扰的会话不弹提示 —— 红点照常加，想静音就是不想被弹窗打断。
+            // v7.0.0：从底部胶囊换成顶部通知卡，点一下就进这个会话。
+            const sender = String(last.sender);
+            xhsNotify({
+              avatar: dmAvatar(sender, 40),
+              name: dmUserName(sender),
+              tag: '私信',
+              text: (fresh.length > 1 ? fresh.length + ' 条新消息 · ' : '') + dmPreviewText(last.body).slice(0, 34),
+              time: dmClock(Date.now()),
+              onClick: function () { openDmChat(sender); }
+            });
           }
         }
       }
@@ -19079,6 +19530,7 @@
         if (c.following.indexOf(String(uid)) < 0) c.following.push(String(uid));
       }
       showToast(on ? '已取消关注' : '已关注，Ta 发新资料你会先看到');
+      auditUser(on ? 'follow.remove' : 'follow.add', String(uid), dmUserName(uid));
       // 版本号 +1：作废掉之前还在路上的 loadFollowStats 结果
       __followVer[String(uid)] = (__followVer[String(uid)] || 0) + 1;
       loadFollowStats(uid);
@@ -19345,8 +19797,15 @@
       if (others.length) {
         const last = others[others.length - 1];
         const meta = __grpMeta[String(last.gid)] || {};
-        showToast('群「' + (meta.name || '群聊') + '」' + dmUserName(last.sender) + '：'
-          + dmPreviewText(last.body).slice(0, 14));
+        const gid = String(last.gid);
+        xhsNotify({
+          avatar: grpAvatarHtml(gid, 40, 'big'),
+          name: meta.name || '群聊',
+          tag: '群聊',
+          text: dmUserName(last.sender) + '：' + dmPreviewText(last.body).slice(0, 30),
+          time: dmClock(Date.now()),
+          onClick: function () { openGrpChat(gid); }
+        });
       }
     }
     if (window.__currentTab === 'inbox' && __inboxSection === 'home') renderDmConvList();
@@ -19579,9 +20038,15 @@
     if (opts) {
       const muted = grpMuted(gid);
       // 群主多两行：发布到广场、写简介。官方群不出现（它本来就在广场里）。
+      // v7.0.0 再加两行：加群要不要审批、以及审批入口。
       const ownerRows = (isOwner && !isOfficial)
         ? '<div class="grp-opt" onclick="grpToggleListed(\'' + escapeHtml(gid) + '\')">'
             + '<span>发布到找群聊</span><i class="sw' + (meta.listed ? ' on' : '') + '"></i></div>'
+          + '<div class="grp-opt" onclick="grpToggleApply(\'' + escapeHtml(gid) + '\')">'
+            + '<span>加群需要申请</span><i class="sw' + (String(meta.join_mode || 'open') === 'apply' ? ' on' : '') + '"></i></div>'
+          + '<div class="grp-opt" onclick="grpOpenJoinReqs(\'' + escapeHtml(gid) + '\')">'
+            + '<span>入群申请</span>'
+            + '<span style="flex:0 0 auto; font-size:11.5px; color:var(--text-muted);" id="grpReqCnt">查看 ›</span></div>'
           + '<div class="grp-opt" onclick="grpEditIntro(\'' + escapeHtml(gid) + '\')">'
             + '<span>群简介</span>'
             + '<span style="flex:0 0 auto; max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11.5px; color:var(--text-muted);">'
@@ -19604,7 +20069,8 @@
       box.innerHTML = shown.length ? shown.map(function (x) {
         return '<div class="grp-mem-row">' +
           '<span class="dm-msg-ava" style="width:30px; height:30px;">' + dmAvatar(x.uid, 30) + '</span>' +
-          '<span class="nm">' + escapeHtml(dmUserName(x.uid)) + (String(x.uid) === String(me && me.id) ? '（我）' : '') + '</span>' +
+          '<span class="nm">' + escapeHtml(dmUserName(x.uid)) + officialBadgeHtml(x.uid)
+            + (String(x.uid) === String(me && me.id) ? '（我）' : '') + '</span>' +
           (x.role === 'owner' ? '<span class="grp-role">群主</span>' : '') +
           '</div>';
       }).join('') : '<div class="dm-empty" style="padding:16px 0; font-size:12px;">成员名单还没读出来</div>';
@@ -19613,6 +20079,99 @@
           + '还有 ' + (all.length - shown.length) + ' 人，点上面的「全部成员」看完整名单</div>';
       }
     }
+    // 群主：顺手数一下有几个待审批的申请，有数字才值得点进去
+    if (isOwner && !isOfficial) grpRefreshReqCount(gid);
+  }
+
+  // ---- 入群申请（v7.0.0）----
+  let __joinReqRows = [];
+
+  async function grpRefreshReqCount(gid) {
+    const el = document.getElementById('grpReqCnt');
+    if (!el || typeof SyncLayer.joinReqList !== 'function') return;
+    try {
+      const rows = await SyncLayer.joinReqList([gid]);
+      const n = (rows || []).length;
+      el.textContent = n ? n + ' 条待处理 ›' : '暂无 ›';
+      if (n) el.style.color = '#E0457B';
+    } catch (e) { el.textContent = '查看 ›'; }
+  }
+
+  async function grpOpenJoinReqs(gid) {
+    gid = String(gid || (__dmChat && __dmChat.gid) || '');
+    if (!gid) return;
+    const meta = __grpMeta[gid] || {};
+    showAlertHtml('<div id="jrBox"><div class="jr-empty">正在读申请…</div></div>',
+      '入群申请 · ' + (meta.name || '群聊'),
+      '<button class="btn btn-primary" style="flex:1;" onclick="closeCustomDialog()">关闭</button>');
+    try {
+      __joinReqRows = await SyncLayer.joinReqList([gid]);
+      paintJoinReqs(gid);
+    } catch (e) {
+      const b = document.getElementById('jrBox');
+      if (b) b.innerHTML = '<div class="jr-empty">' + escapeHtml(dmErrText(e)) + '</div>';
+    }
+  }
+
+  function paintJoinReqs(gid) {
+    const box = document.getElementById('jrBox');
+    if (!box) return;
+    if (!__joinReqRows.length) {
+      box.innerHTML = '<div class="jr-empty">还没有人申请。<br>'
+        + '<span style="font-size:11.5px;">打开「加群需要申请」之后，别人在找群聊点「申请」就会出现在这里。</span></div>';
+      return;
+    }
+    box.innerHTML = '<div style="font-size:11.5px; color:var(--text-muted); text-align:left; margin-bottom:6px;">'
+      + __joinReqRows.length + ' 条待处理</div>'
+      + __joinReqRows.map(function (r) {
+        const ts = new Date(r.created_at || Date.now());
+        const t = (ts.getMonth() + 1) + '/' + ts.getDate() + ' ' + String(ts.getHours()).padStart(2, '0') + ':' + String(ts.getMinutes()).padStart(2, '0');
+        return '<div class="jr-row">' +
+          '<span class="dm-msg-ava" style="width:34px; height:34px; flex:0 0 34px;">' + dmAvatar(r.uid, 34) + '</span>' +
+          '<div class="jr-main" style="text-align:left;">' +
+            '<div class="jr-nm">' + escapeHtml(dmUserName(r.uid)) + officialBadgeHtml(r.uid) + '</div>' +
+            '<div class="jr-nt">' + (r.note ? escapeHtml(r.note) : '没留言') + ' · ' + t + '</div>' +
+          '</div>' +
+          '<button class="jr-btn ok" onclick="grpApprove(\'' + escapeHtml(gid) + '\',\'' + escapeHtml(String(r.uid)) + '\',1)">同意</button>' +
+          '<button class="jr-btn no" onclick="grpApprove(\'' + escapeHtml(gid) + '\',\'' + escapeHtml(String(r.uid)) + '\',0)">拒绝</button>' +
+          '</div>';
+      }).join('');
+  }
+
+  async function grpApprove(gid, uid, ok) {
+    try {
+      await SyncLayer.joinReqHandle(gid, uid, !!ok);
+      if (ok) {
+        await SyncLayer.grpAddMembers(gid, [uid]);
+        // 本地成员表补一行，群主自己这边的人数立刻对得上
+        if (__grpMembers[gid] && !__grpMembers[gid].some(function (x) { return String(x.uid) === String(uid); })) {
+          __grpMembers[gid].push({ uid: String(uid), role: 'member', joined_at: new Date().toISOString() });
+        }
+      }
+      __joinReqRows = __joinReqRows.filter(function (r) { return String(r.uid) !== String(uid); });
+      paintJoinReqs(gid);
+      grpRefreshReqCount(gid);
+      renderGrpInfo(gid);
+      showToast(ok ? '已同意，' + dmUserName(uid) + ' 进群了' : '已拒绝');
+      auditUser('group.approve', '群 ' + gid, (ok ? '同意 ' : '拒绝 ') + dmUserName(uid) + ' 的入群申请');
+    } catch (e) {
+      showAlert('处理失败：' + dmErrText(e));
+    }
+  }
+
+  async function grpToggleApply(gid) {
+    gid = String(gid || '');
+    const me = getCurrentUser();
+    const meta = __grpMeta[gid] || {};
+    if (!gid || String(meta.owner) !== String(me && me.id)) return;
+    const next = String(meta.join_mode || 'open') === 'apply' ? 'open' : 'apply';
+    try {
+      await SyncLayer.grpPatch(gid, { join_mode: next });
+      __grpMeta[gid] = Object.assign({}, meta, { join_mode: next });
+      __grpSquareAt = 0;
+      renderGrpInfo(gid);
+      showToast(next === 'apply' ? '已开启：进群要你同意' : '已关闭：找群聊点一下就进来');
+    } catch (e) { showAlert('设置失败：' + dmErrText(e)); }
   }
 
   function grpRename() {
@@ -19725,12 +20284,25 @@
         return Object.assign({}, g, { count: counts[String(g.id)] || 0 });
       });
       __grpSquareAt = Date.now();
+      // 我申请过哪几个群（需要群主同意的那些）：卡片上要显示「已申请」，
+      // 不然点一次不进去、再点一次还是不进去，人会以为坏了。
+      const me = getCurrentUser();
+      if (me && typeof SyncLayer.joinReqMine === 'function') {
+        try {
+          const mine = await SyncLayer.joinReqMine(me.id, __grpSquare.map(function (g) { return g.id; }));
+          const m = {};
+          (mine || []).forEach(function (r) { m[String(r.gid)] = String(r.status || 'pending'); });
+          __joinReqMap = m;
+        } catch (e) { __joinReqMap = {}; }
+      }
       renderGrpSquare();
     } catch (e) {
       box.innerHTML = '<div class="dm-empty" style="padding:22px 10px; font-size:12px;">'
         + escapeHtml(dmErrText(e)) + '</div>';
     }
   }
+
+  let __joinReqMap = {};        // gid -> pending / ok / no
 
   let __sqFilterMode = 'all';   // 找群聊的筛选：全部 / 还没加入 / 我已在的 / 我建的
 
@@ -19768,7 +20340,12 @@
     const all = (__grpSquare || []).slice().sort(function (a, b) {
       const oa = String(a.kind) === 'official' ? 1 : 0;
       const ob = String(b.kind) === 'official' ? 1 : 0;
-      return ob - oa;   // 官方群永远第一张
+      if (oa !== ob) return ob - oa;          // 官方群永远第一张
+      // v7.0.0：已经加入的群沉到最后。列表一长，人最先想看的是「还有哪些群没进」，
+      // 已经在的那些每天都能从消息页进去，占着前排没意义。
+      const ja = joined[String(a.id)] ? 1 : 0;
+      const jb = joined[String(b.id)] ? 1 : 0;
+      return ja - jb;
     });
     const total = document.getElementById('sqTotal');
     if (total) total.textContent = all.length ? all.length + ' 个' : '';
@@ -19806,24 +20383,59 @@
       // 官方群的人数统一走 grpCount（含虚拟群主），不然这张卡和群聊顶部差一个人
       const cnt = isOff ? Math.max(grpCount(gid), g.count || 0) : (g.count || 0);
       const intro = g.intro || (g.notice ? String(g.notice).slice(0, 60) : '');
+      // 加入方式：open 点一下直接进；apply 先申请，群主同意才进
+      const needApply = String(g.join_mode || 'open') === 'apply' && !isOff;
+      const reqState = __joinReqMap[gid] || '';
+      const pending = reqState === 'pending';
+      let btnCls = 'sq-btn', btnTxt = '加入', btnFn = 'grpSquareTap';
+      if (isIn) { btnCls += ' on'; btnTxt = '进入'; }
+      else if (pending) { btnCls += ' req'; btnTxt = '已申请'; btnFn = 'sqBtnNoop'; }
+      else if (needApply) { btnCls += ' apply'; btnTxt = '申请'; btnFn = 'grpApplyTap'; }
       return '<div class="sq-card">' +
         '<div class="sq-top">' +
           '<div style="flex-shrink:0;">' + grpAvatarHtml(gid, 44, 'big') + '</div>' +
           '<div class="sq-main">' +
             '<div class="sq-name"><em>' + escapeHtml(g.name || '群聊') + '</em>'
               + (isOff ? '<span class="sq-badge">官方</span>' : '')
-              + (isMine && !isOff ? '<span class="sq-badge mine">我建的</span>' : '') + '</div>' +
+              + (isMine && !isOff ? '<span class="sq-badge mine">我建的</span>' : '')
+              + (needApply && !isIn ? '<span class="sq-badge apply">需申请</span>' : '') + '</div>' +
             '<div class="sq-meta">' + cnt + ' 人'
-              + (g.owner && !isOff ? ' · 群主 ' + escapeHtml(dmUserName(g.owner)) : '')
-              + (isIn ? ' · <b style="color:#6E5BFF;">已在群里</b>' : '') + '</div>' +
+              + (g.owner && !isOff ? ' · 群主 ' + escapeHtml(dmUserName(g.owner)) + officialBadgeHtml(g.owner) : '')
+              + (isIn ? ' · <b style="color:#6E5BFF;">已在群里</b>'
+                     : (pending ? ' · <b style="color:#8b7fe0;">等群主同意</b>' : '')) + '</div>' +
           '</div>' +
-          '<button class="sq-btn' + (isIn ? ' on' : '') + '" onclick="grpSquareTap(this, \'' + escapeHtml(gid) + '\')">'
-            + (isIn ? '进入' : '加入') + '</button>' +
+          '<button class="' + btnCls + '" onclick="' + btnFn + '(this, \'' + escapeHtml(gid) + '\')">'
+            + btnTxt + '</button>' +
         '</div>' +
         (intro ? '<div class="sq-intro">' + escapeHtml(intro) + '</div>' : '') +
         '</div>';
     }).join('');
     refreshMsgIcons();
+  }
+
+  function sqBtnNoop() { showToast('申请已经发出了，等群主同意'); }
+
+  // 需要申请的群：点「申请」，先写一句为什么想进（可以不写），再落一条申请记录。
+  function grpApplyTap(btn, gid) {
+    const me = getCurrentUser();
+    if (!me) { toggleModal('userModal', true); return; }
+    gid = String(gid || '');
+    if (!gid) return;
+    const g = (__grpSquare || []).find(function (x) { return String(x.id) === gid; }) || {};
+    showPrompt('给群主留一句话（可不填，最多 60 字）·「' + (g.name || '这个群') + '」需要群主同意才能进',
+      '', async function (v) {
+        if (btn) { btn.disabled = true; btn.textContent = '提交中…'; }
+        try {
+          await SyncLayer.joinReqApply(gid, me.id, String(v || '').trim().slice(0, 60));
+          __joinReqMap[gid] = 'pending';
+          renderGrpSquare();
+          showToast('申请已发出，群主同意后就能进');
+          auditUser('group.apply', gid, (g.name || '') + ' 申请加入');
+        } catch (e) {
+          showAlert('申请没发出去：' + dmErrText(e));
+          if (btn) { btn.disabled = false; btn.textContent = '申请'; }
+        }
+      }, '申请加入');
   }
 
   async function grpSquareTap(btn, gid) {
@@ -19843,6 +20455,7 @@
       renderDmConvList();
       updateInboxBadge();
       showToast('已加入「' + ((g && g.name) || '群聊') + '」');
+      auditUser('group.join', '群 ' + gid, '从找群聊加入：' + ((g && g.name) || ''));
       toggleModal('grpSquareModal', false);
       openGrpChat(gid);
     } catch (e) {
