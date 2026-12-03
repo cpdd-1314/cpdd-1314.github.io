@@ -958,20 +958,20 @@
   function grpMeta(ids) {
     var list = idList(ids);
     if (!list.length) return Promise.resolve([]);
-    return grpReq(GRP_TABLE + '?select=id,name,owner,avatar,notice,intro,kind,listed,created_at&id=in.(' + list.join(',') + ')')
+    return grpReq(GRP_TABLE + '?select=id,name,owner,avatar,notice,intro,kind,listed,join_mode,created_at&id=in.(' + list.join(',') + ')')
       .then(function (rows) { return Array.isArray(rows) ? rows : []; });
   }
 
   // 官方群：全站只有一个，用 kind 认，不用把 id 写死在代码里
   function grpOfficial() {
-    return grpReq(GRP_TABLE + '?select=id,name,owner,avatar,notice,intro,kind,listed,created_at&kind=eq.official&limit=1')
+    return grpReq(GRP_TABLE + '?select=id,name,owner,avatar,notice,intro,kind,listed,join_mode,created_at&kind=eq.official&limit=1')
       .then(function (rows) { return (Array.isArray(rows) && rows[0]) || null; });
   }
 
   // 群广场：群主公开发布出来的群 + 官方群（官方群永远在列表里）
   function grpList(limit) {
     var n = Math.min(Math.max(parseInt(limit, 10) || 60, 1), 100);
-    return grpReq(GRP_TABLE + '?select=id,name,owner,avatar,notice,intro,kind,listed,created_at'
+    return grpReq(GRP_TABLE + '?select=id,name,owner,avatar,notice,intro,kind,listed,join_mode,created_at'
       + '&or=(listed.eq.true,kind.eq.official)&order=created_at.desc&limit=' + n)
       .then(function (rows) { return Array.isArray(rows) ? rows : []; });
   }
@@ -1056,6 +1056,7 @@
     if (patch && patch.avatar != null) body.avatar = String(patch.avatar).slice(0, 500);
     if (patch && patch.intro != null) body.intro = String(patch.intro).trim().slice(0, 120);
     if (patch && patch.listed != null) body.listed = !!patch.listed;
+    if (patch && patch.join_mode != null) body.join_mode = (patch.join_mode === 'apply' ? 'apply' : 'open');
     if (!Object.keys(body).length) return Promise.resolve(true);
     return grpReq(GRP_TABLE + '?id=eq.' + encodeURIComponent(String(gid)), 'PATCH', body, 'return=minimal')
       .then(function () { return true; });
@@ -1084,6 +1085,89 @@
   function grpDisband(gid) {
     return grpReq(GRP_TABLE + '?id=eq.' + encodeURIComponent(String(gid)), 'DELETE', undefined, 'return=minimal')
       .then(function () { return true; });
+  }
+
+  // ---- 加群申请（v7.0.0）----
+  // 群可以设成 apply：点「加入」不是直接进，而是先留一条申请，等群主点头。
+  // 同一个人对同一个群只有一行，被拒之后再申请就把状态改回 pending，
+  // 不给群主堆一屏「同一个人申请了 8 次」。
+  var JOIN_TABLE = 'dm_join_reqs';
+
+  function joinReqApply(gid, uid, note) {
+    var row = {
+      gid: Number(gid),
+      uid: String(uid),
+      note: String(note == null ? '' : note).slice(0, 200),
+      status: 'pending',
+      created_at: new Date().toISOString(),
+      handled_at: null
+    };
+    return grpReq(JOIN_TABLE, 'POST', [row], 'resolution=merge-duplicates,return=representation')
+      .then(function (rows) { return (rows && rows[0]) || row; });
+  }
+
+  // 群主 / 管理员看某几个群的待处理申请
+  function joinReqList(gids) {
+    var list = idList(gids);
+    if (!list.length) return Promise.resolve([]);
+    return grpReq(JOIN_TABLE + '?select=id,gid,uid,note,status,created_at&gid=in.(' + list.join(',') + ')'
+      + '&status=eq.pending&order=created_at.asc&limit=200')
+      .then(function (rows) { return Array.isArray(rows) ? rows : []; });
+  }
+
+  // 我自己在这几个群里申请过什么（没处理的不给重复点）
+  function joinReqMine(uid, gids) {
+    var u = encodeURIComponent(String(uid));
+    var list = idList(gids);
+    var tail = list.length ? '&gid=in.(' + list.join(',') + ')' : '';
+    return grpReq(JOIN_TABLE + '?select=gid,status,created_at&uid=eq.' + u + tail + '&limit=200')
+      .then(function (rows) { return Array.isArray(rows) ? rows : []; });
+  }
+
+  function joinReqHandle(gid, uid, ok) {
+    var url = JOIN_TABLE + '?gid=eq.' + encodeURIComponent(String(gid))
+      + '&uid=eq.' + encodeURIComponent(String(uid));
+    return grpReq(url, 'PATCH', {
+      status: ok ? 'ok' : 'no',
+      handled_at: new Date().toISOString()
+    }, 'return=minimal').then(function () { return true; });
+  }
+
+  // 申请人自己撤回申请（不重要，但少一条垃圾数据）
+  function joinReqCancel(gid, uid) {
+    var url = JOIN_TABLE + '?gid=eq.' + encodeURIComponent(String(gid))
+      + '&uid=eq.' + encodeURIComponent(String(uid));
+    return grpReq(url, 'DELETE', undefined, 'return=minimal').then(function () { return true; });
+  }
+
+  // ---- 操作日志（v7.0.0）----
+  // 只记「谁 / 什么时候 / 做了什么 / 对谁」，正文不往这里抄第二份。
+  // 写失败一律吞掉：日志不该让用户的正常操作失败。
+  var AUDIT_TABLE = 'dm_audit';
+
+  function auditAdd(uid, name, act, target, detail) {
+    if (!CFG.enabled) return Promise.resolve(false);
+    var row = {
+      uid: String(uid == null ? '' : uid).slice(0, 80),
+      name: String(name == null ? '' : name).slice(0, 40),
+      act: String(act || 'misc').slice(0, 40),
+      target: String(target == null ? '' : target).slice(0, 80),
+      detail: String(detail == null ? '' : detail).slice(0, 200),
+      ua: String((navigator && navigator.userAgent) || '').slice(0, 160)
+    };
+    return fetch(CFG.url + '/rest/v1/' + AUDIT_TABLE, {
+      method: 'POST',
+      headers: dmHeaders({ 'Prefer': 'return=minimal' }),
+      body: JSON.stringify([row]),
+      cache: 'no-store'
+    }).then(function (r) { return r.ok; }).catch(function () { return false; });
+  }
+
+  // 默认关注站长：注册完 / 每次登录都兜一次，已经有了就是空操作。
+  function followOfficial(me, officialUid) {
+    var o = String(officialUid || 'super');
+    if (!me || String(me) === o) return Promise.resolve(true);
+    return follow(String(me), o).catch(function () { return false; });
   }
 
   // 记「读到第几条」。只推大不推小，避免多设备来回把已读倒回去。
@@ -1399,6 +1483,13 @@
     grpAddMembers: grpAddMembers,
     grpLeave: grpLeave,
     grpDisband: grpDisband,
+    joinReqApply: joinReqApply,
+    joinReqList: joinReqList,
+    joinReqMine: joinReqMine,
+    joinReqHandle: joinReqHandle,
+    joinReqCancel: joinReqCancel,
+    auditAdd: auditAdd,
+    followOfficial: followOfficial,
     grpRead: grpRead,
     grpMute: grpMute,
     blockList: blockList,
