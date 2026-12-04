@@ -30,7 +30,7 @@
 
   <!-- 数据同步层：优先 Supabase 实时，未配置或不可达时自动降级为 GitHub 轮询。
        单独成文件而不是内联，是为了让 admin.html 也能复用同一套读写逻辑。 -->
-  <script src="sync.js?v=7.0.0" onerror="window.__SYNC_MISSING__=true"></script>
+  <script src="sync.js?v=7.0.1" onerror="window.__SYNC_MISSING__=true"></script>
 
   <!-- 搜索与分享信息 -->
   <meta name="description" content="全球找对象 —— 面向全球华人的公开交友资料展示平台。真人照片视频、城市筛选、条件说清、人工审核，加微信或进群直接联系。">
@@ -4072,8 +4072,9 @@
   //   ✨ 一般新功能       → +0.1.0
   //   🔥 超大改动         → +1.0.0
   //   🔥🔥 超级大改动     → +1.0.0.0（四位版本号，整站级重构）
-  const APP_VERSION = '7.0.0';
+  const APP_VERSION = '7.0.1';
   const CHANGELOG = [
+{ v: '7.0.1', d: '2026-12-08', note: '<b>群里看人不再把群聊关掉，读过的消息也不再重弹。</b><br><br>① <b>在群聊里点人看主页，不再退出群聊。</b>以前从群信息 → 全部成员点一个人，或者在私聊顶部点对方头像，都会先把聊天页收掉；看完主页一关，落在消息列表上，得重新找到那个群再点进去，翻到一半的位置也没了。现在主页是盖在聊天页上面的一层：看完点 ✕，回到的还是原来那个群 / 那段私聊，滚动位置和没发出去的草稿都还在。<br>② <b>已经读过的消息，不会再弹一遍。</b>以前刚打开网站时本地还没有缓存，程序把「最近 120 条」全当成刚收到的新消息 —— 你前几天就看过、甚至已经回过的那几条，进一次网站就在头顶弹一次卡，红点也跟着虚高。现在打开网站先安静地把历史读进来、把水位线立好，只有<b>真正没读过的新消息</b>才弹；已经标了已读的（包括在另一台设备上读的）一律跳过。<br>③ <b>系统通知也不会重复弹同一条。</b>弹过的通知在本机记一份，刷新页面只看「没弹过的」。<br><br><span style=\'font-size:11px;\'>这一版只改了前端逻辑，数据库没动。如果通知还是反复出现，多半是浏览器把本地记录清掉了（无痕模式、手动清缓存），或者你换了一台设备 —— 已读状态存在各自设备上，暂时不跨设备同步。</span>', type: 'fix' },
 { v: '7.0.0', d: '2026-12-07', note: '<b>加群要先申请、消息弹在头顶、后台能看聊天记录了。</b><br><br>① <b>找群聊里，已经加入的群沉到最后。</b>以前按建群时间排，进了的群一直占着前排，翻两屏都看不到新群。现在顺序是：官方群 → 还没进的 → 已经在的。想找新群，眼睛往上看就够了。<br>② <b>群可以设「加群需要申请」。</b>群主在群信息里打开这个开关，别人在找群聊点的是「申请」而不是「加入」，能留一句话说明来意；群主那边会看到「N 条待处理」，一行一个申请人，同意就直接进群、拒绝就结束。默认还是「点一下就进」，老群的行为不变。<br>③ <b>新消息从屏幕顶部滑下来。</b>以前新消息是底部一个小胶囊，闪两秒就没了，还压在输入框上方 —— 一边聊天一边等消息的人基本看不到。现在改成顶部通知卡：头像、谁、说了什么、几点，点一下直接进那个会话，不想看就往上划走。最多同时挂三张，不会糊满屏幕。私信和群消息都有。<br>④ <b>后台能看聊天记录了。</b>新增「聊天记录」一页：群聊 / 私聊两个页签，按内容、昵称、uid 搜，图片直接出缩略图，每条都能<b>屏蔽</b>（对所有人显示「内容已被后台隐藏」，保留记录）或<b>删除</b>。有人举报发不合适的图，不用再让举报人截图了。<br>⑤ <b>后台能看到每个用户干了什么。</b>新增「操作记录」一页：注册、登录、发私信、发群消息、发图、撤回、举报、关注、申请入群、审批、发资料，一条条记着时间、谁、对谁、一句话摘要。<b>只记动作，不记密码，也不把正文抄第二份</b>（正文在聊天记录页）。另外「入群申请」单独一页，跨群汇总所有待处理的申请。<br>⑥ <b>后台的弹窗全换成页内的了。</b>以前这里用的是浏览器自带的 alert / confirm / prompt：白底、系统字体、顶上挂着网址，手机上还容易被「阻止此页面创建更多对话框」拦掉。现在统一是页内一层，圆角、按钮对齐、Esc 取消、回车确认，跟后台其他部分是一套东西。<br>⑦ <b>聊天里能搜、能看公告、能点头像。</b>右上角多了一个放大镜，搜当前会话的聊天记录，点结果直接跳到那条消息并高亮；群公告常驻在聊天页顶部一行，点开看全文；点别人的头像直接看主页，不用退出去翻列表。<br>⑧ <b>双击大图点赞。</b>资料详情里在图片上双击，一颗心炸开、顺便点上赞，和小红书一个手感。赞过的再双击只弹心，不会重复写库。<br>⑨ <b>主页背景图点一下全屏。</b>以前只能看那一小条裁切图，现在点开铺满整屏，再点一下关掉。<br>⑩ <b>站长账号标成「官方」。</b>uid 是 <code>super</code> 的账号，在会话列表、聊天页、群成员、留言、找群聊的群主名后面都带一枚金色「官方」标记，一眼能认出是谁。<br><br><span style=\'font-size:11px;\'>数据库这边已经跑完了：群表加了加入方式、新建了入群申请表和操作日志表、给消息表补了删除权限；站长账号补了登录密码（admin123，登录后建议自己改掉），所有已有用户默认关注了站长，新注册的也会自动关注。说清楚一件要紧的事：<b>后台能看聊天记录，意味着管理员口令就是唯一的门</b> —— 这套是无后端架构，消息表对所有访客开放读，知道表结构的人绕过后台也能查。所以聊天里不要发身份证、银行卡、住址这类东西，和之前几版说的一样。</span>', type: 'major' },
     { v: '6.9.99', d: '2026-12-06', note: '<b>「群广场」改名「找群聊」，聊天看得更顺了。</b><br><br>① <b>改名。</b>消息页那条入口、弹窗标题、群主那边的开关，统一叫「找群聊」。名字直白一点，省得有人以为是「官方发布群的地方」—— 其实谁都能看、谁都能点进。<br>② <b>找群聊能搜能筛了。</b>上面一个搜索框，搜群名、简介、群主都行；下面四个小标签：全部 / 还没加入 / 我已在的 / 我建的。群多了以后，一眼就能看出哪个还没进过。卡片上多了「我建的」「已在群里」两种标记，官方群的人数也和群聊顶部对齐了（以前差一个人）。<br>③ <b>消息列表能搜了。</b>输入框下面加了「搜人、搜群」，聊天一多不用从头翻。找不到时会给一句明确的「没找到」，而不是一片空白。<br>④ <b>时间看得见了。</b>以前只有「今天 / 昨天」一根分隔线，聊到一半完全不知道哪句是几点说的。现在同一天里断开 5 分钟以上就补一个钟点，跨天照旧显示日期。<br>⑤ <b>撤回带主语。</b>「你撤回了一条消息」「奶茶 撤回了一条消息」，群里一眼知道谁撤的，不再是一句没头没尾的灰字。<br>⑥ <b>草稿不会丢了。</b>打到一半切出去、甚至关掉页面，回来字还在，输入框上面的会话行会显示 「[草稿] …」，不用点进去猜。草稿只存在你自己的手机上，不上服务器。<br>⑦ <b>翻旧消息时有「↓ N 条新消息」。</b>往上翻的时候新消息进来不会把你拽回底部，右下角浮一个小胶囊，点一下才回到底。滚动到底它自己就消失。<br>⑧ <b>电脑上聊天页收窄居中。</b>以前宽屏会被拉成一整条 1280 宽，气泡长到要扭头看；现在按 780 宽居中，两侧底栏和浮球也自动收起来。<br><br><span style="font-size:11px;">另外私聊里自己发的最后一条，对方看过会标一个小小的「已读」—— 只标已读，不标未读，免得等回复的时候多一个让人焦虑的记号。</span>', type: 'major' },
     { v: '6.9.98', d: '2026-12-05', note: '<b>群成员能看全了，聊天补上了回复、撤回、多选、转发和发图片。</b><br><br>① <b>群成员全名单。</b>群聊右上角「⋯」里多了「群成员」，群信息里也有「全部成员 ›」。独立一屏，能搜昵称，点一行直接进他的主页。官方群以前只列出「打开过一次消息页」的账号，看起来像少了人 —— 现在把<b>全站账号并进名单</b>，按 uid 去重，群主排最前，自己在第二位。人数用的是全站账号数，不是成员表行数。<br>② <b>每条消息都能操作。</b>手机<b>长按</b>气泡、电脑<b>右键</b>，底部弹出一排：回复、复制、转发、多选、撤回。图片和表情也能回、能转。撤回只对自己发的、两分钟内的消息出现，别人发的不会给你一个按不动的按钮。<br>③ <b>回复。</b>点「回复」后输入框上方出现一条引用带，写清回的是谁、原话开头，点 × 取消。发出去的消息顶部会带一个引用块，对方也看得到 —— 群里人多的时候，这一条比「你说的是哪句」省很多话。<br>④ <b>多选 + 转发。</b>「多选」进入勾选模式，点消息打勾，底部显示「转发 N 条」，一次转到任意私聊或群；转发的是文字内容，撤回的消息自动跳过。转发到当前会话会立刻刷新，转到别处只在那边出现。<br>⑤ <b>撤回。</b>两分钟内可以撤回自己的消息，双方都会看到「这条消息已撤回」。这里用的是<b>软撤回</b>：把内容换成一个固定标记，不删行 —— 真删行的话，对方下一次刷新只会发现「少了一条」，界面上什么都不会发生，看着像消息凭空消失。撤回后的消息不能再转发。<br>⑥ <b>发图片。</b>输入框左边多了图片按钮，能一次选多张。压缩目标定在<b>原图体积的 5%（约省 95%）</b>：手机照片 3~5MB，发出去通常 150~250KB；长边最多 1600，清晰度优先，压不到目标才逐级缩尺寸。<b>下限 60KB、上限 320KB</b> —— 截图本来就小，不会为了凑比例把字压糊；小于 80KB 的原样发，不做无意义的二次压缩。GIF 原样上传（canvas 会把动图压成第一帧）；HEIC 这类浏览器解不开的格式会明确提示「截个图再发」，不会转半天没反应。发完会告诉你「发出 N 张 · 省了 X%（4.2MB → 210KB）」。<br><br><span style="font-size:11px;">数据库这边只需要一条：给群消息表补上 UPDATE 策略（撤回要改内容），同时把私信表的写入条件收紧到 1000 字以内，已经跑完，不用你动手。两点说清楚：<b>撤回只有两分钟</b>，超过就撤不了，这是照着微信的习惯定的；<b>图片没有内容审核</b>，发出去的图存在公开图床里，拿到链接的人能直接打开 —— 和现在的头像、背景图是同一层限制。</span>', type: 'major' },
@@ -11170,6 +11171,10 @@
   let __socialLoading = null;
   const SOC_CACHE_KEY = 'dm_social_cache_v1';
   const NOTICE_READ_KEY = 'notice_read_id';
+  // v7.0.1：系统通知弹过哪些，记一份在本机。以前 maybeSystemNotify 只看
+  // 「游标之后的所有通知」，于是同一条通知每刷新一次页面就再弹一次 ——
+  // 人明明已经看过了。这里只补「还没弹过的」，弹完记下来，最多留 120 条。
+  const NOTICE_PUSHED_KEY = 'notice_pushed_v1';
   const NOTICE_SIG_KEY = 'notice_snap_sig';
   const NOTICE_MAX = 120;
   const NOTICE_KINDS = {
@@ -13600,18 +13605,43 @@
   }
 
   // 只对「首次出现的新通知」弹系统提醒，并遵守范围设置
+  function noticePushedGet() {
+    try {
+      const a = JSON.parse(localStorage.getItem(NOTICE_PUSHED_KEY) || '[]');
+      return Array.isArray(a) ? a.map(String) : [];
+    } catch (e) { return []; }
+  }
+  function noticePushedAdd(ids) {
+    try {
+      const seen = {};
+      const out = noticePushedGet().concat((ids || []).map(String)).filter(function (x) {
+        if (!x || seen[x]) return false;
+        seen[x] = 1;
+        return true;
+      });
+      localStorage.setItem(NOTICE_PUSHED_KEY, JSON.stringify(out.slice(-120)));
+    } catch (e) { }
+  }
   function maybeSystemNotify(list) {
     if (!noticeOn()) return;
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
     const id = getNoticeReadId();
-    const fresh = list.filter(function (n) { return String(n.id) !== id && noticeRangeAllows(n.kind); });
+    const pushed = {};
+    noticePushedGet().forEach(function (x) { pushed[x] = 1; });
+    // 已读的不弹，已经弹过一次的也不弹；只弹真正「没读过 + 没弹过」的
+    const fresh = list.filter(function (n) {
+      const nid = String(n.id);
+      return nid !== id && !pushed[nid] && noticeRangeAllows(n.kind);
+    });
     if (!fresh.length) return;
-    fresh.slice(0, 3).forEach(function (n) {
+    const show = fresh.slice(0, 3);
+    show.forEach(function (n) {
       showSystemNotice('🔔 ' + n.title, n.body || '点开查看详情', n.id);
     });
     if (fresh.length > 3) {
       showSystemNotice('🔔 还有 ' + (fresh.length - 3) + ' 条新通知', '点开消息查看全部', 'more');
     }
+    noticePushedAdd(show.map(function (n) { return n.id; }));
   }
 
   function openNoticeSettings() {
@@ -19298,11 +19328,12 @@
     }
   }
 
-  function dmOpenPeerPage() {    if (!__dmChat) return;
+  function dmOpenPeerPage() {
+    if (!__dmChat) return;
     if (__dmChat.kind === 'group') { openGrpInfo(); return; }
-    const uid = __dmChat.peer;
-    closeDmChat();
-    setTimeout(function () { openUserPage(uid); }, 170);
+    // v7.0.1：私聊里也一样，看主页不退出会话。openUserPage 走 raiseLayer，
+    // 会盖在聊天页上面；关掉主页自然回到这段对话。
+    openUserPage(__dmChat.peer);
   }
 
   // 聊天页右上角「⋯」：跟微信一样，一次性把「这个会话能做的事」列全。
@@ -19406,6 +19437,16 @@
   async function dmSyncTick() {
     const u = getCurrentUser();
     if (!u || !dmReady()) return;
+    // v7.0.1：刚打开网站 / 刚登录时，本地一条缓存都没有，水位线 maxBefore 是 0。
+    // 这时直接拉增量，会把「最近 120 条」里别人发过的、你早就读过的东西
+    // 全部当成刚收到的新消息 —— 于是每进一次网站就弹一遍通知卡，红点也数错。
+    // 先把历史补进来把水位线立起来，这一轮只补数据、不弹任何提示。
+    if (!__dmRows.length) {
+      try { await loadDmConversations(false); } catch (e) { }
+      if (!__dmLoadedAt) return;               // 没加载成功就等下一拍，宁可晚一轮也不误弹
+      try { await grpSyncTick(); } catch (e) { }
+      return;
+    }
     try {
       const rows = await SyncLayer.dmList(u.id, 120);
       // 注意：不能在这里 return —— 一个私信都没有的人也要轮询群消息。
@@ -19427,7 +19468,11 @@
         }
         const fresh = rows.filter(function (r) {
           const n = Number(r.id);
-          if (!(isFinite(n) && n > maxBefore && String(r.receiver) === String(u.id))) return false;
+          if (!(isFinite(n) && n > maxBefore)) return false;
+          if (String(r.receiver) !== String(u.id)) return false;
+          // 已经读过的不算新消息：可能是在另一台设备上读的，也可能刚在聊天页里读完，
+          // 库里 read_at 已经有值。只认真正没读过的，才弹卡、才加红点。
+          if (r.read_at) return false;
           // 已拉黑的人发来的消息不当作「新消息」：不弹、不计数、不进红点
           return !dmIBlocked(String(r.sender));
         });
@@ -19997,7 +20042,9 @@
     toggleModal('grpMembersModal', false);
     // 从「群信息」里点进来的，群信息还开着；不关掉的话它会盖在对方主页上面
     toggleModal('grpInfoModal', false);
-    if (__dmChat && __dmChat.kind === 'group') closeDmChat();
+    // v7.0.1：聊天页不关。以前这里顺手 closeDmChat()，结果在群里点个人看主页，
+    // 退回来时群聊没了、落在消息列表上。现在只收掉上面两层，主页用层叠栈盖在
+    // 聊天页上面，关掉主页就回到原来的群，连滚动位置和草稿都还在。
     setTimeout(function () { try { openUserPage(uid); } catch (e) { } }, 170);
   }
 
