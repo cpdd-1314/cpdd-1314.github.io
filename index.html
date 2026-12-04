@@ -30,7 +30,7 @@
 
   <!-- 数据同步层：优先 Supabase 实时，未配置或不可达时自动降级为 GitHub 轮询。
        单独成文件而不是内联，是为了让 admin.html 也能复用同一套读写逻辑。 -->
-  <script src="sync.js?v=7.0.1" onerror="window.__SYNC_MISSING__=true"></script>
+  <script src="sync.js?v=7.0.2" onerror="window.__SYNC_MISSING__=true"></script>
 
   <!-- 搜索与分享信息 -->
   <meta name="description" content="全球找对象 —— 面向全球华人的公开交友资料展示平台。真人照片视频、城市筛选、条件说清、人工审核，加微信或进群直接联系。">
@@ -3360,7 +3360,7 @@
           <span class="edit-cover-t" id="editCoverTip">点这张图选一张横图</span>
         </div>
         <input type="file" id="editCoverInput" accept="image/*" style="display:none;" onchange="previewEditCover(this)">
-        <div class="file-hint">会压成 1080×480 再上传，不传就用默认渐变</div>
+        <div class="file-hint">原图上传，不裁剪、不压缩；点图片可以全屏看</div>
         <button type="button" class="edit-cover-clear" id="editCoverClear" style="display:none;" onclick="clearEditCover()">移除背景图</button>
       </div>
       <div class="form-group" style="margin-bottom:14px;">
@@ -4072,8 +4072,9 @@
   //   ✨ 一般新功能       → +0.1.0
   //   🔥 超大改动         → +1.0.0
   //   🔥🔥 超级大改动     → +1.0.0.0（四位版本号，整站级重构）
-  const APP_VERSION = '7.0.1';
+  const APP_VERSION = '7.0.2';
   const CHANGELOG = [
+{ v: '7.0.2', d: '2026-12-09', note: '<b>主页背景图改成原图上传，不再压成 1080×480。</b><br><br>① <b>不裁剪、不缩放、不二次压缩。</b>以前不管选多大的图，都会先居中裁成 2.25:1、缩到 1080×480、再按 0.82 的质量重新压一遍 —— 主页那条横带看着还行，但点开全屏就明显糊了，尤其是手机拍的照片。现在 JPG / PNG / WebP / GIF 原样上传，多少像素就存多少像素，画质和文件完全不动；动图也还是动图。<br>② <b>HEIC 才会转一次。</b>iPhone 的 HEIC 浏览器打不开，这种格式会转成 JPEG，但<b>保持原图像素尺寸</b>，只换编码，不裁不缩。<br>③ <b>大图也能传。</b>图床单张上限 50MB，超过会提前说清楚，不会让人等半天再失败。<br><br><span style=\'font-size:11px;\'>已经传过的背景图还是旧的那张 1080 宽 —— 原图当时就被丢了，找不回来，重新选一次原图即可。主页那条横带本身很扁，显示时仍会按横带裁切，点一下看全屏就是完整原图。数据库没动。</span>', type: 'fix' },
 { v: '7.0.1', d: '2026-12-08', note: '<b>群里看人不再把群聊关掉，读过的消息也不再重弹。</b><br><br>① <b>在群聊里点人看主页，不再退出群聊。</b>以前从群信息 → 全部成员点一个人，或者在私聊顶部点对方头像，都会先把聊天页收掉；看完主页一关，落在消息列表上，得重新找到那个群再点进去，翻到一半的位置也没了。现在主页是盖在聊天页上面的一层：看完点 ✕，回到的还是原来那个群 / 那段私聊，滚动位置和没发出去的草稿都还在。<br>② <b>已经读过的消息，不会再弹一遍。</b>以前刚打开网站时本地还没有缓存，程序把「最近 120 条」全当成刚收到的新消息 —— 你前几天就看过、甚至已经回过的那几条，进一次网站就在头顶弹一次卡，红点也跟着虚高。现在打开网站先安静地把历史读进来、把水位线立好，只有<b>真正没读过的新消息</b>才弹；已经标了已读的（包括在另一台设备上读的）一律跳过。<br>③ <b>系统通知也不会重复弹同一条。</b>弹过的通知在本机记一份，刷新页面只看「没弹过的」。<br><br><span style=\'font-size:11px;\'>这一版只改了前端逻辑，数据库没动。如果通知还是反复出现，多半是浏览器把本地记录清掉了（无痕模式、手动清缓存），或者你换了一台设备 —— 已读状态存在各自设备上，暂时不跨设备同步。</span>', type: 'fix' },
 { v: '7.0.0', d: '2026-12-07', note: '<b>加群要先申请、消息弹在头顶、后台能看聊天记录了。</b><br><br>① <b>找群聊里，已经加入的群沉到最后。</b>以前按建群时间排，进了的群一直占着前排，翻两屏都看不到新群。现在顺序是：官方群 → 还没进的 → 已经在的。想找新群，眼睛往上看就够了。<br>② <b>群可以设「加群需要申请」。</b>群主在群信息里打开这个开关，别人在找群聊点的是「申请」而不是「加入」，能留一句话说明来意；群主那边会看到「N 条待处理」，一行一个申请人，同意就直接进群、拒绝就结束。默认还是「点一下就进」，老群的行为不变。<br>③ <b>新消息从屏幕顶部滑下来。</b>以前新消息是底部一个小胶囊，闪两秒就没了，还压在输入框上方 —— 一边聊天一边等消息的人基本看不到。现在改成顶部通知卡：头像、谁、说了什么、几点，点一下直接进那个会话，不想看就往上划走。最多同时挂三张，不会糊满屏幕。私信和群消息都有。<br>④ <b>后台能看聊天记录了。</b>新增「聊天记录」一页：群聊 / 私聊两个页签，按内容、昵称、uid 搜，图片直接出缩略图，每条都能<b>屏蔽</b>（对所有人显示「内容已被后台隐藏」，保留记录）或<b>删除</b>。有人举报发不合适的图，不用再让举报人截图了。<br>⑤ <b>后台能看到每个用户干了什么。</b>新增「操作记录」一页：注册、登录、发私信、发群消息、发图、撤回、举报、关注、申请入群、审批、发资料，一条条记着时间、谁、对谁、一句话摘要。<b>只记动作，不记密码，也不把正文抄第二份</b>（正文在聊天记录页）。另外「入群申请」单独一页，跨群汇总所有待处理的申请。<br>⑥ <b>后台的弹窗全换成页内的了。</b>以前这里用的是浏览器自带的 alert / confirm / prompt：白底、系统字体、顶上挂着网址，手机上还容易被「阻止此页面创建更多对话框」拦掉。现在统一是页内一层，圆角、按钮对齐、Esc 取消、回车确认，跟后台其他部分是一套东西。<br>⑦ <b>聊天里能搜、能看公告、能点头像。</b>右上角多了一个放大镜，搜当前会话的聊天记录，点结果直接跳到那条消息并高亮；群公告常驻在聊天页顶部一行，点开看全文；点别人的头像直接看主页，不用退出去翻列表。<br>⑧ <b>双击大图点赞。</b>资料详情里在图片上双击，一颗心炸开、顺便点上赞，和小红书一个手感。赞过的再双击只弹心，不会重复写库。<br>⑨ <b>主页背景图点一下全屏。</b>以前只能看那一小条裁切图，现在点开铺满整屏，再点一下关掉。<br>⑩ <b>站长账号标成「官方」。</b>uid 是 <code>super</code> 的账号，在会话列表、聊天页、群成员、留言、找群聊的群主名后面都带一枚金色「官方」标记，一眼能认出是谁。<br><br><span style=\'font-size:11px;\'>数据库这边已经跑完了：群表加了加入方式、新建了入群申请表和操作日志表、给消息表补了删除权限；站长账号补了登录密码（admin123，登录后建议自己改掉），所有已有用户默认关注了站长，新注册的也会自动关注。说清楚一件要紧的事：<b>后台能看聊天记录，意味着管理员口令就是唯一的门</b> —— 这套是无后端架构，消息表对所有访客开放读，知道表结构的人绕过后台也能查。所以聊天里不要发身份证、银行卡、住址这类东西，和之前几版说的一样。</span>', type: 'major' },
     { v: '6.9.99', d: '2026-12-06', note: '<b>「群广场」改名「找群聊」，聊天看得更顺了。</b><br><br>① <b>改名。</b>消息页那条入口、弹窗标题、群主那边的开关，统一叫「找群聊」。名字直白一点，省得有人以为是「官方发布群的地方」—— 其实谁都能看、谁都能点进。<br>② <b>找群聊能搜能筛了。</b>上面一个搜索框，搜群名、简介、群主都行；下面四个小标签：全部 / 还没加入 / 我已在的 / 我建的。群多了以后，一眼就能看出哪个还没进过。卡片上多了「我建的」「已在群里」两种标记，官方群的人数也和群聊顶部对齐了（以前差一个人）。<br>③ <b>消息列表能搜了。</b>输入框下面加了「搜人、搜群」，聊天一多不用从头翻。找不到时会给一句明确的「没找到」，而不是一片空白。<br>④ <b>时间看得见了。</b>以前只有「今天 / 昨天」一根分隔线，聊到一半完全不知道哪句是几点说的。现在同一天里断开 5 分钟以上就补一个钟点，跨天照旧显示日期。<br>⑤ <b>撤回带主语。</b>「你撤回了一条消息」「奶茶 撤回了一条消息」，群里一眼知道谁撤的，不再是一句没头没尾的灰字。<br>⑥ <b>草稿不会丢了。</b>打到一半切出去、甚至关掉页面，回来字还在，输入框上面的会话行会显示 「[草稿] …」，不用点进去猜。草稿只存在你自己的手机上，不上服务器。<br>⑦ <b>翻旧消息时有「↓ N 条新消息」。</b>往上翻的时候新消息进来不会把你拽回底部，右下角浮一个小胶囊，点一下才回到底。滚动到底它自己就消失。<br>⑧ <b>电脑上聊天页收窄居中。</b>以前宽屏会被拉成一整条 1280 宽，气泡长到要扭头看；现在按 780 宽居中，两侧底栏和浮球也自动收起来。<br><br><span style="font-size:11px;">另外私聊里自己发的最后一条，对方看过会标一个小小的「已读」—— 只标已读，不标未读，免得等回复的时候多一个让人焦虑的记号。</span>', type: 'major' },
@@ -7798,12 +7799,30 @@
   async function previewEditCover(input) {
     const file = input.files && input.files[0];
     if (!file) return;
-    const box = document.getElementById('editCoverBox');
     const tip = document.getElementById('editCoverTip');
     if (tip) tip.textContent = '正在上传…';
     try {
-      const blob = await compressCoverFile(file, 1080, 480, 0.82);
-      const up = await uploadToRepo(new File([blob], 'cover_' + Date.now() + '.jpg', { type: 'image/jpeg' }));
+      // v7.0.2：不再裁成 1080×480，也不重新压一遍。
+      // 原图多大就传多大 —— 主页那条是缩略的横带，但点开是全屏看，
+      // 以前那张被压到 1080 宽，全屏一放大就糊。常见网页格式（jpg/png/webp/gif）
+      // 一个字节都不动，保留原始尺寸、画质，动图也还是动图。
+      const mime = String(file.type || '').toLowerCase();
+      const webSafe = /^image\/(jpeg|jpg|png|webp|gif|avif|bmp)$/.test(mime);
+      let blob = file;
+      let name = file.name || ('cover_' + Date.now() + '.jpg');
+      let type = mime || 'image/jpeg';
+      if (!webSafe) {
+        // HEIC / HEIF 这类浏览器解不开的格式：只为「能在网页里显示」转一份 JPEG，
+        // 尺寸按原图来，不缩放、不裁切。
+        blob = await transcodeCoverKeepSize(file);
+        name = 'cover_' + Date.now() + '.jpg';
+        type = 'image/jpeg';
+      }
+      // 图床（Supabase Storage）单张上限 50MB，超过会传很久再失败，提前说清楚。
+      if (blob.size > 48 * 1024 * 1024) {
+        throw new Error('这张图 ' + (blob.size / 1048576).toFixed(1) + 'MB，超过图床单张 50MB 的上限，换一张小一点的');
+      }
+      const up = await uploadToRepo(new File([blob], name, { type: type }));
       window.__editCoverUrl = up.url;
       applyEditCover(up.url);
     } catch (err) {
@@ -7820,27 +7839,31 @@
     if (input) input.value = '';
   }
 
-  // 按 2.25:1 居中裁切再压：主页那条背景带很扁，竖图直接铺上去只会看到中间一小块，
-  // 先裁好，免得用户传完发现「我的头被切了」。
-  async function compressCoverFile(file, w, h, quality) {
-    w = w || 1080; h = h || 480; quality = quality || 0.82;
+  // 兼容转码：只给浏览器认不出的格式（HEIC 等）用，输出保持原图像素尺寸。
+  // 不裁切、不缩小 —— 主页背景横带用 background-size:cover 自己裁，原图始终留着，
+  // 点开全屏看到的就是完整那一张。
+  async function transcodeCoverKeepSize(file, quality) {
+    quality = quality || 0.94;
     const img = await new Promise(function (resolve, reject) {
       const el = new Image();
       el.onload = function () { resolve(el); };
-      el.onerror = function () { reject(new Error('图片读取失败')); };
+      el.onerror = function () { reject(new Error('这张图浏览器打不开，换一张 JPG 或 PNG 试试')); };
       el.src = URL.createObjectURL(file);
     });
+    let w = img.naturalWidth || 0, h = img.naturalHeight || 0;
+    if (!w || !h) { URL.revokeObjectURL(img.src); throw new Error('图片尺寸读不出来'); }
+    // canvas 的物理上限（各浏览器 8k~16k），只在这里兜一下，正常照片碰不到
+    const cap = 8000;
+    const k = Math.min(1, cap / Math.max(w, h));
+    w = Math.max(1, Math.round(w * k));
+    h = Math.max(1, Math.round(h * k));
     const canvas = document.createElement('canvas');
     canvas.width = w; canvas.height = h;
     const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#1a1a1a';
-    ctx.fillRect(0, 0, w, h);
-    const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
-    const dw = img.naturalWidth * scale, dh = img.naturalHeight * scale;
-    ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+    ctx.drawImage(img, 0, 0, w, h);
     URL.revokeObjectURL(img.src);
     return await new Promise(function (resolve, reject) {
-      canvas.toBlob(function (b) { b ? resolve(b) : reject(new Error('压缩失败')); }, 'image/jpeg', quality);
+      canvas.toBlob(function (b) { b ? resolve(b) : reject(new Error('转码失败')); }, 'image/jpeg', quality);
     });
   }
 
