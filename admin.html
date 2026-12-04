@@ -3154,7 +3154,7 @@ function viewVersion() {
     '<div class="spacer"></div><span class="sub">对访客隐藏 ' + hidden.length + ' 个版本的记录</span></div>' +
     '<div class="panel-body">' +
     '<div class="field"><label>隐藏某个版本的更新记录</label>' +
-    '<input type="text" id="verHideOne" placeholder="例如 6.9.40，多个用逗号隔开"></div>' +
+    '<input type="text" id="verHideOne" placeholder="例如 1.9.0，多个用逗号隔开"></div>' +
     '<button class="btn" id="verHideAdd">加入隐藏列表</button>' +
     (hidden.length ? '<div style="margin-top:12px; display:flex; gap:6px; flex-wrap:wrap;">' +
       hidden.map(v => '<span class="tag">' + esc(v) + ' <span data-verunhide="' + esc(v) +
