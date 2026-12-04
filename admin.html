@@ -1130,7 +1130,7 @@ function render() {
 
   bindView();
   document.getElementById('viewMeta').textContent =
-    STATE.data ? ((STATE.data.profiles || []).length + ' 条资料 · v' + (STATE.version || '?')) : '';
+    STATE.data ? ((STATE.data.profiles || []).length + ' 条资料 · ' + (STATE.version ? 'v' + STATE.version : '版本自动')) : '';
 }
 
 // ---------------------------------------------------------------------------
@@ -3555,7 +3555,7 @@ function viewSettings() {
   html += '<div class="panel"><div class="panel-head"><h2>连接状态</h2></div><div class="panel-body">' +
     '<table style="font-size:12px;"><tbody>' +
     row('数据通道', syncReady() ? 'Supabase 实时' : '未配置') +
-    row('数据版本', String(STATE.version == null ? '—' : STATE.version)) +
+    row('数据版本', STATE.version ? STATE.version : '自动（跟随代码内置版本）') +
     row('资料 / 用户 / 访问', [(d.profiles || []).length, (d.users || []).length,
     (d.visits || []).length].join(' / ')) +
     row('实时连接', (window.SyncLayer && SyncLayer.status().connected) ? '已连接' : '未连接') +
